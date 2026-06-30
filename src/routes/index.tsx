@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search, MapPin, ChevronDown, Menu, Briefcase, Building2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Search, MapPin, ChevronDown, Menu, X, Briefcase, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -57,10 +57,12 @@ function Logo() {
 
 function Index() {
   const { user, signOut } = useAuth();
+  const nav = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
   const [location, setLocation] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     supabase.from("listings").select("*").eq("status", "active")
@@ -72,11 +74,14 @@ function Index() {
 
   function search(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (industry) params.set("industry", industry);
-    if (location) params.set("state", location);
-    window.location.href = `/listings?${params.toString()}`;
+    nav({
+      to: "/listings",
+      search: {
+        q: q || undefined,
+        industry: industry || undefined,
+        state: location || undefined,
+      },
+    });
   }
 
   return (
