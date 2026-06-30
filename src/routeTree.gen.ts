@@ -14,8 +14,8 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ListingsIndexRouteImport } from './routes/listings.index'
-import { Route as ListingsSlugRouteImport } from './routes/listings.$slug'
+import { Route as ListingsIndexRouteImport } from './routes/listings/index'
+import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 
 const SellRoute = SellRouteImport.update({
   id: '/sell',
