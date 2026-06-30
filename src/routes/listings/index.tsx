@@ -1,22 +1,24 @@
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES, STATES, formatAud } from "@/lib/plans";
 import { Search, MapPin } from "lucide-react";
 
-type S = { q?: string; industry?: string; state?: string };
+type S = { q?: string; industry?: string; state?: string; franchise?: boolean };
 
 export const Route = createFileRoute("/listings/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     q: typeof s.q === "string" ? s.q : undefined,
     industry: typeof s.industry === "string" ? s.industry : undefined,
     state: typeof s.state === "string" ? s.state : undefined,
+    franchise: s.franchise === true || s.franchise === "true" ? true : undefined,
   }),
   component: ListingsPage,
 });
 
 function ListingsPage() {
   const search = useSearch({ from: "/listings/" });
+  const nav = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState(search.q ?? "");
@@ -29,16 +31,21 @@ function ListingsPage() {
     if (search.q) query = query.ilike("title", `%${search.q}%`);
     if (search.industry) query = query.eq("industry", search.industry);
     if (search.state) query = query.eq("location_state", search.state);
+    if (search.franchise) query = query.eq("is_franchise", true);
     query.then(({ data }) => { setItems(data ?? []); setLoading(false); });
-  }, [search.q, search.industry, search.state]);
+  }, [search.q, search.industry, search.state, search.franchise]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (industry) params.set("industry", industry);
-    if (state) params.set("state", state);
-    window.location.href = `/listings?${params.toString()}`;
+    nav({
+      to: "/listings",
+      search: {
+        q: q || undefined,
+        industry: industry || undefined,
+        state: state || undefined,
+        franchise: search.franchise,
+      },
+    });
   }
 
   return (
@@ -48,7 +55,7 @@ function ListingsPage() {
           <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
           <div className="flex items-center gap-3 text-sm">
             <Link to="/pricing" className="hover:underline">Pricing</Link>
-            <Link to="/auth" className="text-brand hover:underline">Sign in</Link>
+            <Link to="/auth" search={{ mode: "signin" }} className="text-brand hover:underline">Sign in</Link>
           </div>
         </div>
       </header>
@@ -81,8 +88,13 @@ function ListingsPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8">
-        <h1 className="text-2xl font-bold mb-1">Businesses for sale</h1>
-        <p className="text-sm text-muted-foreground mb-6">{loading ? "Searching…" : `${items.length} result${items.length === 1 ? "" : "s"}`}</p>
+        <h1 className="text-2xl font-bold mb-1">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
+        <p className="text-sm text-muted-foreground mb-6">
+          {loading ? "Searching…" : `${items.length} result${items.length === 1 ? "" : "s"}`}
+          {(search.q || search.industry || search.state || search.franchise) && (
+            <> · <Link to="/listings" search={{}} className="text-brand hover:underline">Clear filters</Link></>
+          )}
+        </p>
 
         {items.length === 0 && !loading ? (
           <div className="rounded border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">

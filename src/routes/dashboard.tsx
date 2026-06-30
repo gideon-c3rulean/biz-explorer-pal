@@ -22,7 +22,9 @@ function Dashboard() {
   const [credits, setCredits] = useState<{ standard: number; boosted: number }>({ standard: 0, boosted: 0 });
   const [listings, setListings] = useState<any[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
+  const [saved, setSaved] = useState<any[]>([]);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [tab, setTab] = useState<"listings" | "enquiries" | "saved">("listings");
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/dashboard" } });
@@ -45,18 +47,40 @@ function Dashboard() {
   }, [session_id, user?.id]);
 
   async function refresh() {
-    const [{ data: c }, { data: l }] = await Promise.all([
+    const [{ data: c }, { data: l }, { data: s }] = await Promise.all([
       supabase.from("ad_credits").select("*").eq("user_id", user!.id).maybeSingle(),
       supabase.from("listings").select("*").eq("owner_id", user!.id).order("created_at", { ascending: false }),
+      supabase.from("saved_listings").select("listing_id, created_at, listings(*)").eq("user_id", user!.id).order("created_at", { ascending: false }),
     ]);
     setCredits({ standard: c?.standard_remaining ?? 0, boosted: c?.boosted_remaining ?? 0 });
     setListings(l ?? []);
+    setSaved(s ?? []);
 
     const ids = (l ?? []).map((x) => x.id);
     if (ids.length) {
       const { data: e } = await supabase.from("enquiries").select("*").in("listing_id", ids).order("created_at", { ascending: false });
       setEnquiries(e ?? []);
     } else setEnquiries([]);
+  }
+
+  async function toggleStatus(l: any) {
+    const next = l.status === "active" ? "paused" : "active";
+    await supabase.from("listings").update({ status: next }).eq("id", l.id);
+    refresh();
+  }
+  async function deleteListing(l: any) {
+    if (!confirm(`Delete "${l.title}"? This cannot be undone.`)) return;
+    await supabase.from("listings").delete().eq("id", l.id);
+    refresh();
+  }
+  async function toggleBoost(l: any) {
+    if (!l.boosted && credits.boosted < 1) { alert("No boosted credits available."); return; }
+    await supabase.from("listings").update({ boosted: !l.boosted }).eq("id", l.id);
+    refresh();
+  }
+  async function unsave(listingId: string) {
+    await supabase.from("saved_listings").delete().eq("user_id", user!.id).eq("listing_id", listingId);
+    refresh();
   }
 
   if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
@@ -96,49 +120,91 @@ function Dashboard() {
           <Stat label="Active listings" value={listings.filter((l) => l.status === "active").length} />
         </div>
 
-        <section className="mt-8">
-          <h2 className="text-xl font-bold mb-3">Your listings</h2>
-          {listings.length === 0 ? (
-            <div className="rounded border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>.
-            </div>
-          ) : (
-            <div className="rounded border border-border bg-card divide-y">
-              {listings.map((l) => (
-                <div key={l.id} className="p-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}
+        <div className="mt-8 border-b border-border flex gap-6 text-sm">
+          {([
+            ["listings", `Your listings (${listings.length})`],
+            ["enquiries", `Enquiries (${enquiries.length})`],
+            ["saved", `Saved (${saved.length})`],
+          ] as const).map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)}
+              className={`pb-3 -mb-px border-b-2 font-semibold ${tab === k ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "listings" && (
+          <section className="mt-5">
+            {listings.length === 0 ? (
+              <div className="rounded border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>.
+              </div>
+            ) : (
+              <div className="rounded border border-border bg-card divide-y">
+                {listings.map((l) => (
+                  <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
+                      <span className={`px-2 py-0.5 rounded ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
+                      {l.boosted && <span className="px-2 py-0.5 rounded bg-brand/10 text-brand">Boosted</span>}
+                      <span className="text-muted-foreground">{l.views} views</span>
+                      <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
+                      <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
+                      <button onClick={() => deleteListing(l)} className="text-destructive hover:underline">Delete</button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className={`px-2 py-0.5 rounded ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
-                    {l.boosted && <span className="px-2 py-0.5 rounded bg-brand/10 text-brand">Boosted</span>}
-                    <span className="text-muted-foreground">{l.views} views</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
-        <section className="mt-10">
-          <h2 className="text-xl font-bold mb-3">Recent enquiries</h2>
-          {enquiries.length === 0 ? (
-            <div className="text-sm text-muted-foreground">No enquiries yet.</div>
-          ) : (
-            <div className="rounded border border-border bg-card divide-y">
-              {enquiries.map((e) => (
-                <div key={e.id} className="p-4">
-                  <div className="text-sm font-semibold">{e.name} <span className="text-muted-foreground font-normal">&lt;{e.email}&gt;</span></div>
-                  <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</div>
-                  <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        {tab === "enquiries" && (
+          <section className="mt-5">
+            {enquiries.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No enquiries yet.</div>
+            ) : (
+              <div className="rounded border border-border bg-card divide-y">
+                {enquiries.map((e) => (
+                  <div key={e.id} className="p-4">
+                    <div className="text-sm font-semibold">{e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span></div>
+                    <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}{e.phone ? ` · ${e.phone}` : ""}</div>
+                    <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "saved" && (
+          <section className="mt-5">
+            {saved.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No saved listings yet. Browse <Link to="/listings" className="text-brand hover:underline">all listings</Link>.</div>
+            ) : (
+              <div className="rounded border border-border bg-card divide-y">
+                {saved.map((s: any) => {
+                  const l = s.listings;
+                  if (!l) return null;
+                  return (
+                    <div key={s.listing_id} className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
+                        <div className="text-xs text-muted-foreground mt-0.5">{l.industry} · {l.location_city || l.location_state || "Australia"}</div>
+                      </div>
+                      <button onClick={() => unsave(s.listing_id)} className="text-xs text-destructive hover:underline">Remove</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
