@@ -101,20 +101,29 @@ function ListingsPage() {
             No listings match your search yet. <Link to="/sell" className="text-brand hover:underline">List a business</Link> to be one of the first.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((l) => (
-              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex gap-4 rounded-md border border-border bg-card p-4 hover:shadow-md hover:border-brand/40 transition">
-                <div className="flex-1 min-w-0">
-                  {l.boosted && <span className="inline-block mb-1 text-[10px] uppercase tracking-wider bg-brand/10 text-brand px-1.5 py-0.5 rounded">Boosted</span>}
-                  <h3 className="font-bold text-[15px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
-                  <ul className="mt-2 text-sm text-foreground/80 space-y-0.5">
-                    <li className="flex items-center gap-1"><MapPin className="size-3.5" />{[l.location_city, l.location_state].filter(Boolean).join(", ") || "Australia"}</li>
-                    <li>• {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}</li>
-                    <li>• {l.is_franchise ? "Franchise" : "Business"}</li>
-                  </ul>
-                  <p className="mt-2 text-sm text-foreground/70 line-clamp-2">{l.summary}</p>
+              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-md border border-border bg-card card-lift">
+                {l.image_url ? (
+                  <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                    <img src={l.image_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
+                    {l.boosted && <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-sm font-semibold">Boosted</span>}
+                    {l.is_franchise && <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-sm font-semibold">Franchise</span>}
+                  </div>
+                ) : (
+                  <div className="aspect-[16/10] bg-muted grid place-items-center text-xs text-muted-foreground">No image</div>
+                )}
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                    <MapPin className="size-3" />{[l.location_city, l.location_state].filter(Boolean).join(" · ") || "Australia"}
+                  </div>
+                  <h3 className="mt-1 font-semibold text-[15px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{l.summary}</p>
+                  <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
+                    <span className="font-semibold">{l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}</span>
+                    <span className="text-xs text-brand opacity-0 group-hover:opacity-100 transition">View ›</span>
+                  </div>
                 </div>
-                {l.image_url && <img src={l.image_url} alt="" loading="lazy" className="w-32 sm:w-40 h-28 sm:h-32 object-cover rounded shrink-0 bg-muted" />}
               </Link>
             ))}
           </div>

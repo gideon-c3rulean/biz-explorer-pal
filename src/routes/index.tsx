@@ -147,66 +147,89 @@ function Index() {
       </header>
 
       {/* Search hero */}
-      <section className="bg-navy text-navy-foreground">
-        <form onSubmit={search} className="mx-auto max-w-6xl px-4 py-8 md:py-10">
-          <h1 className="sr-only">Perform a business search</h1>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-semibold mb-2">What</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="relative">
-                  <input
-                    value={q} onChange={(e) => setQ(e.target.value)}
-                    type="text" placeholder="Enter keywords"
-                    className="w-full h-11 rounded-sm bg-white text-foreground placeholder:text-muted-foreground px-3 pr-9 outline-none focus:ring-2 focus:ring-brand"
-                  />
-                  <Search className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
-                </div>
-                <div className="relative">
-                  <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="w-full h-11 rounded-sm bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
-                    <option value="">Industries</option>
-                    {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
-                  </select>
-                  <ChevronDown className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-2">Where</label>
-              <div className="grid grid-cols-[1fr_110px_auto] gap-3">
-                <div className="relative">
-                  <input
-                    value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
-                    type="text" placeholder="State (NSW, VIC…)"
-                    className="w-full h-11 rounded-sm bg-white text-foreground placeholder:text-muted-foreground px-3 pr-9 outline-none focus:ring-2 focus:ring-brand"
-                  />
-                  <MapPin className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
-                </div>
-                <div className="relative">
-                  <select className="w-full h-11 rounded-sm bg-white text-foreground px-3 pr-7 appearance-none outline-none focus:ring-2 focus:ring-brand">
-                    {["0km", "5km", "10km", "20km", "50km"].map((r) => <option key={r}>{r}</option>)}
-                  </select>
-                  <ChevronDown className="size-4 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-                <button type="submit" className="h-11 rounded-sm bg-brand px-6 font-bold tracking-wide text-brand-foreground hover:opacity-90">
-                  FIND
-                </button>
-              </div>
-              <Link to="/listings" className="inline-block mt-3 text-sm text-white/90 hover:text-white underline-offset-2 hover:underline">
-                Or browse all listings ›
-              </Link>
-            </div>
+      <section className="relative bg-navy text-navy-foreground overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.07] pointer-events-none" aria-hidden
+          style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
+        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/20 blur-3xl pointer-events-none" aria-hidden />
+        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
+          <div className="max-w-2xl">
+            <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Australia · Marketplace</span>
+            <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-semibold text-balance leading-[1.05]">
+              Find your next business.<br className="hidden sm:block" />
+              <span className="text-brand">Sell yours with confidence.</span>
+            </h1>
+            <p className="mt-4 text-[15px] md:text-base text-white/75 max-w-xl text-pretty">
+              A calmer marketplace for buyers, private sellers and brokers. Thousands of businesses and franchises across Australia.
+            </p>
           </div>
-        </form>
+
+          <form onSubmit={search} className="mt-8 rounded-md bg-white/[0.06] backdrop-blur ring-1 ring-white/10 p-3 md:p-4">
+            <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 md:gap-3">
+              <div className="relative">
+                <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={q} onChange={(e) => setQ(e.target.value)}
+                  type="text" placeholder="Keywords — e.g. cafe, agency"
+                  aria-label="Keywords"
+                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+              <div className="relative">
+                <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="Industry"
+                  className="w-full h-12 rounded-sm bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
+                  <option value="">All industries</option>
+                  {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
+                </select>
+                <ChevronDown className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+              <div className="relative">
+                <MapPin className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
+                  type="text" placeholder="State (NSW, VIC…)"
+                  aria-label="State"
+                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+              <button type="submit" className="h-12 rounded-sm bg-brand px-7 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition">
+                FIND
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/70">
+              <span className="uppercase tracking-wider text-white/50">Popular:</span>
+              {["Cafe", "Cleaning", "Franchise", "Online"].map((p) => (
+                <Link key={p} to="/listings" search={{ q: p }} className="hover:text-white underline-offset-4 hover:underline">{p}</Link>
+              ))}
+              <span className="ml-auto"><Link to="/listings" className="text-white/85 hover:text-white">Browse all ›</Link></span>
+            </div>
+          </form>
+
+          <dl className="mt-8 grid grid-cols-3 gap-4 max-w-xl text-center md:text-left">
+            {[
+              ["2,400+", "active listings"],
+              ["180+", "verified brokers"],
+              ["$1.2B", "lifetime sales"],
+            ].map(([n, l]) => (
+              <div key={l as string}>
+                <dt className="text-xl md:text-2xl font-semibold text-white">{n}</dt>
+                <dd className="text-[11px] uppercase tracking-wider text-white/60">{l}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
+
 
       {/* Featured brands strip */}
       <section className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10">
-          <h2 className="text-xl font-bold mb-6">Featured brands</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-6 items-center">
+          <div className="flex items-baseline justify-between mb-5">
+            <h2 className="text-base font-semibold uppercase tracking-[0.18em] text-muted-foreground">Featured brands</h2>
+            <Link to="/listings" search={{ franchise: true }} className="text-xs text-brand hover:underline">All franchises ›</Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "Utopia"].map((b) => (
-              <div key={b} className="h-16 rounded border border-border bg-muted/40 grid place-items-center text-sm font-semibold text-muted-foreground">
+              <div key={b} className="h-16 rounded-sm border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
                 {b}
               </div>
             ))}
@@ -215,30 +238,47 @@ function Index() {
       </section>
 
       {/* Recommended listings */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">{items.length ? "Latest listings" : "Recommended listings"}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section className="bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-14">
+          <div className="flex items-end justify-between mb-6 gap-4">
+            <div>
+              <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Marketplace</span>
+              <h2 className="text-2xl md:text-3xl font-semibold mt-1">{items.length ? "Latest listings" : "Recommended for you"}</h2>
+            </div>
+            <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">View all ›</Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {display.map((l: any, idx: number) => {
               const inner = (
                 <>
-                  <div className="flex-1 min-w-0">
-                    {l.boosted && <span className="inline-block mb-1 text-[10px] uppercase tracking-wider bg-brand/10 text-brand px-1.5 py-0.5 rounded">Boosted</span>}
-                    <h3 className="font-bold text-[15px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
-                    <ul className="mt-3 text-sm text-foreground/80 space-y-0.5">
-                      <li>• {[l.location_city, l.location_state].filter(Boolean).join(", ") || "Australia"}</li>
-                      <li>• {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}</li>
-                      <li>• {l.is_franchise ? "Franchise" : "Business"}</li>
-                    </ul>
-                    <p className="mt-3 text-sm text-foreground/70 line-clamp-2">{l.summary}</p>
-                  </div>
-                  {l.image_url && (
-                    <img src={l.image_url} alt={l.title} loading="lazy"
-                      className="w-32 sm:w-40 h-28 sm:h-32 object-cover rounded shrink-0 bg-muted" />
+                  {l.image_url ? (
+                    <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                      <img src={l.image_url} alt="" loading="lazy"
+                        className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
+                      {l.boosted && (
+                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-sm font-semibold">Boosted</span>
+                      )}
+                      {l.is_franchise && (
+                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-sm font-semibold">Franchise</span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="aspect-[16/10] bg-muted grid place-items-center text-muted-foreground text-xs">No image</div>
                   )}
+                  <div className="p-4 flex flex-col flex-1">
+                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      {[l.location_city, l.location_state].filter(Boolean).join(" · ") || "Australia"}
+                    </div>
+                    <h3 className="mt-1 font-semibold text-[15px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{l.summary}</p>
+                    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
+                      <span className="font-semibold text-foreground">{l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}</span>
+                      <span className="text-xs text-brand opacity-0 group-hover:opacity-100 transition">View ›</span>
+                    </div>
+                  </div>
                 </>
               );
-              const cls = "group flex gap-4 rounded-md border border-border bg-card p-4 hover:shadow-md hover:border-brand/40 transition";
+              const cls = "group flex flex-col overflow-hidden rounded-md border border-border bg-card card-lift";
               return l.slug ? (
                 <Link key={l.id ?? idx} to="/listings/$slug" params={{ slug: l.slug }} className={cls}>{inner}</Link>
               ) : (
@@ -246,13 +286,14 @@ function Index() {
               );
             })}
           </div>
-          <div className="mt-8 text-center">
-            <Link to="/listings" className="inline-flex items-center rounded-sm border border-brand px-6 py-2.5 text-sm font-semibold text-brand hover:bg-brand hover:text-brand-foreground transition">
-              View all listings
+          <div className="mt-10 text-center">
+            <Link to="/listings" className="inline-flex items-center rounded-sm border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
+              View all listings →
             </Link>
           </div>
         </div>
       </section>
+
 
       {/* Advice and tips */}
       <section className="bg-muted/40 border-y border-border">
