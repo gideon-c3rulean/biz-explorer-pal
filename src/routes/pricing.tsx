@@ -1,0 +1,140 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AD_PACKS, SUB_PLANS, SINGLE_LISTING_CENTS, formatAud, withGstCents } from "@/lib/plans";
+import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
+
+export const Route = createFileRoute("/pricing")({ component: PricingPage });
+
+function PricingPage() {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function checkout(planCode: string) {
+    setErr(null);
+    if (!user) {
+      window.location.href = `/auth?mode=signup&redirect=/pricing`;
+      return;
+    }
+    setBusy(planCode);
+    try {
+      const { data, error } = await supabase.functions.invoke("stripe-checkout", {
+        body: { plan_code: planCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
+      });
+      if (error) throw error;
+      if (data?.url) window.location.href = data.url;
+      else throw new Error("No checkout URL returned");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally { setBusy(null); }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-white">
+        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
+          <Link to="/" className="font-bold text-navy">← seek<span className="text-brand">business</span></Link>
+          <Link to="/dashboard" className="text-sm text-brand hover:underline">Dashboard</Link>
+        </div>
+      </header>
+
+      <section className="bg-navy text-navy-foreground py-10">
+        <div className="mx-auto max-w-5xl px-4 text-center">
+          <h1 className="text-3xl md:text-4xl font-bold">Pricing</h1>
+          <p className="mt-2 text-white/80">Choose a single listing, an ad pack, or a monthly subscription for brokers. All prices in AUD and include GST at checkout.</p>
+        </div>
+      </section>
+
+      {err && <div className="mx-auto max-w-5xl px-4 mt-6 text-destructive">{err}</div>}
+
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <h2 className="text-2xl font-bold mb-4">Private sellers</h2>
+        <div className="grid md:grid-cols-2 gap-5">
+          <PlanCard
+            title="Single listing"
+            priceEx={SINGLE_LISTING_CENTS}
+            features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime"]}
+            cta="List a business"
+            busy={busy === "single-listing"}
+            onSelect={() => checkout("single-listing")}
+          />
+          <div className="rounded-md border border-border bg-card p-6">
+            <h3 className="font-bold text-lg">Need more?</h3>
+            <p className="text-sm text-muted-foreground mt-1">Buy a casual ad pack below or talk to us about a broker subscription.</p>
+          </div>
+        </div>
+
+        <h2 className="text-2xl font-bold mt-12 mb-4">Casual & boosted ad packs</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {AD_PACKS.map((p) => (
+            <PlanCard
+              key={p.code}
+              title={p.name}
+              priceEx={p.priceCents}
+              badge={p.type === "boosted" ? "Boosted" : undefined}
+              features={[
+                `${p.standard} standard listings`,
+                p.boosted ? `${p.boosted} boosted upgrades` : "Add Boost separately",
+                "12 months to use",
+              ]}
+              cta="Buy pack"
+              busy={busy === p.code}
+              onSelect={() => checkout(p.code)}
+            />
+          ))}
+        </div>
+
+        <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {SUB_PLANS.map((p) => (
+            <PlanCard
+              key={p.code}
+              title={p.name}
+              priceEx={p.priceCents}
+              recurring
+              highlight={p.highlight}
+              features={[
+                `${p.standard} standard listings / month`,
+                p.boosted ? `${p.boosted} boosted upgrades / month` : "Add Boost ad-hoc",
+                "Cancel anytime",
+              ]}
+              cta="Subscribe"
+              busy={busy === p.code}
+              onSelect={() => checkout(p.code)}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PlanCard(props: {
+  title: string; priceEx: number; features: string[]; cta: string; busy: boolean;
+  onSelect: () => void; recurring?: boolean; highlight?: boolean; badge?: string;
+}) {
+  const inc = withGstCents(props.priceEx);
+  return (
+    <div className={`rounded-md border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-lg">{props.title}</h3>
+        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded">{props.badge}</span>}
+      </div>
+      <div className="mt-3">
+        <div className="text-2xl font-bold">{formatAud(inc)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
+        <div className="text-xs text-muted-foreground">{formatAud(props.priceEx)} ex GST</div>
+      </div>
+      <ul className="mt-4 space-y-2 text-sm flex-1">
+        {props.features.map((f) => (
+          <li key={f} className="flex gap-2"><Check className="size-4 text-brand mt-0.5 shrink-0" /><span>{f}</span></li>
+        ))}
+      </ul>
+      <Button disabled={props.busy} onClick={props.onSelect} className="mt-5 bg-brand hover:bg-brand/90 text-brand-foreground">
+        {props.busy ? "Redirecting…" : props.cta}
+      </Button>
+    </div>
+  );
+}
