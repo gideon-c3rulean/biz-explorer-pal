@@ -45,6 +45,7 @@ export type Database = {
           message: string
           name: string
           phone: string | null
+          status: Database["public"]["Enums"]["enquiry_status"]
         }
         Insert: {
           buyer_id?: string | null
@@ -55,6 +56,7 @@ export type Database = {
           message: string
           name: string
           phone?: string | null
+          status?: Database["public"]["Enums"]["enquiry_status"]
         }
         Update: {
           buyer_id?: string | null
@@ -65,6 +67,7 @@ export type Database = {
           message?: string
           name?: string
           phone?: string | null
+          status?: Database["public"]["Enums"]["enquiry_status"]
         }
         Relationships: [
           {
@@ -332,6 +335,7 @@ export type Database = {
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"
+      enquiry_status: "new" | "read" | "replied" | "archived"
       listing_status: "draft" | "active" | "expired" | "sold"
       purchase_type: "ad_pack" | "subscription"
     }
@@ -462,6 +466,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ["buyer", "private_seller", "broker"],
+      enquiry_status: ["new", "read", "replied", "archived"],
       listing_status: ["draft", "active", "expired", "sold"],
       purchase_type: ["ad_pack", "subscription"],
     },
