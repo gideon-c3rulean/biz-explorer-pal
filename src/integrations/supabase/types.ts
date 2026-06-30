@@ -311,7 +311,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_listing_with_credit: {
+        Args: {
+          p_boosted: boolean
+          p_description: string
+          p_image_url: string
+          p_industry: string
+          p_is_franchise: boolean
+          p_location_city: string
+          p_location_state: string
+          p_price_cents: number
+          p_price_label: string
+          p_slug: string
+          p_summary: string
+          p_title: string
+        }
+        Returns: string
+      }
+      increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"
