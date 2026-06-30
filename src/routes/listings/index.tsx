@@ -45,7 +45,7 @@ function ListingsPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">seek<span className="text-brand">business</span></Link>
+          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
           <div className="flex items-center gap-3 text-sm">
             <Link to="/pricing" className="hover:underline">Pricing</Link>
             <Link to="/auth" className="text-brand hover:underline">Sign in</Link>
@@ -76,7 +76,7 @@ function ListingsPage() {
               {STATES.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
-          <button className="h-11 rounded-sm bg-brand px-6 font-bold text-brand-foreground">SEEK</button>
+          <button className="h-11 rounded-sm bg-brand px-6 font-bold text-brand-foreground">FIND</button>
         </form>
       </section>
 

@@ -1,4 +1,4 @@
-// SEEK Business pricing (AUD, ex-GST in cents). GST 10% added at checkout.
+// Utopia.Broker pricing (AUD, ex-GST in cents). GST 10% added at checkout.
 export type AdPack = {
   code: string;
   name: string;

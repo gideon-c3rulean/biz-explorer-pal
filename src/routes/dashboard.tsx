@@ -67,7 +67,7 @@ function Dashboard() {
     <div className="min-h-screen bg-muted/30">
       <header className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">seek<span className="text-brand">business</span></Link>
+          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
           <div className="flex items-center gap-3 text-sm">
             <Link to="/listings" className="hover:underline">Browse</Link>
             <Link to="/pricing" className="hover:underline">Pricing</Link>

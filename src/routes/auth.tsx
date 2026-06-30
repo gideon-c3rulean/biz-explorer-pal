@@ -48,7 +48,7 @@ function AuthPage() {
   return (
     <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-white border border-border rounded-md p-6 shadow-sm">
-        <Link to="/" className="text-sm text-brand hover:underline">← Back to SEEK Business</Link>
+        <Link to="/" className="text-sm text-brand hover:underline">← Back to Utopia.Broker</Link>
         <h1 className="text-2xl font-bold mt-3">{mode === "signup" ? "Create account" : "Sign in"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {mode === "signup" ? "Buy, sell or broker businesses across Australia." : "Welcome back."}
@@ -98,7 +98,7 @@ function AuthPage() {
           {mode === "signup" ? (
             <>Already have an account? <Link to="/auth" search={{ mode: "signin" }} className="text-brand hover:underline">Sign in</Link></>
           ) : (
-            <>New to SEEK Business? <Link to="/auth" search={{ mode: "signup" }} className="text-brand hover:underline">Register</Link></>
+            <>New to Utopia.Broker? <Link to="/auth" search={{ mode: "signup" }} className="text-brand hover:underline">Register</Link></>
           )}
         </p>
       </div>
