@@ -18,24 +18,24 @@ export type SubPlan = {
 };
 
 export const AD_PACKS: AdPack[] = [
-  { code: "casual-6", name: "Casual 6 Pack", type: "casual", standard: 6, boosted: 0, priceCents: 120000 },
-  { code: "casual-12", name: "Casual 12 Pack", type: "casual", standard: 12, boosted: 0, priceCents: 195000 },
-  { code: "casual-25", name: "Casual 25 Pack", type: "casual", standard: 25, boosted: 0, priceCents: 215000 },
-  { code: "casual-50", name: "Casual 50 Pack", type: "casual", standard: 50, boosted: 0, priceCents: 325000 },
-  { code: "boost-6", name: "Boosted 6 Pack", type: "boosted", standard: 6, boosted: 6, priceCents: 150000 },
-  { code: "boost-12", name: "Boosted 12 Pack", type: "boosted", standard: 12, boosted: 12, priceCents: 255000 },
-  { code: "boost-25", name: "Boosted 25 Pack", type: "boosted", standard: 25, boosted: 25, priceCents: 325000 },
-  { code: "boost-50", name: "Boosted 50 Pack", type: "boosted", standard: 50, boosted: 50, priceCents: 575000 },
+  { code: "casual-6", name: "Casual 6 Pack", type: "casual", standard: 6, boosted: 0, priceCents: 84000 },
+  { code: "casual-12", name: "Casual 12 Pack", type: "casual", standard: 12, boosted: 0, priceCents: 136500 },
+  { code: "casual-25", name: "Casual 25 Pack", type: "casual", standard: 25, boosted: 0, priceCents: 150500 },
+  { code: "casual-50", name: "Casual 50 Pack", type: "casual", standard: 50, boosted: 0, priceCents: 227500 },
+  { code: "boost-6", name: "Boosted 6 Pack", type: "boosted", standard: 6, boosted: 6, priceCents: 105000 },
+  { code: "boost-12", name: "Boosted 12 Pack", type: "boosted", standard: 12, boosted: 12, priceCents: 178500 },
+  { code: "boost-25", name: "Boosted 25 Pack", type: "boosted", standard: 25, boosted: 25, priceCents: 227500 },
+  { code: "boost-50", name: "Boosted 50 Pack", type: "boosted", standard: 50, boosted: 50, priceCents: 402500 },
 ];
 
 export const SUB_PLANS: SubPlan[] = [
-  { code: "sub-base", name: "Base", standard: 10, boosted: 0, priceCents: 46000 },
-  { code: "sub-standard", name: "Standard", standard: 25, boosted: 0, priceCents: 92000, highlight: true },
-  { code: "sub-pro", name: "Pro", standard: 50, boosted: 10, priceCents: 168000 },
-  { code: "sub-boosted", name: "Boosted", standard: 100, boosted: 50, priceCents: 252000 },
+  { code: "sub-base", name: "Base", standard: 10, boosted: 0, priceCents: 32200 },
+  { code: "sub-standard", name: "Standard", standard: 25, boosted: 0, priceCents: 64400, highlight: true },
+  { code: "sub-pro", name: "Pro", standard: 50, boosted: 10, priceCents: 117600 },
+  { code: "sub-boosted", name: "Boosted", standard: 100, boosted: 50, priceCents: 176400 },
 ];
 
-export const SINGLE_LISTING_CENTS = 22000; // pay-per-listing for private sellers, ex GST
+export const SINGLE_LISTING_CENTS = 15400; // pay-per-listing for private sellers, ex GST
 
 export const GST_RATE = 0.1;
 
