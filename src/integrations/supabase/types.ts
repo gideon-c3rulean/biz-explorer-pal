@@ -14,7 +14,298 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ad_credits: {
+        Row: {
+          boosted_remaining: number
+          standard_remaining: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          boosted_remaining?: number
+          standard_remaining?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          boosted_remaining?: number
+          standard_remaining?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      enquiries: {
+        Row: {
+          buyer_id: string | null
+          created_at: string
+          email: string
+          id: string
+          listing_id: string
+          message: string
+          name: string
+          phone: string | null
+        }
+        Insert: {
+          buyer_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          listing_id: string
+          message: string
+          name: string
+          phone?: string | null
+        }
+        Update: {
+          buyer_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          listing_id?: string
+          message?: string
+          name?: string
+          phone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          boosted: boolean
+          created_at: string
+          description: string | null
+          ebitda_cents: number | null
+          employees: number | null
+          established_year: number | null
+          expires_at: string | null
+          id: string
+          image_url: string | null
+          industry: string
+          is_franchise: boolean
+          location_city: string | null
+          location_postcode: string | null
+          location_state: string | null
+          owner_id: string
+          price_cents: number | null
+          price_label: string | null
+          revenue_cents: number | null
+          slug: string
+          status: Database["public"]["Enums"]["listing_status"]
+          summary: string | null
+          title: string
+          updated_at: string
+          views: number
+        }
+        Insert: {
+          boosted?: boolean
+          created_at?: string
+          description?: string | null
+          ebitda_cents?: number | null
+          employees?: number | null
+          established_year?: number | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          industry: string
+          is_franchise?: boolean
+          location_city?: string | null
+          location_postcode?: string | null
+          location_state?: string | null
+          owner_id: string
+          price_cents?: number | null
+          price_label?: string | null
+          revenue_cents?: number | null
+          slug: string
+          status?: Database["public"]["Enums"]["listing_status"]
+          summary?: string | null
+          title: string
+          updated_at?: string
+          views?: number
+        }
+        Update: {
+          boosted?: boolean
+          created_at?: string
+          description?: string | null
+          ebitda_cents?: number | null
+          employees?: number | null
+          established_year?: number | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          industry?: string
+          is_franchise?: boolean
+          location_city?: string | null
+          location_postcode?: string | null
+          location_state?: string | null
+          owner_id?: string
+          price_cents?: number | null
+          price_label?: string | null
+          revenue_cents?: number | null
+          slug?: string
+          status?: Database["public"]["Enums"]["listing_status"]
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          views?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          bio: string | null
+          company_name: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          logo_url: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          bio?: string | null
+          company_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          logo_url?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          bio?: string | null
+          company_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          logo_url?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      purchases: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          plan_code: string
+          status: string
+          stripe_session_id: string | null
+          type: Database["public"]["Enums"]["purchase_type"]
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          plan_code: string
+          status?: string
+          stripe_session_id?: string | null
+          type: Database["public"]["Enums"]["purchase_type"]
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          plan_code?: string
+          status?: string
+          stripe_session_id?: string | null
+          type?: Database["public"]["Enums"]["purchase_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_listings: {
+        Row: {
+          created_at: string
+          listing_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_listings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          boosted_quota: number
+          created_at: string
+          current_period_end: string | null
+          id: string
+          plan_code: string
+          standard_quota: number
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          used_boosted: number
+          used_standard: number
+          user_id: string
+        }
+        Insert: {
+          boosted_quota?: number
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          plan_code: string
+          standard_quota?: number
+          status: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          used_boosted?: number
+          used_standard?: number
+          user_id: string
+        }
+        Update: {
+          boosted_quota?: number
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          plan_code?: string
+          standard_quota?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          used_boosted?: number
+          used_standard?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +314,9 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      account_type: "buyer" | "private_seller" | "broker"
+      listing_status: "draft" | "active" | "expired" | "sold"
+      purchase_type: "ad_pack" | "subscription"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +443,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_type: ["buyer", "private_seller", "broker"],
+      listing_status: ["draft", "active", "expired", "sold"],
+      purchase_type: ["ad_pack", "subscription"],
+    },
   },
 } as const
