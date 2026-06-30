@@ -36,7 +36,7 @@ function PricingPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">← seek<span className="text-brand">business</span></Link>
+          <Link to="/" className="font-bold text-navy">← Utopia<span className="text-brand">.Broker</span></Link>
           <Link to="/dashboard" className="text-sm text-brand hover:underline">Dashboard</Link>
         </div>
       </header>

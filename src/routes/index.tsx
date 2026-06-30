@@ -43,15 +43,13 @@ const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Ca
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 select-none">
-      <div className="size-7 rounded-full bg-navy grid grid-cols-3 gap-[2px] p-1">
-        {Array.from({ length: 9 }).map((_, i) => (
-          <span key={i} className="rounded-full bg-white/90" />
-        ))}
+    <Link to="/" className="flex items-center gap-2.5 select-none">
+      <div className="size-6 rounded-sm bg-navy relative overflow-hidden">
+        <span className="absolute inset-0 m-auto size-2.5 rounded-full bg-brand" />
       </div>
-      <span className="text-[22px] font-bold tracking-tight">
-        <span className="text-navy">seek</span>
-        <span className="text-brand">business</span>
+      <span className="text-[18px] font-semibold tracking-tight">
+        <span className="text-navy">Utopia</span>
+        <span className="text-brand">.Broker</span>
       </span>
     </Link>
   );
