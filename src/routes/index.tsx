@@ -157,7 +157,7 @@ function Index() {
                   <ChevronDown className="size-4 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
                 <button type="submit" className="h-11 rounded-sm bg-brand px-6 font-bold tracking-wide text-brand-foreground hover:opacity-90">
-                  SEEK
+                  FIND
                 </button>
               </div>
               <Link to="/listings" className="inline-block mt-3 text-sm text-white/90 hover:text-white underline-offset-2 hover:underline">
