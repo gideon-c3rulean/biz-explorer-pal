@@ -82,6 +82,11 @@ function Dashboard() {
     await supabase.from("saved_listings").delete().eq("user_id", user!.id).eq("listing_id", listingId);
     refresh();
   }
+  async function setEnquiryStatus(id: string, status: "new" | "read" | "replied" | "archived") {
+    await supabase.from("enquiries").update({ status }).eq("id", id);
+    refresh();
+  }
+
 
   if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
 
@@ -123,7 +128,7 @@ function Dashboard() {
         <div className="mt-8 border-b border-border flex gap-6 text-sm">
           {([
             ["listings", `Your listings (${listings.length})`],
-            ["enquiries", `Enquiries (${enquiries.length})`],
+            ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
             ["saved", `Saved (${saved.length})`],
           ] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
@@ -170,14 +175,43 @@ function Dashboard() {
               <div className="text-sm text-muted-foreground">No enquiries yet.</div>
             ) : (
               <div className="rounded border border-border bg-card divide-y">
-                {enquiries.map((e) => (
-                  <div key={e.id} className="p-4">
-                    <div className="text-sm font-semibold">{e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span></div>
-                    <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}{e.phone ? ` · ${e.phone}` : ""}</div>
-                    <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
-                  </div>
-                ))}
+                {enquiries.map((e) => {
+                  const listing = listings.find((l) => l.id === e.listing_id);
+                  const statusStyles: Record<string, string> = {
+                    new: "bg-brand/10 text-brand",
+                    read: "bg-muted text-muted-foreground",
+                    replied: "bg-green-100 text-green-700",
+                    archived: "bg-muted text-muted-foreground line-through",
+                  };
+                  return (
+                    <div key={e.id} className="p-4">
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                            <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded ${statusStyles[e.status] ?? statusStyles.new}`}>{e.status}</span>
+                            {e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {new Date(e.created_at).toLocaleString()}{e.phone ? ` · ${e.phone}` : ""}
+                            {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          {e.status === "new" && <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-brand hover:underline">Mark read</button>}
+                          {e.status !== "replied" && <a href={`mailto:${e.email}?subject=Re: ${encodeURIComponent(listing?.title ?? "your enquiry")}`} onClick={() => setEnquiryStatus(e.id, "replied")} className="text-brand hover:underline">Reply</a>}
+                          {e.status !== "archived" ? (
+                            <button onClick={() => setEnquiryStatus(e.id, "archived")} className="text-muted-foreground hover:underline">Archive</button>
+                          ) : (
+                            <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-muted-foreground hover:underline">Restore</button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
+                    </div>
+                  );
+                })}
               </div>
+
             )}
           </section>
         )}
