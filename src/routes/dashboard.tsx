@@ -64,7 +64,7 @@ function Dashboard() {
   }
 
   async function toggleStatus(l: any) {
-    const next = l.status === "active" ? "paused" : "active";
+    const next: "active" | "draft" = l.status === "active" ? "draft" : "active";
     await supabase.from("listings").update({ status: next }).eq("id", l.id);
     refresh();
   }
