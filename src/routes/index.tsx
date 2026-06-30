@@ -8,7 +8,7 @@ import { INDUSTRIES, formatAud } from "@/lib/plans";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SEEK Business - Business & Franchise for Sale" },
+      { title: "Utopia.Broker — Businesses & franchises for sale" },
       { name: "description", content: "Find businesses and franchises for sale across Australia. Browse thousands of listings by industry and location." },
     ],
   }),
@@ -173,7 +173,7 @@ function Index() {
         <div className="mx-auto max-w-7xl px-4 py-10">
           <h2 className="text-xl font-bold mb-6">Featured brands</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-6 items-center">
-            {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "SEEK"].map((b) => (
+            {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "Utopia"].map((b) => (
               <div key={b} className="h-16 rounded border border-border bg-muted/40 grid place-items-center text-sm font-semibold text-muted-foreground">
                 {b}
               </div>
@@ -315,7 +315,7 @@ function Index() {
           <div>
             <h4 className="font-bold mb-3">About</h4>
             <ul className="space-y-2 text-white/80">
-              <li><a href="#" className="hover:text-white">About SEEK Business</a></li>
+              <li><a href="#" className="hover:text-white">About Utopia.Broker</a></li>
               <li><a href="#" className="hover:text-white">Contact us</a></li>
               <li><a href="#" className="hover:text-white">Privacy</a></li>
               <li><a href="#" className="hover:text-white">Terms of use</a></li>
@@ -324,7 +324,7 @@ function Index() {
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
-            <p>© {new Date().getFullYear()} SEEK Business. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
             <p>Australia's #1 business for sale website.</p>
           </div>
         </div>
