@@ -6,14 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatAud } from "@/lib/plans";
-import { MapPin, Briefcase } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { MapPin, Briefcase, Heart } from "lucide-react";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
     const { data, error } = await supabase.from("listings").select("*").eq("slug", params.slug).eq("status", "active").maybeSingle();
     if (error || !data) throw notFound();
-    // fire-and-forget view increment (best-effort; ignore RLS error since anonymous)
-    supabase.rpc as any; // placeholder
     return { listing: data };
   },
   component: ListingDetail,
@@ -21,6 +20,7 @@ export const Route = createFileRoute("/listings/$slug")({
 
 function ListingDetail() {
   const { listing } = Route.useLoaderData();
+  const { user } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -28,11 +28,29 @@ function ListingDetail() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    // best-effort view increment via update (allowed only for owner; ignore errors)
-    supabase.from("listings").update({ views: (listing.views ?? 0) + 1 }).eq("id", listing.id).then(() => {});
-  }, [listing.id]);
+    supabase.rpc("increment_listing_views", { p_slug: listing.slug }).then(() => {});
+  }, [listing.slug]);
+
+  useEffect(() => {
+    if (!user) { setSaved(false); return; }
+    supabase.from("saved_listings").select("listing_id")
+      .eq("user_id", user.id).eq("listing_id", listing.id).maybeSingle()
+      .then(({ data }) => setSaved(!!data));
+  }, [user?.id, listing.id]);
+
+  async function toggleSave() {
+    if (!user) { window.location.href = `/auth?mode=signin&redirect=/listings/${listing.slug}`; return; }
+    if (saved) {
+      await supabase.from("saved_listings").delete().eq("user_id", user.id).eq("listing_id", listing.id);
+      setSaved(false);
+    } else {
+      await supabase.from("saved_listings").insert({ user_id: user.id, listing_id: listing.id });
+      setSaved(true);
+    }
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -57,7 +75,13 @@ function ListingDetail() {
       <div className="mx-auto max-w-6xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
         <article>
           {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded">Boosted listing</span>}
-          <h1 className="text-3xl font-bold">{listing.title}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-3xl font-bold">{listing.title}</h1>
+            <button onClick={toggleSave} className={`shrink-0 inline-flex items-center gap-1.5 rounded border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
+              <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
+              {saved ? "Saved" : "Save"}
+            </button>
+          </div>
           <p className="text-muted-foreground mt-1 flex items-center gap-3 text-sm">
             <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "Australia"}</span>
             <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>

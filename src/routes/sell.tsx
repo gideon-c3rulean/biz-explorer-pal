@@ -45,28 +45,22 @@ function SellPage() {
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
-    const { error: insErr } = await supabase.from("listings").insert({
-      owner_id: user.id,
-      title: form.title, slug,
-      summary: form.summary, description: form.description,
-      industry: form.industry,
-      price_label: form.price_label || null,
-      price_cents: form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) : null,
-      location_city: form.location_city || null,
-      location_state: form.location_state,
-      image_url: form.image_url || null,
-      is_franchise: form.is_franchise,
-      boosted: form.boosted,
-      status: "active",
-      expires_at: new Date(Date.now() + 90 * 86400000).toISOString(),
+    const { error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
+      p_title: form.title,
+      p_slug: slug,
+      p_summary: form.summary,
+      p_description: form.description,
+      p_industry: form.industry,
+      p_price_label: form.price_label || (null as unknown as string),
+      p_price_cents: (form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) : null) as unknown as number,
+      p_location_city: form.location_city || (null as unknown as string),
+      p_location_state: form.location_state,
+      p_image_url: form.image_url || (null as unknown as string),
+      p_is_franchise: form.is_franchise,
+      p_boosted: form.boosted,
     });
-    if (insErr) { setBusy(false); setErr(insErr.message); return; }
-
-    // decrement credits (best-effort; service role would be safer but RLS permits owner read only)
-    // We'll let the server-side admin trust this since the user can't increase credits via UPDATE (no policy).
-    // Instead, call an RPC via update through a SECURITY DEFINER would be required; for MVP, we just rely on the credit gate above.
-
     setBusy(false);
+    if (rpcErr) { setErr(rpcErr.message); return; }
     nav({ to: "/listings/$slug", params: { slug } });
   }
 
