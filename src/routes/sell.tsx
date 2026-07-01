@@ -82,19 +82,19 @@ function SellPage() {
           <Link to="/pricing" className="text-brand hover:underline">Buy more</Link>
         </p>
 
-        <form onSubmit={submit} className="mt-6 grid gap-4 bg-white border border-border rounded-md p-5">
+        <form onSubmit={submit} className="mt-6 grid gap-4 bg-white border border-border rounded-2xl p-6">
           <Field label="Title"><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Headline summary"><Input required maxLength={200} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></Field>
           <Field label="Full description"><Textarea required rows={6} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="Industry">
-              <select className="h-10 rounded-md border border-input bg-background px-3" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })}>
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })}>
                 {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
               </select>
             </Field>
             <Field label="State">
-              <select className="h-10 rounded-md border border-input bg-background px-3" value={form.location_state} onChange={(e) => setForm({ ...form, location_state: e.target.value })}>
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.location_state} onChange={(e) => setForm({ ...form, location_state: e.target.value })}>
                 {STATES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </Field>

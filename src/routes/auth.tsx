@@ -47,7 +47,7 @@ function AuthPage() {
 
   return (
     <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-white border border-border rounded-md p-6 shadow-sm">
+      <div className="w-full max-w-md bg-white border border-border rounded-2xl p-8 shadow-sm">
         <Link to="/" className="text-sm text-brand hover:underline">← Back to Utopia.Broker</Link>
         <h1 className="text-2xl font-bold mt-3">{mode === "signup" ? "Create account" : "Sign in"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -73,7 +73,7 @@ function AuthPage() {
                       type="button"
                       key={opt.v}
                       onClick={() => setAccountType(opt.v)}
-                      className={`h-10 rounded-md border text-sm font-medium ${accountType === opt.v ? "border-brand bg-brand/10 text-brand" : "border-input bg-background"}`}
+                      className={`h-10 rounded-lg border text-sm font-medium ${accountType === opt.v ? "border-brand bg-brand/10 text-brand" : "border-input bg-background"}`}
                     >{opt.label}</button>
                   ))}
                 </div>
