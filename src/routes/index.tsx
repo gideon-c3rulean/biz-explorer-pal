@@ -165,35 +165,35 @@ function Index() {
             </p>
           </div>
 
-          <form onSubmit={search} className="mt-8 rounded-xl bg-white/[0.06] backdrop-blur ring-1 ring-white/10 p-3 md:p-4">
+          <form onSubmit={search} className="mt-8 rounded-2xl bg-white/[0.07] backdrop-blur-xl ring-1 ring-white/10 p-3 md:p-4 shadow-lg shadow-black/10">
             <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 md:gap-3">
               <div className="relative">
-                <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={q} onChange={(e) => setQ(e.target.value)}
                   type="text" placeholder="Keywords — e.g. cafe, agency"
                   aria-label="Keywords"
-                  className="w-full h-12 rounded-md bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
               <div className="relative">
                 <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="Industry"
-                  className="w-full h-12 rounded-md bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
+                  className="w-full h-12 rounded-lg bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
                   <option value="">All industries</option>
                   {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
                 </select>
-                <ChevronDown className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <div className="relative">
-                <MapPin className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <MapPin className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
                   type="text" placeholder="State (NSW, VIC…)"
                   aria-label="State"
-                  className="w-full h-12 rounded-md bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
-              <button type="submit" className="h-12 rounded-md bg-brand px-7 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition">
+              <button type="submit" className="h-12 rounded-full bg-brand px-8 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition shadow-md shadow-brand/20">
                 FIND
               </button>
             </div>
