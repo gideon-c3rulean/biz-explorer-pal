@@ -150,8 +150,8 @@ function Index() {
       <section className="relative bg-navy text-navy-foreground overflow-hidden">
         <div className="absolute inset-0 opacity-[0.08] pointer-events-none" aria-hidden
           style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute inset-0 bg-gradient-to-br from-brand/10 via-transparent to-accent/10 pointer-events-none" aria-hidden />
-        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/25 blur-3xl pointer-events-none" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/15 via-transparent to-accent/20 pointer-events-none" aria-hidden />
+        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/30 blur-3xl pointer-events-none" aria-hidden />
         <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
           <div className="max-w-2xl">
