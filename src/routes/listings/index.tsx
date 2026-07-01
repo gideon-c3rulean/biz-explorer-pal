@@ -103,7 +103,7 @@ function ListingsPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((l) => (
-              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card card-lift">
+              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card card-lift">
                 {l.image_url ? (
                   <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                     <img src={l.image_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
