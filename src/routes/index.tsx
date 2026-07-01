@@ -148,10 +148,11 @@ function Index() {
 
       {/* Search hero */}
       <section className="relative bg-navy text-navy-foreground overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.07] pointer-events-none" aria-hidden
+        <div className="absolute inset-0 opacity-[0.08] pointer-events-none" aria-hidden
           style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/20 blur-3xl pointer-events-none" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/10 via-transparent to-accent/10 pointer-events-none" aria-hidden />
+        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/25 blur-3xl pointer-events-none" aria-hidden />
+        <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
           <div className="max-w-2xl">
             <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Australia · Marketplace</span>
             <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-semibold text-balance leading-[1.05]">
