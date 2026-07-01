@@ -310,14 +310,14 @@ function Index() {
         <div className="mx-auto max-w-7xl px-4 py-12">
           <h2 className="text-2xl font-bold mb-6">Advice and tips</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Link to="/advice" className="flex items-start gap-4 rounded-xl bg-card border border-border p-5 hover:shadow-md transition">
+            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">How to buy a business</h3>
                 <p className="text-sm text-muted-foreground mt-1">Find out everything you need to know about buying a business with our ultimate guide.</p>
               </div>
             </Link>
-            <Link to="/advice" className="flex items-start gap-4 rounded-xl bg-card border border-border p-5 hover:shadow-md transition">
+            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Building2 className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">How to sell a business</h3>
