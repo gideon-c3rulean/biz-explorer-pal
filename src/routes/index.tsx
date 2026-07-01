@@ -44,7 +44,7 @@ const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Ca
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5 select-none">
-      <div className="size-6 rounded-sm bg-navy relative overflow-hidden">
+      <div className="size-6 rounded-md bg-navy relative overflow-hidden">
         <span className="absolute inset-0 m-auto size-2.5 rounded-full bg-brand" />
       </div>
       <span className="text-[18px] font-semibold tracking-tight">
@@ -111,7 +111,7 @@ function Index() {
                 <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Register</Link>
               </>
             )}
-            <Link to="/sell" className="hidden sm:inline-flex items-center rounded-sm bg-brand px-4 py-2 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
+            <Link to="/sell" className="hidden sm:inline-flex items-center rounded-md bg-brand px-4 py-2 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
               Sell a business
             </Link>
             <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
@@ -171,12 +171,12 @@ function Index() {
                   value={q} onChange={(e) => setQ(e.target.value)}
                   type="text" placeholder="Keywords — e.g. cafe, agency"
                   aria-label="Keywords"
-                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-md bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
               <div className="relative">
                 <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="Industry"
-                  className="w-full h-12 rounded-sm bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
+                  className="w-full h-12 rounded-md bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
                   <option value="">All industries</option>
                   {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
                 </select>
@@ -188,10 +188,10 @@ function Index() {
                   value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
                   type="text" placeholder="State (NSW, VIC…)"
                   aria-label="State"
-                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-md bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
-              <button type="submit" className="h-12 rounded-sm bg-brand px-7 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition">
+              <button type="submit" className="h-12 rounded-md bg-brand px-7 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition">
                 FIND
               </button>
             </div>
@@ -229,7 +229,7 @@ function Index() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "Utopia"].map((b) => (
-              <div key={b} className="h-16 rounded-sm border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
+              <div key={b} className="h-16 rounded-md border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
                 {b}
               </div>
             ))}
@@ -256,10 +256,10 @@ function Index() {
                       <img src={l.image_url} alt="" loading="lazy"
                         className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
                       {l.boosted && (
-                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-sm font-semibold">Boosted</span>
+                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-md font-semibold">Boosted</span>
                       )}
                       {l.is_franchise && (
-                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-sm font-semibold">Franchise</span>
+                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-md font-semibold">Franchise</span>
                       )}
                     </div>
                   ) : (
@@ -287,7 +287,7 @@ function Index() {
             })}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/listings" className="inline-flex items-center rounded-sm border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
+            <Link to="/listings" className="inline-flex items-center rounded-md border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
               View all listings →
             </Link>
           </div>

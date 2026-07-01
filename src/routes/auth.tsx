@@ -73,7 +73,7 @@ function AuthPage() {
                       type="button"
                       key={opt.v}
                       onClick={() => setAccountType(opt.v)}
-                      className={`h-10 rounded-sm border text-sm font-medium ${accountType === opt.v ? "border-brand bg-brand/10 text-brand" : "border-input bg-background"}`}
+                      className={`h-10 rounded-md border text-sm font-medium ${accountType === opt.v ? "border-brand bg-brand/10 text-brand" : "border-input bg-background"}`}
                     >{opt.label}</button>
                   ))}
                 </div>
