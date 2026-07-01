@@ -121,7 +121,7 @@ function PlanCard(props: {
     <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-lg">{props.title}</h3>
-        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded">{props.badge}</span>}
+        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}
       </div>
       <div className="mt-3">
         <div className="text-2xl font-bold">{formatAud(inc)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>

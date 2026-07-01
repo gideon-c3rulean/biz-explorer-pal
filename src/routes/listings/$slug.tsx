@@ -74,7 +74,7 @@ function ListingDetail() {
 
       <div className="mx-auto max-w-6xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
         <article>
-          {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded">Boosted listing</span>}
+          {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-3xl font-bold">{listing.title}</h1>
             <button onClick={toggleSave} className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
