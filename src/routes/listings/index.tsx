@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES, STATES, formatAud } from "@/lib/plans";
-import { Search, MapPin } from "lucide-react";
+import { Search, MapPin, Building2 } from "lucide-react";
 
 type S = { q?: string; industry?: string; state?: string; franchise?: boolean };
 
