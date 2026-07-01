@@ -117,7 +117,7 @@ function Dashboard() {
           </div>
         </div>
 
-        {verifyMsg && <div className="mt-4 rounded border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
+        {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
 
         <div className="grid sm:grid-cols-3 gap-4 mt-6">
           <Stat label="Standard credits" value={credits.standard} />
@@ -141,11 +141,11 @@ function Dashboard() {
         {tab === "listings" && (
           <section className="mt-5">
             {listings.length === 0 ? (
-              <div className="rounded border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                 No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>.
               </div>
             ) : (
-              <div className="rounded border border-border bg-card divide-y">
+              <div className="rounded-xl border border-border bg-card divide-y">
                 {listings.map((l) => (
                   <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
@@ -155,8 +155,8 @@ function Dashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs flex-wrap">
-                      <span className={`px-2 py-0.5 rounded ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
-                      {l.boosted && <span className="px-2 py-0.5 rounded bg-brand/10 text-brand">Boosted</span>}
+                      <span className={`px-2 py-0.5 rounded-full ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
+                      {l.boosted && <span className="px-2 py-0.5 rounded-full bg-brand/10 text-brand">Boosted</span>}
                       <span className="text-muted-foreground">{l.views} views</span>
                       <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
                       <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
@@ -174,7 +174,7 @@ function Dashboard() {
             {enquiries.length === 0 ? (
               <div className="text-sm text-muted-foreground">No enquiries yet.</div>
             ) : (
-              <div className="rounded border border-border bg-card divide-y">
+              <div className="rounded-xl border border-border bg-card divide-y">
                 {enquiries.map((e) => {
                   const listing = listings.find((l) => l.id === e.listing_id);
                   const statusStyles: Record<string, string> = {
@@ -188,7 +188,7 @@ function Dashboard() {
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div className="min-w-0">
                           <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
-                            <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded ${statusStyles[e.status] ?? statusStyles.new}`}>{e.status}</span>
+                            <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ${statusStyles[e.status] ?? statusStyles.new}`}>{e.status}</span>
                             {e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span>
                           </div>
                           <div className="text-xs text-muted-foreground mt-0.5">
@@ -221,7 +221,7 @@ function Dashboard() {
             {saved.length === 0 ? (
               <div className="text-sm text-muted-foreground">No saved listings yet. Browse <Link to="/listings" className="text-brand hover:underline">all listings</Link>.</div>
             ) : (
-              <div className="rounded border border-border bg-card divide-y">
+              <div className="rounded-xl border border-border bg-card divide-y">
                 {saved.map((s: any) => {
                   const l = s.listings;
                   if (!l) return null;
@@ -246,7 +246,7 @@ function Dashboard() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded border border-border bg-card p-4">
+    <div className="rounded-xl border border-border bg-card p-4">
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
       <div className="text-2xl font-bold mt-1">{value}</div>
     </div>

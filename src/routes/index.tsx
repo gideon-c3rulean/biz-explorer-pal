@@ -44,7 +44,7 @@ const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Ca
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5 select-none">
-      <div className="size-6 rounded-sm bg-navy relative overflow-hidden">
+      <div className="size-6 rounded-xl bg-navy relative overflow-hidden">
         <span className="absolute inset-0 m-auto size-2.5 rounded-full bg-brand" />
       </div>
       <span className="text-[18px] font-semibold tracking-tight">
@@ -111,7 +111,7 @@ function Index() {
                 <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Register</Link>
               </>
             )}
-            <Link to="/sell" className="hidden sm:inline-flex items-center rounded-sm bg-brand px-4 py-2 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
+            <Link to="/sell" className="hidden sm:inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
               Sell a business
             </Link>
             <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
@@ -139,7 +139,7 @@ function Index() {
                     <Link to="/auth" search={{ mode: "signup" }} onClick={() => setMenuOpen(false)} className="py-2">Register</Link>
                   </>
                 )}
-                <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2 rounded bg-brand text-brand-foreground text-center font-semibold">Sell a business</Link>
+                <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2 rounded-full bg-brand text-brand-foreground text-center font-semibold">Sell a business</Link>
               </div>
             </nav>
           </div>
@@ -148,9 +148,11 @@ function Index() {
 
       {/* Search hero */}
       <section className="relative bg-navy text-navy-foreground overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.07] pointer-events-none" aria-hidden
+        <div className="absolute inset-0 opacity-[0.08] pointer-events-none" aria-hidden
           style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/20 blur-3xl pointer-events-none" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/15 via-transparent to-accent/20 pointer-events-none" aria-hidden />
+        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/30 blur-3xl pointer-events-none" aria-hidden />
+        <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
           <div className="max-w-2xl">
             <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Australia · Marketplace</span>
@@ -163,35 +165,35 @@ function Index() {
             </p>
           </div>
 
-          <form onSubmit={search} className="mt-8 rounded-md bg-white/[0.06] backdrop-blur ring-1 ring-white/10 p-3 md:p-4">
+          <form onSubmit={search} className="mt-8 rounded-2xl bg-white/[0.07] backdrop-blur-xl ring-1 ring-white/10 p-3 md:p-4 shadow-lg shadow-black/10">
             <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 md:gap-3">
               <div className="relative">
-                <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={q} onChange={(e) => setQ(e.target.value)}
                   type="text" placeholder="Keywords — e.g. cafe, agency"
                   aria-label="Keywords"
-                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
               <div className="relative">
                 <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="Industry"
-                  className="w-full h-12 rounded-sm bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
+                  className="w-full h-12 rounded-lg bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
                   <option value="">All industries</option>
                   {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
                 </select>
-                <ChevronDown className="size-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <div className="relative">
-                <MapPin className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <MapPin className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
                   type="text" placeholder="State (NSW, VIC…)"
                   aria-label="State"
-                  className="w-full h-12 rounded-sm bg-white text-foreground placeholder:text-muted-foreground pl-9 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
-              <button type="submit" className="h-12 rounded-sm bg-brand px-7 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition">
+              <button type="submit" className="h-12 rounded-full bg-brand px-8 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition shadow-md shadow-brand/20">
                 FIND
               </button>
             </div>
@@ -229,7 +231,7 @@ function Index() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "Utopia"].map((b) => (
-              <div key={b} className="h-16 rounded-sm border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
+              <div key={b} className="h-16 rounded-xl border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
                 {b}
               </div>
             ))}
@@ -238,8 +240,9 @@ function Index() {
       </section>
 
       {/* Recommended listings */}
-      <section className="bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-14">
+      <section className="bg-background relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none warm-gradient opacity-60" aria-hidden />
+        <div className="relative mx-auto max-w-7xl px-4 py-14">
           <div className="flex items-end justify-between mb-6 gap-4">
             <div>
               <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Marketplace</span>
@@ -252,18 +255,25 @@ function Index() {
               const inner = (
                 <>
                   {l.image_url ? (
-                    <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-muted rounded-t-xl">
                       <img src={l.image_url} alt="" loading="lazy"
                         className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
                       {l.boosted && (
-                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-sm font-semibold">Boosted</span>
+                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Boosted</span>
                       )}
                       {l.is_franchise && (
-                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-sm font-semibold">Franchise</span>
+                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Franchise</span>
                       )}
                     </div>
                   ) : (
-                    <div className="aspect-[16/10] bg-muted grid place-items-center text-muted-foreground text-xs">No image</div>
+                    <div className="aspect-[16/10] warm-gradient rounded-t-xl grid place-items-center text-muted-foreground text-xs">
+                      <div className="text-center">
+                        <div className="size-10 rounded-full bg-white/60 grid place-items-center mx-auto mb-2">
+                          <Building2 className="size-5 text-foreground/60" />
+                        </div>
+                        No image
+                      </div>
+                    </div>
                   )}
                   <div className="p-4 flex flex-col flex-1">
                     <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -278,7 +288,7 @@ function Index() {
                   </div>
                 </>
               );
-              const cls = "group flex flex-col overflow-hidden rounded-md border border-border bg-card card-lift";
+              const cls = "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card card-lift";
               return l.slug ? (
                 <Link key={l.id ?? idx} to="/listings/$slug" params={{ slug: l.slug }} className={cls}>{inner}</Link>
               ) : (
@@ -287,7 +297,7 @@ function Index() {
             })}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/listings" className="inline-flex items-center rounded-sm border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
+            <Link to="/listings" className="inline-flex items-center rounded-full border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
               View all listings →
             </Link>
           </div>
@@ -300,14 +310,14 @@ function Index() {
         <div className="mx-auto max-w-7xl px-4 py-12">
           <h2 className="text-2xl font-bold mb-6">Advice and tips</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Link to="/advice" className="flex items-start gap-4 rounded-md bg-card border border-border p-5 hover:shadow-md transition">
+            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">How to buy a business</h3>
                 <p className="text-sm text-muted-foreground mt-1">Find out everything you need to know about buying a business with our ultimate guide.</p>
               </div>
             </Link>
-            <Link to="/advice" className="flex items-start gap-4 rounded-md bg-card border border-border p-5 hover:shadow-md transition">
+            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Building2 className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">How to sell a business</h3>
@@ -326,7 +336,7 @@ function Index() {
             {cities.map((c) => {
               const stateMap: Record<string, string> = { MELBOURNE: "VIC", SYDNEY: "NSW", BRISBANE: "QLD", PERTH: "WA" };
               return (
-                <Link key={c.name} to="/listings" search={{ state: stateMap[c.name] }} className="group relative block overflow-hidden rounded-md aspect-[4/3] bg-navy">
+                <Link key={c.name} to="/listings" search={{ state: stateMap[c.name] }} className="group relative block overflow-hidden rounded-xl aspect-[4/3] bg-navy">
                   <img src={c.img} alt={`Businesses for sale in ${c.name}`} loading="lazy"
                     className="absolute inset-0 size-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition" />
                   <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/30 to-transparent" />

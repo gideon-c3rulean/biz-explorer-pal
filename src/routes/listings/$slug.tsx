@@ -74,10 +74,10 @@ function ListingDetail() {
 
       <div className="mx-auto max-w-6xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
         <article>
-          {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded">Boosted listing</span>}
+          {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-3xl font-bold">{listing.title}</h1>
-            <button onClick={toggleSave} className={`shrink-0 inline-flex items-center gap-1.5 rounded border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
+            <button onClick={toggleSave} className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
               <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
               {saved ? "Saved" : "Save"}
             </button>
@@ -88,7 +88,7 @@ function ListingDetail() {
           </p>
 
           {listing.image_url && (
-            <img src={listing.image_url} alt={listing.title} className="mt-5 w-full rounded-md border border-border bg-muted object-cover max-h-[420px]" />
+            <img src={listing.image_url} alt={listing.title} className="mt-5 w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
           )}
 
           <div className="mt-6 grid sm:grid-cols-3 gap-3">
@@ -101,7 +101,7 @@ function ListingDetail() {
           <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
         </article>
 
-        <aside className="lg:sticky lg:top-6 self-start rounded-md border border-border bg-card p-5">
+        <aside className="lg:sticky lg:top-6 self-start rounded-xl border border-border bg-card p-5">
           <h2 className="font-bold text-lg">Enquire</h2>
           {sent ? (
             <p className="mt-3 text-sm text-green-700">Thanks — your enquiry has been sent to the seller.</p>
@@ -123,7 +123,7 @@ function ListingDetail() {
 
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded border border-border bg-card p-3">
+    <div className="rounded-xl border border-border bg-card p-3">
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
       <div className="font-semibold mt-1">{value}</div>
     </div>

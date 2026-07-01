@@ -61,7 +61,7 @@ function PricingPage() {
             busy={busy === "single-listing"}
             onSelect={() => checkout("single-listing")}
           />
-          <div className="rounded-md border border-border bg-card p-6">
+          <div className="rounded-xl border border-border bg-card p-6">
             <h3 className="font-bold text-lg">Need more?</h3>
             <p className="text-sm text-muted-foreground mt-1">Buy a casual ad pack below or talk to us about a broker subscription.</p>
           </div>
@@ -118,10 +118,10 @@ function PlanCard(props: {
 }) {
   const inc = withGstCents(props.priceEx);
   return (
-    <div className={`rounded-md border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
+    <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-lg">{props.title}</h3>
-        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded">{props.badge}</span>}
+        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}
       </div>
       <div className="mt-3">
         <div className="text-2xl font-bold">{formatAud(inc)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>

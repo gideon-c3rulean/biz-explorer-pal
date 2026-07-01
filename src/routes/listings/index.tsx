@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES, STATES, formatAud } from "@/lib/plans";
-import { Search, MapPin } from "lucide-react";
+import { Search, MapPin, Building2 } from "lucide-react";
 
 type S = { q?: string; industry?: string; state?: string; franchise?: boolean };
 
@@ -65,25 +65,25 @@ function ListingsPage() {
           <div>
             <label className="text-xs font-semibold">Keyword</label>
             <div className="relative mt-1">
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. cafe, agency" className="w-full h-11 rounded-sm px-3 pr-9 text-foreground bg-white outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. cafe, agency" className="w-full h-11 rounded-lg px-3 pr-9 text-foreground bg-white outline-none" />
               <Search className="size-4 absolute right-3 top-3.5 text-muted-foreground" />
             </div>
           </div>
           <div>
             <label className="text-xs font-semibold">Industry</label>
-            <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="mt-1 w-full h-11 rounded-sm px-3 text-foreground bg-white">
+            <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="mt-1 w-full h-11 rounded-lg px-3 text-foreground bg-white">
               <option value="">All industries</option>
               {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
             </select>
           </div>
           <div>
             <label className="text-xs font-semibold">State</label>
-            <select value={state} onChange={(e) => setState(e.target.value)} className="mt-1 w-full h-11 rounded-sm px-3 text-foreground bg-white">
+            <select value={state} onChange={(e) => setState(e.target.value)} className="mt-1 w-full h-11 rounded-lg px-3 text-foreground bg-white">
               <option value="">All states</option>
               {STATES.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
-          <button className="h-11 rounded-sm bg-brand px-6 font-bold text-brand-foreground">FIND</button>
+          <button className="h-11 rounded-full bg-brand px-7 font-bold text-brand-foreground shadow-md shadow-brand/20">FIND</button>
         </form>
       </section>
 
@@ -97,21 +97,28 @@ function ListingsPage() {
         </p>
 
         {items.length === 0 && !loading ? (
-          <div className="rounded border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
             No listings match your search yet. <Link to="/sell" className="text-brand hover:underline">List a business</Link> to be one of the first.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((l) => (
-              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-md border border-border bg-card card-lift">
+              <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card card-lift">
                 {l.image_url ? (
-                  <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-muted rounded-t-2xl">
                     <img src={l.image_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
-                    {l.boosted && <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-1.5 py-0.5 rounded-sm font-semibold">Boosted</span>}
-                    {l.is_franchise && <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-1.5 py-0.5 rounded-sm font-semibold">Franchise</span>}
+                    {l.boosted && <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Boosted</span>}
+                    {l.is_franchise && <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Franchise</span>}
                   </div>
                 ) : (
-                  <div className="aspect-[16/10] bg-muted grid place-items-center text-xs text-muted-foreground">No image</div>
+                  <div className="aspect-[16/10] warm-gradient rounded-t-2xl grid place-items-center text-xs text-muted-foreground">
+                    <div className="text-center">
+                      <div className="size-10 rounded-full bg-white/60 grid place-items-center mx-auto mb-2">
+                        <Building2 className="size-5 text-foreground/60" />
+                      </div>
+                      No image
+                    </div>
+                  </div>
                 )}
                 <div className="p-4 flex flex-col flex-1">
                   <div className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
