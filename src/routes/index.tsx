@@ -240,8 +240,9 @@ function Index() {
       </section>
 
       {/* Recommended listings */}
-      <section className="bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-14">
+      <section className="bg-background relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none warm-gradient opacity-60" aria-hidden />
+        <div className="relative mx-auto max-w-7xl px-4 py-14">
           <div className="flex items-end justify-between mb-6 gap-4">
             <div>
               <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Marketplace</span>
