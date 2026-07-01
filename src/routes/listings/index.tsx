@@ -105,13 +105,20 @@ function ListingsPage() {
             {items.map((l) => (
               <Link key={l.id} to="/listings/$slug" params={{ slug: l.slug }} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card card-lift">
                 {l.image_url ? (
-                  <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-muted rounded-t-2xl">
                     <img src={l.image_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
-                    {l.boosted && <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold">Boosted</span>}
-                    {l.is_franchise && <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold">Franchise</span>}
+                    {l.boosted && <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Boosted</span>}
+                    {l.is_franchise && <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Franchise</span>}
                   </div>
                 ) : (
-                  <div className="aspect-[16/10] bg-muted grid place-items-center text-xs text-muted-foreground">No image</div>
+                  <div className="aspect-[16/10] warm-gradient rounded-t-2xl grid place-items-center text-xs text-muted-foreground">
+                    <div className="text-center">
+                      <div className="size-10 rounded-full bg-white/60 grid place-items-center mx-auto mb-2">
+                        <Building2 className="size-5 text-foreground/60" />
+                      </div>
+                      No image
+                    </div>
+                  </div>
                 )}
                 <div className="p-4 flex flex-col flex-1">
                   <div className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
