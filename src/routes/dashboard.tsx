@@ -244,7 +244,7 @@ function Dashboard() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
