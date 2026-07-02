@@ -120,8 +120,8 @@ function Dashboard() {
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
 
         <div className="grid sm:grid-cols-3 gap-4 mt-6">
-          <Stat label="Standard credits" value={credits.standard} />
-          <Stat label="Boosted credits" value={credits.boosted} />
+          <Stat label="Standard credits" value={user.email?.toLowerCase().endsWith("@utopiacapfin.com") ? "∞" : credits.standard} />
+          <Stat label="Boosted credits" value={user.email?.toLowerCase().endsWith("@utopiacapfin.com") ? "∞" : credits.boosted} />
           <Stat label="Active listings" value={listings.filter((l) => l.status === "active").length} />
         </div>
 
