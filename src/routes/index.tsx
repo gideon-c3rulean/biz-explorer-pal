@@ -43,10 +43,7 @@ const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Ca
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5 select-none">
-      <div className="size-6 rounded-xl bg-navy relative overflow-hidden">
-        <span className="absolute inset-0 m-auto size-2.5 rounded-full bg-brand" />
-      </div>
+    <Link to="/" className="flex items-center select-none">
       <span className="text-[18px] font-semibold tracking-tight">
         <span className="text-navy">Utopia</span>
         <span className="text-brand">.Broker</span>

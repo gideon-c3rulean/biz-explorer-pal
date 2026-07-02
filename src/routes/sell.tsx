@@ -19,12 +19,16 @@ function SellPage() {
   const nav = useNavigate();
   const [credits, setCredits] = useState({ standard: 0, boosted: 0 });
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+
+  const unlimited = !!user?.email?.toLowerCase().endsWith("@utopiacapfin.com");
 
   const [form, setForm] = useState({
     title: "", summary: "", description: "", industry: INDUSTRIES[0],
     price_label: "", price_cents: "", location_city: "", location_state: "NSW",
-    image_url: "", is_franchise: false, boosted: false,
+    is_franchise: false, boosted: false,
   });
 
   useEffect(() => {
@@ -37,11 +41,35 @@ function SellPage() {
       .then(({ data }) => setCredits({ standard: data?.standard_remaining ?? 0, boosted: data?.boosted_remaining ?? 0 }));
   }, [user?.id]);
 
+  async function handleFiles(files: FileList | null) {
+    if (!files || !user) return;
+    setUploading(true); setErr(null);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size > 10 * 1024 * 1024) { setErr(`"${file.name}" is larger than 10MB.`); continue; }
+        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("listing-images").upload(path, file, { contentType: file.type, upsert: false });
+        if (upErr) { setErr(upErr.message); continue; }
+        const { data: signed } = await supabase.storage.from("listing-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (signed?.signedUrl) uploaded.push(signed.signedUrl);
+      }
+      setImages((prev) => [...prev, ...uploaded]);
+    } finally { setUploading(false); }
+  }
+
+  function removeImage(idx: number) {
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (credits.standard < 1) { setErr("You need at least 1 standard credit. Visit Pricing."); return; }
-    if (form.boosted && credits.boosted < 1) { setErr("You don't have a boosted credit available."); return; }
+    if (!unlimited) {
+      if (credits.standard < 1) { setErr("You need at least 1 standard credit. Visit Pricing."); return; }
+      if (form.boosted && credits.boosted < 1) { setErr("You don't have a boosted credit available."); return; }
+    }
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
@@ -55,10 +83,11 @@ function SellPage() {
       p_price_cents: (form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) : null) as unknown as number,
       p_location_city: form.location_city || (null as unknown as string),
       p_location_state: form.location_state,
-      p_image_url: form.image_url || (null as unknown as string),
+      p_image_url: images[0] || (null as unknown as string),
       p_is_franchise: form.is_franchise,
       p_boosted: form.boosted,
-    });
+      p_images: images,
+    } as any);
     setBusy(false);
     if (rpcErr) { setErr(rpcErr.message); return; }
     nav({ to: "/listings/$slug", params: { slug } });
@@ -78,8 +107,12 @@ function SellPage() {
       <div className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-2xl font-bold">Post a listing</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Standard credits: <b>{credits.standard}</b> · Boosted credits: <b>{credits.boosted}</b> ·{" "}
-          <Link to="/pricing" className="text-brand hover:underline">Buy more</Link>
+          {unlimited ? (
+            <>Standard credits: <b>∞</b> · Boosted credits: <b>∞</b> <span className="ml-1 text-brand">(Utopia Capital Finance account)</span></>
+          ) : (
+            <>Standard credits: <b>{credits.standard}</b> · Boosted credits: <b>{credits.boosted}</b> ·{" "}
+              <Link to="/pricing" className="text-brand hover:underline">Buy more</Link></>
+          )}
         </p>
 
         <form onSubmit={submit} className="mt-6 grid gap-4 bg-white border border-border rounded-2xl p-6">
@@ -101,19 +134,43 @@ function SellPage() {
             <Field label="City / suburb"><Input value={form.location_city} onChange={(e) => setForm({ ...form, location_city: e.target.value })} /></Field>
             <Field label="Price label (e.g. P.O.A or $290,000 + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
             <Field label="Numeric price (AUD, optional)"><Input type="number" min="0" value={form.price_cents} onChange={(e) => setForm({ ...form, price_cents: e.target.value })} /></Field>
-            <Field label="Image URL (optional)"><Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} /></Field>
           </div>
 
-          <div className="flex items-center gap-6">
+          <Field label={`Photos${images.length ? ` (${images.length})` : ""}`}>
+            <div className="grid gap-3">
+              {images.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {images.map((url, i) => (
+                    <div key={url} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted group">
+                      <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
+                      {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-semibold bg-brand text-brand-foreground rounded-full px-2 py-0.5">Cover</span>}
+                      <button type="button" onClick={() => removeImage(i)}
+                        className="absolute top-1 right-1 size-6 rounded-full bg-black/60 text-white text-xs opacity-0 group-hover:opacity-100 transition">×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <label className="flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border rounded-xl px-4 py-6 text-sm text-muted-foreground hover:border-brand hover:text-brand cursor-pointer transition">
+                <span className="font-semibold">{uploading ? "Uploading…" : "Click to upload photos"}</span>
+                <span className="text-xs">JPG / PNG / WEBP · up to 10MB each · multiple allowed</span>
+                <input type="file" accept="image/*" multiple className="hidden"
+                  onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} disabled={uploading} />
+              </label>
+              <p className="text-xs text-muted-foreground">First photo is used as the cover image.</p>
+            </div>
+          </Field>
+
+          <div className="flex items-center gap-6 flex-wrap">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.is_franchise} onChange={(e) => setForm({ ...form, is_franchise: e.target.checked })} />
               This is a franchise opportunity
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.boosted} onChange={(e) => setForm({ ...form, boosted: e.target.checked })} disabled={credits.boosted < 1} />
-              Boost this listing {credits.boosted < 1 && <span className="text-xs text-muted-foreground">(no boost credits)</span>}
+              <input type="checkbox" checked={form.boosted} onChange={(e) => setForm({ ...form, boosted: e.target.checked })} disabled={!unlimited && credits.boosted < 1} />
+              Boost this listing {!unlimited && credits.boosted < 1 && <span className="text-xs text-muted-foreground">(no boost credits)</span>}
             </label>
           </div>
+
 
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button disabled={busy} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">

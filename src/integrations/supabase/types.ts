@@ -90,6 +90,7 @@ export type Database = {
           expires_at: string | null
           id: string
           image_url: string | null
+          images: string[]
           industry: string
           is_franchise: boolean
           location_city: string | null
@@ -116,6 +117,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           image_url?: string | null
+          images?: string[]
           industry: string
           is_franchise?: boolean
           location_city?: string | null
@@ -142,6 +144,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           image_url?: string | null
+          images?: string[]
           industry?: string
           is_franchise?: boolean
           location_city?: string | null
@@ -314,23 +317,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      create_listing_with_credit: {
-        Args: {
-          p_boosted: boolean
-          p_description: string
-          p_image_url: string
-          p_industry: string
-          p_is_franchise: boolean
-          p_location_city: string
-          p_location_state: string
-          p_price_cents: number
-          p_price_label: string
-          p_slug: string
-          p_summary: string
-          p_title: string
-        }
-        Returns: string
-      }
+      create_listing_with_credit:
+        | {
+            Args: {
+              p_boosted: boolean
+              p_description: string
+              p_image_url: string
+              p_industry: string
+              p_is_franchise: boolean
+              p_location_city: string
+              p_location_state: string
+              p_price_cents: number
+              p_price_label: string
+              p_slug: string
+              p_summary: string
+              p_title: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_boosted: boolean
+              p_description: string
+              p_image_url: string
+              p_images?: string[]
+              p_industry: string
+              p_is_franchise: boolean
+              p_location_city: string
+              p_location_state: string
+              p_price_cents: number
+              p_price_label: string
+              p_slug: string
+              p_summary: string
+              p_title: string
+            }
+            Returns: string
+          }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
     }
     Enums: {
