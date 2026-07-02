@@ -87,9 +87,26 @@ function ListingDetail() {
             <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
           </p>
 
-          {listing.image_url && (
-            <img src={listing.image_url} alt={listing.title} className="mt-5 w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
-          )}
+          {(() => {
+            const gallery: string[] = (listing.images && listing.images.length > 0)
+              ? listing.images
+              : (listing.image_url ? [listing.image_url] : []);
+            if (gallery.length === 0) return null;
+            return (
+              <div className="mt-5 grid gap-3">
+                <img src={gallery[0]} alt={listing.title} className="w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
+                {gallery.length > 1 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    {gallery.slice(1).map((src, i) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
+                        <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="mt-6 grid sm:grid-cols-3 gap-3">
             <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatAud(listing.price_cents) : "P.O.A")} />
