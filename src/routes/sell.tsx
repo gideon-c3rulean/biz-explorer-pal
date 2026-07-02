@@ -19,12 +19,16 @@ function SellPage() {
   const nav = useNavigate();
   const [credits, setCredits] = useState({ standard: 0, boosted: 0 });
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+
+  const unlimited = !!user?.email?.toLowerCase().endsWith("@utopiacapfin.com");
 
   const [form, setForm] = useState({
     title: "", summary: "", description: "", industry: INDUSTRIES[0],
     price_label: "", price_cents: "", location_city: "", location_state: "NSW",
-    image_url: "", is_franchise: false, boosted: false,
+    is_franchise: false, boosted: false,
   });
 
   useEffect(() => {
@@ -37,11 +41,35 @@ function SellPage() {
       .then(({ data }) => setCredits({ standard: data?.standard_remaining ?? 0, boosted: data?.boosted_remaining ?? 0 }));
   }, [user?.id]);
 
+  async function handleFiles(files: FileList | null) {
+    if (!files || !user) return;
+    setUploading(true); setErr(null);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size > 10 * 1024 * 1024) { setErr(`"${file.name}" is larger than 10MB.`); continue; }
+        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("listing-images").upload(path, file, { contentType: file.type, upsert: false });
+        if (upErr) { setErr(upErr.message); continue; }
+        const { data: signed } = await supabase.storage.from("listing-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (signed?.signedUrl) uploaded.push(signed.signedUrl);
+      }
+      setImages((prev) => [...prev, ...uploaded]);
+    } finally { setUploading(false); }
+  }
+
+  function removeImage(idx: number) {
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (credits.standard < 1) { setErr("You need at least 1 standard credit. Visit Pricing."); return; }
-    if (form.boosted && credits.boosted < 1) { setErr("You don't have a boosted credit available."); return; }
+    if (!unlimited) {
+      if (credits.standard < 1) { setErr("You need at least 1 standard credit. Visit Pricing."); return; }
+      if (form.boosted && credits.boosted < 1) { setErr("You don't have a boosted credit available."); return; }
+    }
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
@@ -55,10 +83,11 @@ function SellPage() {
       p_price_cents: (form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) : null) as unknown as number,
       p_location_city: form.location_city || (null as unknown as string),
       p_location_state: form.location_state,
-      p_image_url: form.image_url || (null as unknown as string),
+      p_image_url: images[0] || (null as unknown as string),
       p_is_franchise: form.is_franchise,
       p_boosted: form.boosted,
-    });
+      p_images: images,
+    } as any);
     setBusy(false);
     if (rpcErr) { setErr(rpcErr.message); return; }
     nav({ to: "/listings/$slug", params: { slug } });
