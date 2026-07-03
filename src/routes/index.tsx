@@ -1,9 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, MapPin, ChevronDown, Menu, X, Briefcase, Building2 } from "lucide-react";
+import { Search, MapPin, ChevronDown, Briefcase, Calculator, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
-import { INDUSTRIES, formatAud } from "@/lib/plans";
+import { INDUSTRIES } from "@/lib/plans";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { ListingCard } from "@/components/site/ListingCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,25 +43,12 @@ const subIndustries = [
 
 const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Canberra", "Hobart", "Darwin", "Sunshine Coast", "Gold Coast"];
 
-function Logo() {
-  return (
-    <Link to="/" className="flex items-center select-none">
-      <span className="text-[18px] font-semibold tracking-tight">
-        <span className="text-navy">Utopia</span>
-        <span className="text-brand">.Broker</span>
-      </span>
-    </Link>
-  );
-}
-
 function Index() {
-  const { user, signOut } = useAuth();
   const nav = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
   const [location, setLocation] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     supabase.from("listings").select("*").eq("status", "active")
@@ -83,65 +72,7 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="border-b border-border bg-white sticky top-0 z-40">
-        <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
-          <Logo />
-          <nav className="hidden lg:flex items-center gap-8 text-[15px] text-foreground/80">
-            <Link to="/listings" className="font-semibold text-foreground border-b-2 border-brand pb-5 -mb-[1px]">Buy a business</Link>
-            <Link to="/sell" className="hover:text-foreground">Sell a business</Link>
-            <Link to="/listings" search={{ franchise: true }} className="hover:text-foreground">Franchise</Link>
-            <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
-            <Link to="/advice" className="hover:text-foreground">Advice & tips</Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            {user ? (
-              <>
-                <Link to="/dashboard" className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Dashboard</Link>
-                <span className="hidden sm:inline h-5 w-px bg-border" />
-                <button onClick={() => signOut()} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Sign out</button>
-              </>
-            ) : (
-              <>
-                <Link to="/auth" search={{ mode: "signin" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Sign in</Link>
-                <span className="hidden sm:inline h-5 w-px bg-border" />
-                <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Register</Link>
-              </>
-            )}
-            <Link to="/sell" className="hidden sm:inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
-              Sell a business
-            </Link>
-            <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
-              {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-            </button>
-          </div>
-        </div>
-        {menuOpen && (
-          <div className="lg:hidden border-t border-border bg-white">
-            <nav className="mx-auto max-w-7xl px-4 py-3 flex flex-col gap-2 text-[15px]">
-              <Link to="/listings" onClick={() => setMenuOpen(false)} className="py-2">Buy a business</Link>
-              <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2">Sell a business</Link>
-              <Link to="/listings" search={{ franchise: true }} onClick={() => setMenuOpen(false)} className="py-2">Franchise</Link>
-              <Link to="/pricing" onClick={() => setMenuOpen(false)} className="py-2">Pricing</Link>
-              <Link to="/advice" onClick={() => setMenuOpen(false)} className="py-2">Advice & tips</Link>
-              <div className="border-t border-border pt-2 mt-1 flex flex-col gap-2">
-                {user ? (
-                  <>
-                    <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>
-                    <button onClick={() => { setMenuOpen(false); signOut(); }} className="py-2 text-left">Sign out</button>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/auth" search={{ mode: "signin" }} onClick={() => setMenuOpen(false)} className="py-2">Sign in</Link>
-                    <Link to="/auth" search={{ mode: "signup" }} onClick={() => setMenuOpen(false)} className="py-2">Register</Link>
-                  </>
-                )}
-                <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2 rounded-full bg-brand text-brand-foreground text-center font-semibold">Sell a business</Link>
-              </div>
-            </nav>
-          </div>
-        )}
-      </header>
+      <SiteHeader />
 
       {/* Search hero */}
       <section className="relative bg-navy text-navy-foreground overflow-hidden">
@@ -248,50 +179,9 @@ function Index() {
             <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">View all ›</Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {display.map((l: any, idx: number) => {
-              const inner = (
-                <>
-                  {l.image_url ? (
-                    <div className="relative aspect-[16/10] overflow-hidden bg-muted rounded-t-xl">
-                      <img src={l.image_url} alt="" loading="lazy"
-                        className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
-                      {l.boosted && (
-                        <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Boosted</span>
-                      )}
-                      {l.is_franchise && (
-                        <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Franchise</span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="aspect-[16/10] warm-gradient rounded-t-xl grid place-items-center text-muted-foreground text-xs">
-                      <div className="text-center">
-                        <div className="size-10 rounded-full bg-white/60 grid place-items-center mx-auto mb-2">
-                          <Building2 className="size-5 text-foreground/60" />
-                        </div>
-                        No image
-                      </div>
-                    </div>
-                  )}
-                  <div className="p-4 flex flex-col flex-1">
-                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                      {[l.location_city, l.location_state].filter(Boolean).join(" · ") || "Australia"}
-                    </div>
-                    <h3 className="mt-1 font-semibold text-[15px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{l.summary}</p>
-                    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
-                      <span className="font-semibold text-foreground">{l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}</span>
-                      <span className="text-xs text-brand opacity-0 group-hover:opacity-100 transition">View ›</span>
-                    </div>
-                  </div>
-                </>
-              );
-              const cls = "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card card-lift";
-              return l.slug ? (
-                <Link key={l.id ?? idx} to="/listings/$slug" params={{ slug: l.slug }} className={cls}>{inner}</Link>
-              ) : (
-                <Link key={l.id ?? idx} to="/listings" className={cls}>{inner}</Link>
-              );
-            })}
+            {display.map((l: any, idx: number) => (
+              <ListingCard key={l.id ?? idx} listing={l} />
+            ))}
           </div>
           <div className="mt-10 text-center">
             <Link to="/listings" className="inline-flex items-center rounded-full border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
@@ -302,23 +192,31 @@ function Index() {
       </section>
 
 
-      {/* Advice and tips */}
+      {/* Smart tools */}
       <section className="bg-muted/40 border-y border-border">
         <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">Advice and tips</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
-              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
+          <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Tools, not just listings</span>
+          <h2 className="text-2xl font-bold mt-1 mb-6">Smarter than a classifieds board</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <Link to="/valuation" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
+              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Calculator className="size-6" /></div>
               <div>
-                <h3 className="font-bold text-lg">How to buy a business</h3>
-                <p className="text-sm text-muted-foreground mt-1">Find out everything you need to know about buying a business with our ultimate guide.</p>
+                <h3 className="font-bold text-lg">Value a business instantly</h3>
+                <p className="text-sm text-muted-foreground mt-1">Free valuation calculator built on real industry multiples. Know a fair price before you buy or sell.</p>
+              </div>
+            </Link>
+            <Link to="/brokers" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
+              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Users className="size-6" /></div>
+              <div>
+                <h3 className="font-bold text-lg">Meet the brokers</h3>
+                <p className="text-sm text-muted-foreground mt-1">Every broker gets a free branded profile with live performance analytics — not just an invoice.</p>
               </div>
             </Link>
             <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
-              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Building2 className="size-6" /></div>
+              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
               <div>
-                <h3 className="font-bold text-lg">How to sell a business</h3>
-                <p className="text-sm text-muted-foreground mt-1">A complete guide to the selling process, so you can sell your own business with confidence.</p>
+                <h3 className="font-bold text-lg">Buying & selling guides</h3>
+                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, written for Australia.</p>
               </div>
             </Link>
           </div>
@@ -369,50 +267,7 @@ function Index() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-navy text-navy-foreground">
-        <div className="mx-auto max-w-7xl px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
-          <div>
-            <h4 className="font-bold mb-3">Buy</h4>
-            <ul className="space-y-2 text-white/80">
-              <li><Link to="/listings" className="hover:text-white">Businesses for sale</Link></li>
-              <li><Link to="/listings" search={{ franchise: true }} className="hover:text-white">Franchises for sale</Link></li>
-              <li><Link to="/advice" className="hover:text-white">Buying advice</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3">Sell</h4>
-            <ul className="space-y-2 text-white/80">
-              <li><Link to="/sell" className="hover:text-white">Sell your business</Link></li>
-              <li><Link to="/pricing" className="hover:text-white">Pricing</Link></li>
-              <li><Link to="/advice" className="hover:text-white">Selling advice</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3">Account</h4>
-            <ul className="space-y-2 text-white/80">
-              <li><Link to="/auth" search={{ mode: "signin" }} className="hover:text-white">Sign in</Link></li>
-              <li><Link to="/auth" search={{ mode: "signup" }} className="hover:text-white">Register</Link></li>
-              <li><Link to="/dashboard" className="hover:text-white">Dashboard</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3">About</h4>
-            <ul className="space-y-2 text-white/80">
-              <li><Link to="/about" className="hover:text-white">About Utopia.Broker</Link></li>
-              <li><Link to="/contact" className="hover:text-white">Contact us</Link></li>
-              <li><Link to="/privacy" className="hover:text-white">Privacy</Link></li>
-              <li><Link to="/terms" className="hover:text-white">Terms of use</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
-            <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
-            <p>Australia's #1 business for sale website.</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

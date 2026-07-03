@@ -7,19 +7,32 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatAud } from "@/lib/plans";
 import { useAuth } from "@/hooks/use-auth";
-import { MapPin, Briefcase, Heart } from "lucide-react";
+import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye } from "lucide-react";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { ListingCard } from "@/components/site/ListingCard";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
     const { data, error } = await supabase.from("listings").select("*").eq("slug", params.slug).eq("status", "active").maybeSingle();
     if (error || !data) throw notFound();
-    return { listing: data };
+    const [{ data: seller }, { data: similar }] = await Promise.all([
+      supabase.from("profiles").select("user_id, account_type, full_name, company_name, phone, bio, website, logo_url").eq("user_id", data.owner_id).maybeSingle(),
+      supabase.from("listings").select("*").eq("status", "active").eq("industry", data.industry).neq("id", data.id).order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(3),
+    ]);
+    return { listing: data, seller, similar: similar ?? [] };
   },
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: `${loaderData?.listing.title ?? "Listing"} — Utopia.Broker` },
+      { name: "description", content: loaderData?.listing.summary ?? "Business for sale on Utopia.Broker" },
+    ],
+  }),
   component: ListingDetail,
 });
 
 function ListingDetail() {
-  const { listing } = Route.useLoaderData();
+  const { listing, seller, similar } = Route.useLoaderData();
   const { user } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,6 +42,7 @@ function ListingDetail() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     supabase.rpc("increment_listing_views", { p_slug: listing.slug }).then(() => {});
@@ -52,6 +66,16 @@ function ListingDetail() {
     }
   }
 
+  async function share() {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.share) { await navigator.share({ title: listing.title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* user cancelled */ }
+  }
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setErr(null);
@@ -63,77 +87,155 @@ function ListingDetail() {
     setSent(true);
   }
 
+  const isBroker = seller?.account_type === "broker";
+  const sellerName = seller?.company_name || seller?.full_name;
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
-          <Link to="/listings" className="text-sm text-brand hover:underline">← All listings</Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-background flex flex-col">
+      <SiteHeader />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 grid lg:grid-cols-[1fr_360px] gap-8">
-        <article>
-          {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
-          <div className="flex items-start justify-between gap-4">
-            <h1 className="text-3xl font-bold">{listing.title}</h1>
-            <button onClick={toggleSave} className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
-              <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
-              {saved ? "Saved" : "Save"}
-            </button>
-          </div>
-          <p className="text-muted-foreground mt-1 flex items-center gap-3 text-sm">
-            <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "Australia"}</span>
-            <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
-          </p>
+      <div className="mx-auto max-w-6xl px-4 py-8 w-full flex-1">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5 flex-wrap">
+          <Link to="/" className="hover:text-foreground">Home</Link>
+          <span>/</span>
+          <Link to="/listings" className="hover:text-foreground">Businesses for sale</Link>
+          <span>/</span>
+          <Link to="/listings" search={{ industry: listing.industry }} className="hover:text-foreground">{listing.industry}</Link>
+          <span>/</span>
+          <span className="text-foreground/80 truncate max-w-[16rem]">{listing.title}</span>
+        </nav>
 
-          {(() => {
-            const gallery: string[] = (listing.images && listing.images.length > 0)
-              ? listing.images
-              : (listing.image_url ? [listing.image_url] : []);
-            if (gallery.length === 0) return null;
-            return (
-              <div className="mt-5 grid gap-3">
-                <img src={gallery[0]} alt={listing.title} className="w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
-                {gallery.length > 1 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                    {gallery.slice(1).map((src, i) => (
-                      <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
-                        <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
-                      </a>
-                    ))}
+        <div className="grid lg:grid-cols-[1fr_360px] gap-8">
+          <article>
+            {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="text-3xl font-bold">{listing.title}</h1>
+              <div className="flex gap-2 shrink-0">
+                <button onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-2 text-sm hover:border-brand/40">
+                  {copied ? <Check className="size-4 text-green-600" /> : <Share2 className="size-4" />}
+                  {copied ? "Copied" : "Share"}
+                </button>
+                <button onClick={toggleSave} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
+                  <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
+                  {saved ? "Saved" : "Save"}
+                </button>
+              </div>
+            </div>
+            <p className="text-muted-foreground mt-1 flex items-center gap-3 text-sm flex-wrap">
+              <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "Australia"}</span>
+              <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
+              {(listing.views ?? 0) > 0 && <span className="flex items-center gap-1"><Eye className="size-4" />{listing.views} views</span>}
+            </p>
+
+            {(() => {
+              const gallery: string[] = (listing.images && listing.images.length > 0)
+                ? listing.images
+                : (listing.image_url ? [listing.image_url] : []);
+              if (gallery.length === 0) return null;
+              return (
+                <div className="mt-5 grid gap-3">
+                  <img src={gallery[0]} alt={listing.title} className="w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
+                  {gallery.length > 1 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                      {gallery.slice(1).map((src, i) => (
+                        <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
+                          <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatAud(listing.price_cents) : "P.O.A")} />
+              <Fact label="Type" value={listing.is_franchise ? "Franchise" : "Business"} />
+              <Fact label="Revenue" value={listing.revenue_cents ? formatAud(listing.revenue_cents) : "—"} />
+              <Fact label="EBITDA" value={listing.ebitda_cents ? formatAud(listing.ebitda_cents) : "—"} />
+              <Fact label="Employees" value={listing.employees ?? "—"} />
+              <Fact label="Established" value={listing.established_year ?? "—"} />
+            </div>
+
+            <h2 className="text-xl font-bold mt-8 mb-2">About the business</h2>
+            <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
+          </article>
+
+          <aside className="lg:sticky lg:top-20 self-start space-y-4">
+            {/* Seller / broker card */}
+            {sellerName && (
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center gap-3">
+                  {seller?.logo_url ? (
+                    <img src={seller.logo_url} alt="" className="size-12 rounded-full object-cover border border-border" />
+                  ) : (
+                    <div className="size-12 rounded-full bg-navy text-white grid place-items-center font-bold text-lg">
+                      {sellerName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate flex items-center gap-1.5">
+                      {sellerName}
+                      {isBroker && <BadgeCheck className="size-4 text-brand shrink-0" />}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{isBroker ? "Business broker" : "Private seller"}</div>
                   </div>
+                </div>
+                {seller?.bio && <p className="text-sm text-muted-foreground mt-3 line-clamp-3">{seller.bio}</p>}
+                <div className="mt-3 space-y-1.5 text-sm">
+                  {seller?.phone && (
+                    <a href={`tel:${seller.phone}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand">
+                      <Phone className="size-4" />{seller.phone}
+                    </a>
+                  )}
+                  {seller?.website && (
+                    <a href={seller.website.startsWith("http") ? seller.website : `https://${seller.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-foreground/80 hover:text-brand">
+                      <Globe className="size-4" />Website
+                    </a>
+                  )}
+                </div>
+                {isBroker && seller && (
+                  <Link to="/brokers/$id" params={{ id: seller.user_id }} className="mt-3 inline-block text-sm text-brand hover:underline">
+                    View all listings by this broker ›
+                  </Link>
                 )}
               </div>
-            );
-          })()}
+            )}
 
-          <div className="mt-6 grid sm:grid-cols-3 gap-3">
-            <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatAud(listing.price_cents) : "P.O.A")} />
-            <Fact label="Type" value={listing.is_franchise ? "Franchise" : "Business"} />
-            <Fact label="Revenue" value={listing.revenue_cents ? formatAud(listing.revenue_cents) : "—"} />
-          </div>
+            {/* Enquiry */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h2 className="font-bold text-lg">Enquire</h2>
+              {sent ? (
+                <p className="mt-3 text-sm text-green-700">Thanks — your enquiry has been sent to the seller.</p>
+              ) : (
+                <form onSubmit={send} className="mt-3 space-y-3">
+                  <div><Label htmlFor="n">Your name</Label><Input id="n" required value={name} onChange={(e) => setName(e.target.value)} /></div>
+                  <div><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  <div><Label htmlFor="p">Phone (optional)</Label><Input id="p" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+                  <div><Label htmlFor="m">Message</Label><Textarea id="m" rows={4} required value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+                  {err && <p className="text-sm text-destructive">{err}</p>}
+                  <Button disabled={busy} type="submit" className="w-full bg-brand hover:bg-brand/90 text-brand-foreground">{busy ? "Sending…" : "Send enquiry"}</Button>
+                </form>
+              )}
+            </div>
+          </aside>
+        </div>
 
-          <h2 className="text-xl font-bold mt-8 mb-2">About the business</h2>
-          <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
-        </article>
-
-        <aside className="lg:sticky lg:top-6 self-start rounded-xl border border-border bg-card p-5">
-          <h2 className="font-bold text-lg">Enquire</h2>
-          {sent ? (
-            <p className="mt-3 text-sm text-green-700">Thanks — your enquiry has been sent to the seller.</p>
-          ) : (
-            <form onSubmit={send} className="mt-3 space-y-3">
-              <div><Label htmlFor="n">Your name</Label><Input id="n" required value={name} onChange={(e) => setName(e.target.value)} /></div>
-              <div><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label htmlFor="p">Phone (optional)</Label><Input id="p" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-              <div><Label htmlFor="m">Message</Label><Textarea id="m" rows={4} required value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-              {err && <p className="text-sm text-destructive">{err}</p>}
-              <Button disabled={busy} type="submit" className="w-full bg-brand hover:bg-brand/90 text-brand-foreground">{busy ? "Sending…" : "Send enquiry"}</Button>
-            </form>
-          )}
-        </aside>
+        {similar.length > 0 && (
+          <section className="mt-12">
+            <div className="flex items-baseline justify-between mb-4">
+              <h2 className="text-xl font-bold">Similar businesses in {listing.industry}</h2>
+              <Link to="/listings" search={{ industry: listing.industry }} className="text-sm text-brand hover:underline">View all ›</Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {similar.map((l: any) => <ListingCard key={l.id} listing={l} />)}
+            </div>
+          </section>
+        )}
       </div>
+
+      <SiteFooter />
     </div>
   );
 }

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -20,8 +21,15 @@ import { Route as AdviceRouteImport } from './routes/advice'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
+import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
 import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
+import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
 
+const ValuationRoute = ValuationRouteImport.update({
+  id: '/valuation',
+  path: '/valuation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -77,9 +85,19 @@ const ListingsIndexRoute = ListingsIndexRouteImport.update({
   path: '/listings/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrokersIndexRoute = BrokersIndexRouteImport.update({
+  id: '/brokers/',
+  path: '/brokers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListingsSlugRoute = ListingsSlugRouteImport.update({
   id: '/listings/$slug',
   path: '/listings/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrokersIdRoute = BrokersIdRouteImport.update({
+  id: '/brokers/$id',
+  path: '/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -94,7 +112,10 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
   '/terms': typeof TermsRoute
+  '/valuation': typeof ValuationRoute
+  '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -108,7 +129,10 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
   '/terms': typeof TermsRoute
+  '/valuation': typeof ValuationRoute
+  '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/brokers': typeof BrokersIndexRoute
   '/listings': typeof ListingsIndexRoute
 }
 export interface FileRoutesById {
@@ -123,7 +147,10 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
   '/terms': typeof TermsRoute
+  '/valuation': typeof ValuationRoute
+  '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -139,7 +166,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sell'
     | '/terms'
+    | '/valuation'
+    | '/brokers/$id'
     | '/listings/$slug'
+    | '/brokers/'
     | '/listings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -153,7 +183,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sell'
     | '/terms'
+    | '/valuation'
+    | '/brokers/$id'
     | '/listings/$slug'
+    | '/brokers'
     | '/listings'
   id:
     | '__root__'
@@ -167,7 +200,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sell'
     | '/terms'
+    | '/valuation'
+    | '/brokers/$id'
     | '/listings/$slug'
+    | '/brokers/'
     | '/listings/'
   fileRoutesById: FileRoutesById
 }
@@ -182,12 +218,22 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SellRoute: typeof SellRoute
   TermsRoute: typeof TermsRoute
+  ValuationRoute: typeof ValuationRoute
+  BrokersIdRoute: typeof BrokersIdRoute
   ListingsSlugRoute: typeof ListingsSlugRoute
+  BrokersIndexRoute: typeof BrokersIndexRoute
   ListingsIndexRoute: typeof ListingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/valuation': {
+      id: '/valuation'
+      path: '/valuation'
+      fullPath: '/valuation'
+      preLoaderRoute: typeof ValuationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -265,11 +311,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brokers/': {
+      id: '/brokers/'
+      path: '/brokers'
+      fullPath: '/brokers/'
+      preLoaderRoute: typeof BrokersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listings/$slug': {
       id: '/listings/$slug'
       path: '/listings/$slug'
       fullPath: '/listings/$slug'
       preLoaderRoute: typeof ListingsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brokers/$id': {
+      id: '/brokers/$id'
+      path: '/brokers/$id'
+      fullPath: '/brokers/$id'
+      preLoaderRoute: typeof BrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -286,9 +346,22 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SellRoute: SellRoute,
   TermsRoute: TermsRoute,
+  ValuationRoute: ValuationRoute,
+  BrokersIdRoute: BrokersIdRoute,
   ListingsSlugRoute: ListingsSlugRoute,
+  BrokersIndexRoute: BrokersIndexRoute,
   ListingsIndexRoute: ListingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

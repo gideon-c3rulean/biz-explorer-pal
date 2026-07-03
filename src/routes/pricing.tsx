@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
+import { SiteHeader } from "@/components/site/SiteHeader";
 
 export const Route = createFileRoute("/pricing")({ component: PricingPage });
 
@@ -34,12 +35,7 @@ function PricingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">← Utopia<span className="text-brand">.Broker</span></Link>
-          <Link to="/dashboard" className="text-sm text-brand hover:underline">Dashboard</Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="bg-navy text-navy-foreground py-10">
         <div className="mx-auto max-w-5xl px-4 text-center">
