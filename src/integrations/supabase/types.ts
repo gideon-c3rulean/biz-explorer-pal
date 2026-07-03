@@ -264,48 +264,6 @@ export type Database = {
           },
         ]
       }
-      saved_searches: {
-        Row: {
-          created_at: string
-          email_alerts: boolean
-          franchise: boolean | null
-          id: string
-          industry: string | null
-          name: string
-          price_max: number | null
-          price_min: number | null
-          q: string | null
-          state: string | null
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          email_alerts?: boolean
-          franchise?: boolean | null
-          id?: string
-          industry?: string | null
-          name: string
-          price_max?: number | null
-          price_min?: number | null
-          q?: string | null
-          state?: string | null
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          email_alerts?: boolean
-          franchise?: boolean | null
-          id?: string
-          industry?: string | null
-          name?: string
-          price_max?: number | null
-          price_min?: number | null
-          q?: string | null
-          state?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
       subscriptions: {
         Row: {
           boosted_quota: number
