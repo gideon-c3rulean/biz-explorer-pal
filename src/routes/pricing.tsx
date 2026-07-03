@@ -7,7 +7,26 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
-export const Route = createFileRoute("/pricing")({ component: PricingPage });
+export const Route = createFileRoute("/pricing")({
+  head: () => {
+    const title = "Pricing — List your business on Utopia.Broker";
+    const description = "Simple pay-as-you-go and monthly subscription pricing for private sellers, franchise owners and brokers. AUD, ex-GST, no lock-in.";
+    const url = "https://utopia.broker/pricing";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
+  component: PricingPage,
+});
 
 function PricingPage() {
   const { user } = useAuth();

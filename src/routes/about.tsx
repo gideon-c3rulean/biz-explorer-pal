@@ -1,7 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({ meta: [{ title: "About — Utopia.Broker" }, { name: "description", content: "Utopia.Broker is Australia's marketplace for buying and selling businesses." }] }),
+  head: () => {
+    const title = "About Utopia.Broker — Australia's business marketplace";
+    const description = "Utopia.Broker is Australia's marketplace for buying and selling businesses. Learn how we connect buyers, private sellers and brokers with a fair, transparent platform.";
+    const url = "https://utopia.broker/about";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: About,
 });
 

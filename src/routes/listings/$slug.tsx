@@ -22,12 +22,51 @@ export const Route = createFileRoute("/listings/$slug")({
     ]);
     return { listing: data, seller, similar: similar ?? [] };
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `${loaderData?.listing.title ?? "Listing"} — Utopia.Broker` },
-      { name: "description", content: loaderData?.listing.summary ?? "Business for sale on Utopia.Broker" },
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    const l = loaderData?.listing;
+    const title = l ? `${l.title} — Business for sale on Utopia.Broker` : "Business for sale — Utopia.Broker";
+    const description = (l?.summary || l?.description || "Business for sale on Utopia.Broker").slice(0, 200);
+    const url = `https://utopia.broker/listings/${params.slug}`;
+    const image = l?.image_url || (Array.isArray(l?.images) ? l?.images?.[0] : null);
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:url", content: url },
+      { property: "og:type", content: "product" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+    ];
+    if (image) {
+      meta.push({ property: "og:image", content: image });
+      meta.push({ name: "twitter:image", content: image });
+    }
+    const scripts = l ? [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: l.title,
+        description,
+        image: image || undefined,
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "AUD",
+          price: l.price_cents ? Math.round(l.price_cents / 100) : undefined,
+          availability: "https://schema.org/InStock",
+          url,
+        },
+        category: l.industry,
+        areaServed: [l.location_city, l.location_state].filter(Boolean).join(", ") || "Australia",
+      }),
+    }] : [];
+    return {
+      meta,
+      links: [{ rel: "canonical", href: url }],
+      scripts,
+    };
+  },
   component: ListingDetail,
 });
 

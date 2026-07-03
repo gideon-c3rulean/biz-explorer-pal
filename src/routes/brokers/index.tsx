@@ -6,12 +6,23 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { BadgeCheck, Globe, MapPinned } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/")({
-  head: () => ({
-    meta: [
-      { title: "Business brokers directory — Utopia.Broker" },
-      { name: "description", content: "Find a verified business broker in Australia. Every broker gets a free branded profile with their live listings." },
-    ],
-  }),
+  head: () => {
+    const title = "Australian business brokers directory — Utopia.Broker";
+    const description = "Find a verified business broker in Australia. Browse broker profiles with contact details, service areas and live business-for-sale listings.";
+    const url = "https://utopia.broker/brokers";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: BrokersPage,
 });
 

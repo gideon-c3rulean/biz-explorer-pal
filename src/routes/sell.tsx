@@ -9,7 +9,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
-export const Route = createFileRoute("/sell")({ component: SellPage });
+export const Route = createFileRoute("/sell")({
+  head: () => {
+    const title = "List your business for sale — Utopia.Broker";
+    const description = "Publish a business-for-sale listing on Utopia.Broker in minutes. Reach thousands of Australian buyers with photos, pricing and full details.";
+    const url = "https://utopia.broker/sell";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
+  component: SellPage,
+});
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) + "-" + Math.random().toString(36).slice(2, 6);
