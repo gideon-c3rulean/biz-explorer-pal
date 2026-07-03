@@ -99,11 +99,11 @@ function Dashboard() {
     refresh();
   }
   async function deleteSearch(id: string) {
-    await supabase.from("saved_searches").delete().eq("id", id);
+    await (supabase as any).from("saved_searches").delete().eq("id", id);
     refresh();
   }
   async function toggleAlerts(s: any) {
-    await supabase.from("saved_searches").update({ email_alerts: !s.email_alerts }).eq("id", s.id);
+    await (supabase as any).from("saved_searches").update({ email_alerts: !s.email_alerts }).eq("id", s.id);
     refresh();
   }
 
