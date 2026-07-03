@@ -105,6 +105,7 @@ export type Database = {
           summary: string | null
           title: string
           updated_at: string
+          vendor_report_token: string
           views: number
         }
         Insert: {
@@ -132,6 +133,7 @@ export type Database = {
           summary?: string | null
           title: string
           updated_at?: string
+          vendor_report_token?: string
           views?: number
         }
         Update: {
@@ -159,6 +161,7 @@ export type Database = {
           summary?: string | null
           title?: string
           updated_at?: string
+          vendor_report_token?: string
           views?: number
         }
         Relationships: []
@@ -353,6 +356,11 @@ export type Database = {
             }
             Returns: string
           }
+      get_buyer_demand: {
+        Args: { p_industry?: string | null; p_state?: string | null }
+        Returns: Json
+      }
+      get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
     }
     Enums: {

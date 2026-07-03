@@ -6,6 +6,7 @@ import { INDUSTRIES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
+import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -81,8 +82,31 @@ function Index() {
     });
   }
 
+  const origin = siteOrigin();
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <JsonLd data={[
+        {
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Utopia.Broker",
+          url: origin || undefined,
+          description: "Australia's marketplace for buying and selling businesses and franchises.",
+          areaServed: "AU",
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Utopia.Broker",
+          url: origin || undefined,
+          potentialAction: {
+            "@type": "SearchAction",
+            target: { "@type": "EntryPoint", urlTemplate: `${origin}/listings?q={search_term_string}` },
+            "query-input": "required name=search_term_string",
+          },
+        },
+      ]} />
       <SiteHeader />
 
       {/* Search hero */}

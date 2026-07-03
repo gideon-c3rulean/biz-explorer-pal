@@ -1,26 +1,28 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Shell } from "./about";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageShell, Prose } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => {
-    const title = "Privacy policy — Utopia.Broker";
-    const description = "How Utopia.Broker collects, stores and uses your personal information when you use our Australian business marketplace.";
-    const url = "https://utopia.broker/privacy";
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: url },
-      ],
-      links: [{ rel: "canonical", href: url }],
-    };
-  },
+  head: () => pageMeta({
+    title: "Privacy policy — Utopia.Broker",
+    description: "How Utopia.Broker collects, stores and uses your personal information when you use our Australian business marketplace.",
+    path: "/privacy",
+  }),
   component: () => (
-    <Shell title="Privacy policy">
-      <p>We collect only the data needed to operate the marketplace: account details, listings you publish, and enquiries you send or receive.</p>
-      <p>Payment data is handled by Stripe and never stored on our servers. You can request export or deletion of your account at any time by contacting us.</p>
-    </Shell>
+    <PageShell title="Privacy policy" subtitle="Last updated 3 July 2026.">
+      <Prose>
+        <h2>What we collect</h2>
+        <p>We collect only the data needed to operate the marketplace: your account details (name, email, account type), the listings you publish, saved listings and searches, and the enquiries you send or receive.</p>
+        <h2>Payments</h2>
+        <p>Payment data is handled entirely by Stripe and is never stored on our servers. We retain a record of which plan or ad pack you purchased so we can apply your credits.</p>
+        <h2>How we use it</h2>
+        <p>Your data is used to run your account, display your listings, deliver enquiries to sellers, and — if you opt in — send you alerts for saved searches. We don't sell your personal information.</p>
+        <h2>Your rights</h2>
+        <p>You can request an export or deletion of your account and associated data at any time by contacting us at{" "}
+          <Link to="/contact" className="text-brand hover:underline">our contact page</Link>. Enquiry recipients can see the contact details you provide when you send an enquiry.</p>
+        <h2>Cookies</h2>
+        <p>We use essential cookies to keep you signed in. We don't run third-party advertising trackers.</p>
+      </Prose>
+    </PageShell>
   ),
 });

@@ -1,26 +1,27 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Shell } from "./about";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageShell, Prose } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => {
-    const title = "Terms of use — Utopia.Broker";
-    const description = "The terms and conditions that govern your use of Utopia.Broker, Australia's marketplace for buying and selling businesses.";
-    const url = "https://utopia.broker/terms";
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: url },
-      ],
-      links: [{ rel: "canonical", href: url }],
-    };
-  },
+  head: () => pageMeta({
+    title: "Terms of use — Utopia.Broker",
+    description: "The terms and conditions that govern your use of Utopia.Broker, Australia's marketplace for buying and selling businesses.",
+    path: "/terms",
+  }),
   component: () => (
-    <Shell title="Terms of use">
-      <p>Listings must be accurate and reflect genuine businesses for sale. Misleading content, scams, or non-business listings will be removed and accounts suspended.</p>
-      <p>Ad credits are non-refundable once redeemed and expire 12 months from purchase. Broker subscriptions can be cancelled at any time and continue until the end of the paid month.</p>
-    </Shell>
+    <PageShell title="Terms of use" subtitle="Last updated 3 July 2026.">
+      <Prose>
+        <h2>Listings</h2>
+        <p>Listings must be accurate and reflect genuine businesses for sale. Misleading content, scams, or non-business listings will be removed and the associated accounts suspended.</p>
+        <h2>Credits &amp; refunds</h2>
+        <p>Ad credits are non-refundable once redeemed and expire 12 months from purchase. Unredeemed credits from a cancelled subscription do not roll over. Broker subscriptions can be cancelled at any time and continue until the end of the paid month.</p>
+        <h2>Enquiries &amp; conduct</h2>
+        <p>Enquiry contact details are provided for legitimate buyer–seller communication only. Harvesting contact details, sending spam, or misrepresenting your identity is prohibited.</p>
+        <h2>No advice</h2>
+        <p>Valuations, guides and calculators on Utopia.Broker are indicative and general in nature — they are not financial, legal or accounting advice. Always seek professional advice before buying or selling a business.</p>
+        <h2>Questions</h2>
+        <p>Contact us via <Link to="/contact" className="text-brand hover:underline">our contact page</Link> if anything here is unclear.</p>
+      </Prose>
+    </PageShell>
   ),
 });

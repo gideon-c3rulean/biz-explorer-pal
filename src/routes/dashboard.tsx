@@ -5,7 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatAud } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { Download, Trash2, BellRing, BellOff } from "lucide-react";
+import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
+import { SITE_URL } from "@/lib/seo";
+import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
 import {
   Bar, BarChart, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
 } from "recharts";
@@ -38,6 +40,8 @@ function Dashboard() {
   const [saved, setSaved] = useState<any[]>([]);
   const [searches, setSearches] = useState<any[]>([]);
   const [searchesAvailable, setSearchesAvailable] = useState(true);
+  const [demand, setDemand] = useState<{ total: number; byIndustry: { name: string; count: number }[] } | null>(null);
+  const [copiedReport, setCopiedReport] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "saved" | "searches">("listings");
 
@@ -79,6 +83,29 @@ function Dashboard() {
       const { data: e } = await supabase.from("enquiries").select("*").in("listing_id", ids).order("created_at", { ascending: false });
       setEnquiries(e ?? []);
     } else setEnquiries([]);
+
+    // Buyer demand intel — hide the panel gracefully if the RPC isn't deployed yet.
+    try {
+      const { data: d, error: dErr } = await supabase.rpc("get_buyer_demand", {});
+      if (!dErr && d && typeof d === "object") {
+        const byIndustry = Object.entries((d as any).by_industry ?? {})
+          .map(([name, count]) => ({ name, count: Number(count) }))
+          .sort((a, b) => b.count - a.count);
+        setDemand({ total: Number((d as any).total ?? 0), byIndustry });
+      }
+    } catch { /* RPC not available yet */ }
+  }
+
+  async function copyReportLink(l: any) {
+    if (!l.vendor_report_token) return;
+    const url = `${SITE_URL}/report/${l.vendor_report_token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedReport(l.id);
+      setTimeout(() => setCopiedReport(null), 2000);
+    } catch {
+      window.open(url, "_blank");
+    }
   }
 
   async function toggleStatus(l: any) {
@@ -166,11 +193,19 @@ function Dashboard() {
           </div>
           <div className="flex gap-2">
             <Button asChild className="bg-brand hover:bg-brand/90 text-brand-foreground"><Link to="/sell">+ Post a listing</Link></Button>
+            <Button asChild variant="outline"><Link to="/account">Edit profile</Link></Button>
             <Button asChild variant="outline"><Link to="/pricing">Buy credits</Link></Button>
           </div>
         </div>
 
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
+
+        {profile?.account_type === "broker" && !profile?.company_name && (
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-sm p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-amber-900">Complete your broker profile to appear in the public directory and brand your listings.</span>
+            <Link to="/account" className="font-semibold text-brand hover:underline">Set up profile →</Link>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
           <Stat label="Standard credits" value={unlimited ? "∞" : credits.standard} />
@@ -202,24 +237,40 @@ function Dashboard() {
               </div>
             ) : (
               <div className="rounded-xl border border-border bg-card divide-y">
-                {listings.map((l) => (
-                  <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}
+                {listings.map((l) => {
+                  const quality = scoreListing(l);
+                  return (
+                    <div key={l.id} className="p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs flex-wrap">
+                          <span title={`Listing quality ${quality.score}/100`} className={`px-2 py-0.5 rounded-full font-semibold ${GRADE_STYLES[quality.grade]}`}>
+                            Quality {quality.grade}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
+                          {l.boosted && <span className="px-2 py-0.5 rounded-full bg-brand/10 text-brand">Boosted</span>}
+                          <span className="text-muted-foreground">{l.views} views</span>
+                          {l.vendor_report_token && (
+                            <button onClick={() => copyReportLink(l)} className="inline-flex items-center gap-1 text-brand hover:underline" title="Copy the live vendor report link to share with the business owner">
+                              {copiedReport === l.id ? <><Check className="size-3" /> Copied</> : <><LinkIcon className="size-3" /> Vendor report</>}
+                            </button>
+                          )}
+                          <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
+                          <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
+                          <button onClick={() => deleteListing(l)} className="text-destructive hover:underline">Delete</button>
+                        </div>
                       </div>
+                      {quality.grade !== "A" && quality.tips[0] && (
+                        <p className="mt-2 text-xs text-muted-foreground">💡 {quality.tips[0]}</p>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-full ${l.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{l.status}</span>
-                      {l.boosted && <span className="px-2 py-0.5 rounded-full bg-brand/10 text-brand">Boosted</span>}
-                      <span className="text-muted-foreground">{l.views} views</span>
-                      <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
-                      <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
-                      <button onClick={() => deleteListing(l)} className="text-destructive hover:underline">Delete</button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -243,7 +294,7 @@ function Dashboard() {
                         tick={{ fontSize: 12, fill: "oklch(0.5 0.02 80)" }} />
                       <ChartTooltip cursor={{ fill: "rgba(31,131,184,0.06)" }} formatter={(v: number) => [`${v} views`, ""]}
                         contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-                      <Bar dataKey="views" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14}>
+                      <Bar dataKey="views" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false}>
                         <LabelList dataKey="views" position="right" style={{ fill: "oklch(0.25 0.024 245)", fontSize: 12, fontWeight: 600 }} />
                       </Bar>
                     </BarChart>
@@ -272,13 +323,41 @@ function Dashboard() {
                           tick={{ fontSize: 12, fill: "oklch(0.5 0.02 80)" }} />
                         <ChartTooltip cursor={{ fill: "rgba(31,131,184,0.06)" }} formatter={(v: number) => [`${v} enquiries`, ""]}
                           contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-                        <Bar dataKey="count" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14}>
+                        <Bar dataKey="count" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false}>
                           <LabelList dataKey="count" position="right" style={{ fill: "oklch(0.25 0.024 245)", fontSize: 12, fontWeight: 600 }} />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   )}
                 </div>
+
+                {demand && demand.total > 0 && (
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center gap-2">
+                      <div className="size-9 rounded-full bg-brand/10 text-brand grid place-items-center"><Radar className="size-4" /></div>
+                      <div>
+                        <h2 className="font-bold">Buyer demand on Utopia.Broker</h2>
+                        <p className="text-xs text-muted-foreground">
+                          {demand.total} active buyer alert{demand.total === 1 ? "" : "s"} platform-wide. Use this to pitch vendors and pick your next mandate.
+                        </p>
+                      </div>
+                    </div>
+                    {demand.byIndustry.length > 0 && (
+                      <ResponsiveContainer width="100%" height={Math.max(100, demand.byIndustry.length * 40)}>
+                        <BarChart data={demand.byIndustry} layout="vertical" margin={{ left: 0, right: 44, top: 12, bottom: 0 }}>
+                          <XAxis type="number" hide />
+                          <YAxis type="category" dataKey="name" width={200} tickLine={false} axisLine={false}
+                            tick={{ fontSize: 12, fill: "oklch(0.5 0.02 80)" }} />
+                          <ChartTooltip cursor={{ fill: "rgba(31,131,184,0.06)" }} formatter={(v: number) => [`${v} buyer alerts`, ""]}
+                            contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
+                          <Bar dataKey="count" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false}>
+                            <LabelList dataKey="count" position="right" style={{ fill: "oklch(0.25 0.024 245)", fontSize: 12, fontWeight: 600 }} />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </section>

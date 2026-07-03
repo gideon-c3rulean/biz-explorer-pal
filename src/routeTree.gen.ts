@@ -19,12 +19,15 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdviceRouteImport } from './routes/advice'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
+import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
+import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 
 const ValuationRoute = ValuationRouteImport.update({
   id: '/valuation',
@@ -76,6 +79,11 @@ const AdviceRoute = AdviceRouteImport.update({
   path: '/advice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -96,6 +104,11 @@ const BrokersIndexRoute = BrokersIndexRouteImport.update({
   path: '/brokers/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/report/$token',
+  path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListingsSlugRoute = ListingsSlugRouteImport.update({
   id: '/listings/$slug',
   path: '/listings/$slug',
@@ -106,10 +119,16 @@ const BrokersIdRoute = BrokersIdRouteImport.update({
   path: '/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
+  id: '/embed/brokers/$id',
+  path: '/embed/brokers/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -122,12 +141,15 @@ export interface FileRoutesByFullPath {
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
+  '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -140,13 +162,16 @@ export interface FileRoutesByTo {
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/report/$token': typeof ReportTokenRoute
   '/brokers': typeof BrokersIndexRoute
   '/listings': typeof ListingsIndexRoute
+  '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -159,14 +184,17 @@ export interface FileRoutesById {
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
+  '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
+  '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/about'
+    | '/account'
     | '/advice'
     | '/auth'
     | '/contact'
@@ -179,12 +207,15 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/brokers/$id'
     | '/listings/$slug'
+    | '/report/$token'
     | '/brokers/'
     | '/listings/'
+    | '/embed/brokers/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/account'
     | '/advice'
     | '/auth'
     | '/contact'
@@ -197,12 +228,15 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/brokers/$id'
     | '/listings/$slug'
+    | '/report/$token'
     | '/brokers'
     | '/listings'
+    | '/embed/brokers/$id'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/account'
     | '/advice'
     | '/auth'
     | '/contact'
@@ -215,13 +249,16 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/brokers/$id'
     | '/listings/$slug'
+    | '/report/$token'
     | '/brokers/'
     | '/listings/'
+    | '/embed/brokers/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AccountRoute: typeof AccountRoute
   AdviceRoute: typeof AdviceRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
@@ -234,8 +271,10 @@ export interface RootRouteChildren {
   ValuationRoute: typeof ValuationRoute
   BrokersIdRoute: typeof BrokersIdRoute
   ListingsSlugRoute: typeof ListingsSlugRoute
+  ReportTokenRoute: typeof ReportTokenRoute
   BrokersIndexRoute: typeof BrokersIndexRoute
   ListingsIndexRoute: typeof ListingsIndexRoute
+  EmbedBrokersIdRoute: typeof EmbedBrokersIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -310,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdviceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -338,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrokersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report/$token': {
+      id: '/report/$token'
+      path: '/report/$token'
+      fullPath: '/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listings/$slug': {
       id: '/listings/$slug'
       path: '/listings/$slug'
@@ -352,12 +405,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/brokers/$id': {
+      id: '/embed/brokers/$id'
+      path: '/embed/brokers/$id'
+      fullPath: '/embed/brokers/$id'
+      preLoaderRoute: typeof EmbedBrokersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AccountRoute: AccountRoute,
   AdviceRoute: AdviceRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
@@ -370,9 +431,21 @@ const rootRouteChildren: RootRouteChildren = {
   ValuationRoute: ValuationRoute,
   BrokersIdRoute: BrokersIdRoute,
   ListingsSlugRoute: ListingsSlugRoute,
+  ReportTokenRoute: ReportTokenRoute,
   BrokersIndexRoute: BrokersIndexRoute,
   ListingsIndexRoute: ListingsIndexRoute,
+  EmbedBrokersIdRoute: EmbedBrokersIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

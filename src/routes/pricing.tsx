@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
 export const Route = createFileRoute("/pricing")({
   head: () => {
@@ -122,7 +123,12 @@ function PricingPage() {
             />
           ))}
         </div>
+
+        <p className="mt-10 text-xs text-muted-foreground text-center">
+          All prices in AUD. GST is added at checkout. Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
+        </p>
       </section>
+      <SiteFooter />
     </div>
   );
 }

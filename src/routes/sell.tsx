@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { scoreListing } from "@/lib/listing-score";
+import { Radar } from "lucide-react";
 
 export const Route = createFileRoute("/sell")({
   head: () => {
@@ -58,6 +60,38 @@ function SellPage() {
     supabase.from("ad_credits").select("*").eq("user_id", user.id).maybeSingle()
       .then(({ data }) => setCredits({ standard: data?.standard_remaining ?? 0, boosted: data?.boosted_remaining ?? 0 }));
   }, [user?.id]);
+
+  // Buyer demand for the chosen segment — silently absent if the RPC isn't deployed.
+  const [demandCount, setDemandCount] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    supabase.rpc("get_buyer_demand", { p_industry: form.industry, p_state: form.location_state }).then(
+      ({ data, error }) => {
+        if (cancelled || error || !data || typeof data !== "object") return;
+        setDemandCount(Number((data as Record<string, unknown>).matching ?? 0));
+      },
+      () => {},
+    );
+    return () => { cancelled = true; };
+  }, [form.industry, form.location_state]);
+
+  // Live quality score as the listing is composed.
+  const quality = useMemo(() => scoreListing({
+    title: form.title,
+    summary: form.summary,
+    description: form.description,
+    images,
+    image_url: images[0] ?? null,
+    price_label: form.price_label,
+    price_cents: form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) || null : null,
+    location_city: form.location_city,
+    // revenue/EBITDA/employees/established aren't captured on this form yet —
+    // exclude them from the live meter so a complete form can reach 100.
+    revenue_cents: 1,
+    ebitda_cents: 1,
+    employees: 1,
+    established_year: 1,
+  }), [form, images]);
 
   async function handleFiles(files: FileList | null) {
     if (!files || !user) return;
@@ -128,6 +162,15 @@ function SellPage() {
           )}
         </p>
 
+        {demandCount != null && demandCount > 0 && (
+          <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 p-3 flex items-center gap-2.5 text-sm">
+            <Radar className="size-4 text-brand shrink-0" />
+            <span>
+              <b>{demandCount} buyer{demandCount === 1 ? " has" : "s have"} live alerts</b> matching {form.industry} in {form.location_state} right now — they'll be notified when this listing goes live.
+            </span>
+          </div>
+        )}
+
         <form onSubmit={submit} className="mt-6 grid gap-4 bg-white border border-border rounded-2xl p-6">
           <Field label="Title"><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Headline summary"><Input required maxLength={200} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></Field>
@@ -184,6 +227,27 @@ function SellPage() {
             </label>
           </div>
 
+
+          {/* Live listing quality meter */}
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold">Listing quality</span>
+              <span className={`font-bold ${quality.score >= 85 ? "text-green-700" : quality.score >= 65 ? "text-brand" : "text-amber-600"}`}>
+                {quality.score}/100 · Grade {quality.grade}
+              </span>
+            </div>
+            <div className="mt-2 h-2 rounded-full bg-border overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{ width: `${quality.score}%`, background: quality.score >= 85 ? "#15803d" : "#1f83b8" }}
+              />
+            </div>
+            {quality.tips.length > 0 && (
+              <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                {quality.tips.slice(0, 3).map((t) => <li key={t}>💡 {t}</li>)}
+              </ul>
+            )}
+          </div>
 
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button disabled={busy} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">
