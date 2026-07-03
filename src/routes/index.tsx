@@ -9,12 +9,23 @@ import { ListingCard } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Utopia.Broker — Businesses & franchises for sale" },
-      { name: "description", content: "Find businesses and franchises for sale across Australia. Browse thousands of listings by industry and location." },
-    ],
-  }),
+  head: () => {
+    const title = "Utopia.Broker — Businesses & franchises for sale in Australia";
+    const description = "Browse thousands of Australian businesses and franchises for sale. Filter by industry, state and price to find your next opportunity — or list your business in minutes.";
+    const url = "https://utopia.broker/";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: Index,
 });
 

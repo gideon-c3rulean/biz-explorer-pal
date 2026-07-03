@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageShell } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +11,10 @@ import { Mail, Building2, Clock } from "lucide-react";
 const CONTACT_EMAIL = "hello@utopiacapfin.com";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact — Utopia.Broker" },
-      { name: "description", content: "Get in touch with the Utopia.Broker team about listings, pricing, broker subscriptions or your account." },
-    ],
+  head: () => pageMeta({
+    title: "Contact Utopia.Broker — Support for buyers, sellers & brokers",
+    description: "Get in touch with the Utopia.Broker team. Support for buyers, private sellers, franchise owners and business brokers across Australia.",
+    path: "/contact",
   }),
   component: Contact,
 });

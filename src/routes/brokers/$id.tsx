@@ -20,14 +20,27 @@ export const Route = createFileRoute("/brokers/$id")({
       .order("boosted", { ascending: false }).order("created_at", { ascending: false });
     return { broker, listings: listings ?? [] };
   },
-  head: ({ loaderData }) => {
-    const name = loaderData?.broker.company_name || loaderData?.broker.full_name || "Broker";
-    return {
-      meta: [
-        { title: `${name} — business broker — Utopia.Broker` },
-        { name: "description", content: loaderData?.broker.bio || `${name} is a verified business broker on Utopia.Broker. View their current listings and get in touch.` },
-      ],
-    };
+  head: ({ loaderData, params }) => {
+    const b = loaderData?.broker;
+    const name = b?.company_name || b?.full_name || "Business broker";
+    const title = `${name} — Business broker on Utopia.Broker`;
+    const description = (b?.bio || `View live business-for-sale listings from ${name} on Utopia.Broker.`).slice(0, 200);
+    const url = `https://utopia.broker/brokers/${params.id}`;
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:url", content: url },
+      { property: "og:type", content: "profile" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+    ];
+    if (b?.logo_url) {
+      meta.push({ property: "og:image", content: b.logo_url });
+      meta.push({ name: "twitter:image", content: b.logo_url });
+    }
+    return { meta, links: [{ rel: "canonical", href: url }] };
   },
   component: BrokerProfile,
 });

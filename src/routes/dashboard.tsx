@@ -66,7 +66,7 @@ function Dashboard() {
       supabase.from("ad_credits").select("*").eq("user_id", user!.id).maybeSingle(),
       supabase.from("listings").select("*").eq("owner_id", user!.id).order("created_at", { ascending: false }),
       supabase.from("saved_listings").select("listing_id, created_at, listings(*)").eq("user_id", user!.id).order("created_at", { ascending: false }),
-      supabase.from("saved_searches").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }),
+      (supabase as any).from("saved_searches").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }),
     ]);
     setCredits({ standard: c?.standard_remaining ?? 0, boosted: c?.boosted_remaining ?? 0 });
     setListings(l ?? []);
@@ -105,11 +105,11 @@ function Dashboard() {
     refresh();
   }
   async function deleteSearch(id: string) {
-    await supabase.from("saved_searches").delete().eq("id", id);
+    await (supabase as any).from("saved_searches").delete().eq("id", id);
     refresh();
   }
   async function toggleAlerts(s: any) {
-    await supabase.from("saved_searches").update({ email_alerts: !s.email_alerts }).eq("id", s.id);
+    await (supabase as any).from("saved_searches").update({ email_alerts: !s.email_alerts }).eq("id", s.id);
     refresh();
   }
 

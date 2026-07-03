@@ -39,9 +39,23 @@ export const Route = createFileRoute("/listings/")({
     price_max: typeof s.price_max === "number" ? s.price_max : undefined,
     sort: s.sort === "price_asc" || s.sort === "price_desc" ? s.sort : undefined,
   }),
-  head: () => ({
-    meta: [{ title: "Businesses for sale — Utopia.Broker" }],
-  }),
+  head: () => {
+    const title = "Businesses for sale in Australia — Utopia.Broker";
+    const description = "Browse Australian businesses and franchises for sale. Filter by industry, state, price and franchise to find your next opportunity.";
+    const url = "https://utopia.broker/listings";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: ListingsPage,
 });
 
@@ -106,7 +120,7 @@ function ListingsPage() {
     setSaveState("saving");
     const name = [search.q, search.industry, search.state, search.franchise ? "Franchise" : null]
       .filter(Boolean).join(" · ") || "All businesses";
-    const { error } = await supabase.from("saved_searches").insert({
+    const { error } = await (supabase as any).from("saved_searches").insert({
       user_id: user.id,
       name,
       q: search.q ?? null,

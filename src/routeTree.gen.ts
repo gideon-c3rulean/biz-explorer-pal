@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -34,6 +35,11 @@ const ValuationRoute = ValuationRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SellRoute = SellRouteImport.update({
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/brokers/$id': typeof BrokersIdRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/sell'
+    | '/sitemap.xml'
     | '/terms'
     | '/valuation'
     | '/brokers/$id'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/sell'
+    | '/sitemap.xml'
     | '/terms'
     | '/valuation'
     | '/brokers/$id'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/sell'
+    | '/sitemap.xml'
     | '/terms'
     | '/valuation'
     | '/brokers/$id'
@@ -230,6 +242,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   SellRoute: typeof SellRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ValuationRoute: typeof ValuationRoute
   BrokersIdRoute: typeof BrokersIdRoute
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sell': {
@@ -366,6 +386,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   SellRoute: SellRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ValuationRoute: ValuationRoute,
   BrokersIdRoute: BrokersIdRoute,

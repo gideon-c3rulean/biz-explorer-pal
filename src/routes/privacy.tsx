@@ -1,13 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy policy — Utopia.Broker" },
-      { name: "description", content: "How Utopia.Broker collects, uses and protects your data. We collect only what's needed to run the marketplace, and you can export or delete it at any time." },
-      { name: "robots", content: "index,follow" },
-    ],
+  head: () => pageMeta({
+    title: "Privacy policy — Utopia.Broker",
+    description: "How Utopia.Broker collects, stores and uses your personal information when you use our Australian business marketplace.",
+    path: "/privacy",
   }),
   component: () => (
     <PageShell title="Privacy policy" subtitle="Last updated 3 July 2026.">

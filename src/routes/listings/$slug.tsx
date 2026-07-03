@@ -23,12 +23,51 @@ export const Route = createFileRoute("/listings/$slug")({
     ]);
     return { listing: data, seller, similar: similar ?? [] };
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `${loaderData?.listing.title ?? "Listing"} — Utopia.Broker` },
-      { name: "description", content: loaderData?.listing.summary ?? "Business for sale on Utopia.Broker" },
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    const l = loaderData?.listing;
+    const title = l ? `${l.title} — Business for sale on Utopia.Broker` : "Business for sale — Utopia.Broker";
+    const description = (l?.summary || l?.description || "Business for sale on Utopia.Broker").slice(0, 200);
+    const url = `https://utopia.broker/listings/${params.slug}`;
+    const image = l?.image_url || (Array.isArray(l?.images) ? l?.images?.[0] : null);
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:url", content: url },
+      { property: "og:type", content: "product" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+    ];
+    if (image) {
+      meta.push({ property: "og:image", content: image });
+      meta.push({ name: "twitter:image", content: image });
+    }
+    const scripts = l ? [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: l.title,
+        description,
+        image: image || undefined,
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "AUD",
+          price: l.price_cents ? Math.round(l.price_cents / 100) : undefined,
+          availability: "https://schema.org/InStock",
+          url,
+        },
+        category: l.industry,
+        areaServed: [l.location_city, l.location_state].filter(Boolean).join(", ") || "Australia",
+      }),
+    }] : [];
+    return {
+      meta,
+      links: [{ rel: "canonical", href: url }],
+      scripts,
+    };
+  },
   component: ListingDetail,
 });
 
@@ -91,28 +130,10 @@ function ListingDetail() {
   const isBroker = seller?.account_type === "broker";
   const sellerName = seller?.company_name || seller?.full_name;
 
+  // Product/Offer structured data is emitted in the route head(); here we add
+  // the BreadcrumbList to complement it (avoids a duplicate Product schema).
   const origin = siteOrigin();
   const listingUrl = `${origin}/listings/${listing.slug}`;
-  const productSchema: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: listing.title,
-    description: listing.summary || listing.description || undefined,
-    category: listing.industry,
-    ...(listing.image_url ? { image: listing.image_url } : {}),
-    ...(sellerName ? { brand: { "@type": "Organization", name: sellerName } } : {}),
-    ...(listing.price_cents
-      ? {
-          offers: {
-            "@type": "Offer",
-            price: (listing.price_cents / 100).toFixed(0),
-            priceCurrency: "AUD",
-            availability: "https://schema.org/InStock",
-            url: listingUrl,
-          },
-        }
-      : {}),
-  };
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -126,7 +147,7 @@ function ListingDetail() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <JsonLd data={[productSchema, breadcrumbSchema]} />
+      <JsonLd data={breadcrumbSchema} />
       <SiteHeader />
 
       <div className="mx-auto max-w-6xl px-4 py-8 w-full flex-1">

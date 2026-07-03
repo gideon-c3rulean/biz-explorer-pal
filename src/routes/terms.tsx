@@ -1,13 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms of use — Utopia.Broker" },
-      { name: "description", content: "The terms governing use of the Utopia.Broker marketplace: listing standards, credits and refunds, and account conduct." },
-      { name: "robots", content: "index,follow" },
-    ],
+  head: () => pageMeta({
+    title: "Terms of use — Utopia.Broker",
+    description: "The terms and conditions that govern your use of Utopia.Broker, Australia's marketplace for buying and selling businesses.",
+    path: "/terms",
   }),
   component: () => (
     <PageShell title="Terms of use" subtitle="Last updated 3 July 2026.">

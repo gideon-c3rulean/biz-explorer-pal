@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 import { Calculator, Users, LineChart, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About — Utopia.Broker" },
-      { name: "description", content: "Utopia.Broker is Australia's smarter marketplace for buying and selling businesses — free valuations, broker profiles and real analytics, not just a classifieds board." },
-    ],
+  head: () => pageMeta({
+    title: "About Utopia.Broker — Australia's business marketplace",
+    description: "Utopia.Broker is Australia's marketplace for buying and selling businesses. Learn how we connect buyers, private sellers and brokers with a fair, transparent platform.",
+    path: "/about",
   }),
   component: About,
 });

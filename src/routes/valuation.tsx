@@ -6,12 +6,23 @@ import { INDUSTRIES } from "@/lib/plans";
 import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 export const Route = createFileRoute("/valuation")({
-  head: () => ({
-    meta: [
-      { title: "Free business valuation calculator — Utopia.Broker" },
-      { name: "description", content: "Estimate what an Australian small business is worth using industry earnings multiples, adjusted for tenure, management independence and growth." },
-    ],
-  }),
+  head: () => {
+    const title = "Free business valuation calculator — Utopia.Broker";
+    const description = "Estimate what an Australian small business is worth using industry earnings multiples, adjusted for tenure, management independence and growth.";
+    const url = "https://utopia.broker/valuation";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: ValuationPage,
 });
 

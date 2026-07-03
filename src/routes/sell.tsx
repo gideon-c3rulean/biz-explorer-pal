@@ -10,12 +10,21 @@ import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
 export const Route = createFileRoute("/sell")({
-  head: () => ({
-    meta: [
-      { title: "Sell your business — Utopia.Broker" },
-      { name: "description", content: "List your business or franchise for sale in front of thousands of Australian buyers. Add photos, set your price, and manage enquiries from one dashboard." },
-    ],
-  }),
+  head: () => {
+    const title = "List your business for sale — Utopia.Broker";
+    const description = "Publish a business-for-sale listing on Utopia.Broker in minutes. Reach thousands of Australian buyers with photos, pricing and full details.";
+    const url = "https://utopia.broker/sell";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: SellPage,
 });
 

@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell } from "@/components/site/PageShell";
+import { pageMeta } from "@/lib/seo";
 import { formatAud, SINGLE_LISTING_CENTS, withGstCents } from "@/lib/plans";
 import { Calculator } from "lucide-react";
 
 export const Route = createFileRoute("/advice")({
-  head: () => ({
-    meta: [
-      { title: "Advice & tips — buying and selling a business — Utopia.Broker" },
-      { name: "description", content: "Practical, Australia-specific guides to buying and selling a business: due diligence, valuation, negotiation, leases and settlement." },
-    ],
+  head: () => pageMeta({
+    title: "Buying & selling a business in Australia — Advice & tips",
+    description: "Practical guides for buying, valuing and selling a small business in Australia. Due diligence checklists, valuation basics, negotiation and settlement tips.",
+    path: "/advice",
   }),
   component: Advice,
 });
