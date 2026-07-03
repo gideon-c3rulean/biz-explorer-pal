@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, STATES } from "@/lib/plans";
+import { SiteHeader } from "@/components/site/SiteHeader";
 
 export const Route = createFileRoute("/sell")({ component: SellPage });
 
@@ -97,12 +98,7 @@ function SellPage() {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
-          <Link to="/dashboard" className="text-sm text-brand hover:underline">Dashboard</Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <div className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-2xl font-bold">Post a listing</h1>

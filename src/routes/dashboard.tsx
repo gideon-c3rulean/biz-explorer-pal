@@ -1,11 +1,18 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatAud } from "@/lib/plans";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { Download, Trash2, BellRing, BellOff } from "lucide-react";
+import {
+  Bar, BarChart, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
+} from "recharts";
 
 type Search = { session_id?: string; checkout?: string };
+
+const CHART_BLUE = "#1f83b8"; // brand hue, darkened to pass 3:1 on the light surface
 
 export const Route = createFileRoute("/dashboard")({
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -16,15 +23,17 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Dashboard() {
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading } = useAuth();
   const { session_id } = useSearch({ from: "/dashboard" });
   const nav = useNavigate();
   const [credits, setCredits] = useState<{ standard: number; boosted: number }>({ standard: 0, boosted: 0 });
   const [listings, setListings] = useState<any[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [saved, setSaved] = useState<any[]>([]);
+  const [searches, setSearches] = useState<any[]>([]);
+  const [searchesAvailable, setSearchesAvailable] = useState(true);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"listings" | "enquiries" | "saved">("listings");
+  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "saved" | "searches">("listings");
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/dashboard" } });
@@ -47,14 +56,17 @@ function Dashboard() {
   }, [session_id, user?.id]);
 
   async function refresh() {
-    const [{ data: c }, { data: l }, { data: s }] = await Promise.all([
+    const [{ data: c }, { data: l }, { data: s }, searchRes] = await Promise.all([
       supabase.from("ad_credits").select("*").eq("user_id", user!.id).maybeSingle(),
       supabase.from("listings").select("*").eq("owner_id", user!.id).order("created_at", { ascending: false }),
       supabase.from("saved_listings").select("listing_id, created_at, listings(*)").eq("user_id", user!.id).order("created_at", { ascending: false }),
+      supabase.from("saved_searches").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }),
     ]);
     setCredits({ standard: c?.standard_remaining ?? 0, boosted: c?.boosted_remaining ?? 0 });
     setListings(l ?? []);
     setSaved(s ?? []);
+    if (searchRes.error) setSearchesAvailable(false);
+    else { setSearchesAvailable(true); setSearches(searchRes.data ?? []); }
 
     const ids = (l ?? []).map((x) => x.id);
     if (ids.length) {
@@ -86,24 +98,59 @@ function Dashboard() {
     await supabase.from("enquiries").update({ status }).eq("id", id);
     refresh();
   }
+  async function deleteSearch(id: string) {
+    await supabase.from("saved_searches").delete().eq("id", id);
+    refresh();
+  }
+  async function toggleAlerts(s: any) {
+    await supabase.from("saved_searches").update({ email_alerts: !s.email_alerts }).eq("id", s.id);
+    refresh();
+  }
 
+  function exportEnquiriesCsv() {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      ["Date", "Listing", "Name", "Email", "Phone", "Status", "Message"],
+      ...enquiries.map((e) => {
+        const listing = listings.find((l) => l.id === e.listing_id);
+        return [new Date(e.created_at).toISOString(), listing?.title ?? "", e.name, e.email, e.phone ?? "", e.status, e.message];
+      }),
+    ];
+    const csv = rows.map((r) => r.map(esc).join(",")).join("\r\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `utopia-broker-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const totalViews = useMemo(() => listings.reduce((sum, l) => sum + (l.views ?? 0), 0), [listings]);
+  const conversion = totalViews > 0 ? ((enquiries.length / totalViews) * 100).toFixed(1) : null;
+
+  const viewsData = useMemo(() =>
+    [...listings]
+      .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
+      .slice(0, 8)
+      .map((l) => ({ name: l.title.length > 28 ? l.title.slice(0, 27) + "…" : l.title, views: l.views ?? 0 })),
+    [listings]);
+
+  const pipelineData = useMemo(() => {
+    const stages = ["new", "read", "replied", "archived"] as const;
+    return stages.map((s) => ({
+      name: s.charAt(0).toUpperCase() + s.slice(1),
+      count: enquiries.filter((e) => e.status === s).length,
+    }));
+  }, [enquiries]);
 
   if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
 
   const accountLabel = { buyer: "Buyer", private_seller: "Private seller", broker: "Broker" }[profile?.account_type ?? "buyer"];
+  const unlimited = user.email?.toLowerCase().endsWith("@utopiacapfin.com");
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
-          <div className="flex items-center gap-3 text-sm">
-            <Link to="/listings" className="hover:underline">Browse</Link>
-            <Link to="/pricing" className="hover:underline">Pricing</Link>
-            <button onClick={() => signOut()} className="text-brand hover:underline">Sign out</button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <div className="mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -119,20 +166,23 @@ function Dashboard() {
 
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
 
-        <div className="grid sm:grid-cols-3 gap-4 mt-6">
-          <Stat label="Standard credits" value={user.email?.toLowerCase().endsWith("@utopiacapfin.com") ? "∞" : credits.standard} />
-          <Stat label="Boosted credits" value={user.email?.toLowerCase().endsWith("@utopiacapfin.com") ? "∞" : credits.boosted} />
-          <Stat label="Active listings" value={listings.filter((l) => l.status === "active").length} />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+          <Stat label="Standard credits" value={unlimited ? "∞" : credits.standard} />
+          <Stat label="Boosted credits" value={unlimited ? "∞" : credits.boosted} />
+          <Stat label="Total views" value={totalViews} />
+          <Stat label="Enquiries" value={enquiries.length} sub={conversion ? `${conversion}% of views` : undefined} />
         </div>
 
-        <div className="mt-8 border-b border-border flex gap-6 text-sm">
+        <div className="mt-8 border-b border-border flex gap-6 text-sm overflow-x-auto">
           {([
             ["listings", `Your listings (${listings.length})`],
+            ["performance", "Performance"],
             ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
             ["saved", `Saved (${saved.length})`],
+            ["searches", `Saved searches (${searches.length})`],
           ] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={`pb-3 -mb-px border-b-2 font-semibold ${tab === k ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              className={`pb-3 -mb-px border-b-2 font-semibold whitespace-nowrap ${tab === k ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               {label}
             </button>
           ))}
@@ -169,49 +219,114 @@ function Dashboard() {
           </section>
         )}
 
+        {tab === "performance" && (
+          <section className="mt-5 space-y-5">
+            {listings.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                Post a listing to start tracking views and enquiries.
+              </div>
+            ) : (
+              <>
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h2 className="font-bold">Views by listing</h2>
+                  <p className="text-xs text-muted-foreground mb-4">Your top {viewsData.length} listings by total page views.</p>
+                  <ResponsiveContainer width="100%" height={Math.max(120, viewsData.length * 44)}>
+                    <BarChart data={viewsData} layout="vertical" margin={{ left: 0, right: 44, top: 0, bottom: 0 }}>
+                      <XAxis type="number" hide />
+                      <YAxis type="category" dataKey="name" width={200} tickLine={false} axisLine={false}
+                        tick={{ fontSize: 12, fill: "oklch(0.5 0.02 80)" }} />
+                      <ChartTooltip cursor={{ fill: "rgba(31,131,184,0.06)" }} formatter={(v: number) => [`${v} views`, ""]}
+                        contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
+                      <Bar dataKey="views" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14}>
+                        <LabelList dataKey="views" position="right" style={{ fill: "oklch(0.25 0.024 245)", fontSize: 12, fontWeight: 600 }} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                      <h2 className="font-bold">Enquiry pipeline</h2>
+                      <p className="text-xs text-muted-foreground">Where your {enquiries.length} enquir{enquiries.length === 1 ? "y" : "ies"} sit right now.</p>
+                    </div>
+                    {enquiries.length > 0 && (
+                      <button onClick={exportEnquiriesCsv} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-2 text-xs font-semibold hover:border-brand hover:text-brand transition">
+                        <Download className="size-3.5" /> Export CSV
+                      </button>
+                    )}
+                  </div>
+                  {enquiries.length === 0 ? (
+                    <p className="text-sm text-muted-foreground mt-4">No enquiries yet — they'll appear here the moment a buyer reaches out.</p>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={4 * 44}>
+                      <BarChart data={pipelineData} layout="vertical" margin={{ left: 0, right: 44, top: 8, bottom: 0 }}>
+                        <XAxis type="number" hide />
+                        <YAxis type="category" dataKey="name" width={90} tickLine={false} axisLine={false}
+                          tick={{ fontSize: 12, fill: "oklch(0.5 0.02 80)" }} />
+                        <ChartTooltip cursor={{ fill: "rgba(31,131,184,0.06)" }} formatter={(v: number) => [`${v} enquiries`, ""]}
+                          contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
+                        <Bar dataKey="count" fill={CHART_BLUE} radius={[0, 4, 4, 0]} barSize={14}>
+                          <LabelList dataKey="count" position="right" style={{ fill: "oklch(0.25 0.024 245)", fontSize: 12, fontWeight: 600 }} />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         {tab === "enquiries" && (
           <section className="mt-5">
             {enquiries.length === 0 ? (
               <div className="text-sm text-muted-foreground">No enquiries yet.</div>
             ) : (
-              <div className="rounded-xl border border-border bg-card divide-y">
-                {enquiries.map((e) => {
-                  const listing = listings.find((l) => l.id === e.listing_id);
-                  const statusStyles: Record<string, string> = {
-                    new: "bg-brand/10 text-brand",
-                    read: "bg-muted text-muted-foreground",
-                    replied: "bg-green-100 text-green-700",
-                    archived: "bg-muted text-muted-foreground line-through",
-                  };
-                  return (
-                    <div key={e.id} className="p-4">
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
-                            <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ${statusStyles[e.status] ?? statusStyles.new}`}>{e.status}</span>
-                            {e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span>
+              <>
+                <div className="flex justify-end mb-3">
+                  <button onClick={exportEnquiriesCsv} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-2 text-xs font-semibold hover:border-brand hover:text-brand transition">
+                    <Download className="size-3.5" /> Export CSV
+                  </button>
+                </div>
+                <div className="rounded-xl border border-border bg-card divide-y">
+                  {enquiries.map((e) => {
+                    const listing = listings.find((l) => l.id === e.listing_id);
+                    const statusStyles: Record<string, string> = {
+                      new: "bg-brand/10 text-brand",
+                      read: "bg-muted text-muted-foreground",
+                      replied: "bg-green-100 text-green-700",
+                      archived: "bg-muted text-muted-foreground line-through",
+                    };
+                    return (
+                      <div key={e.id} className="p-4">
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                              <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ${statusStyles[e.status] ?? statusStyles.new}`}>{e.status}</span>
+                              {e.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${e.email}`}>{e.email}</a>&gt;</span>
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {new Date(e.created_at).toLocaleString()}{e.phone ? ` · ${e.phone}` : ""}
+                              {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
+                            </div>
                           </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {new Date(e.created_at).toLocaleString()}{e.phone ? ` · ${e.phone}` : ""}
-                            {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
+                          <div className="flex items-center gap-2 text-xs">
+                            {e.status === "new" && <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-brand hover:underline">Mark read</button>}
+                            {e.status !== "replied" && <a href={`mailto:${e.email}?subject=Re: ${encodeURIComponent(listing?.title ?? "your enquiry")}`} onClick={() => setEnquiryStatus(e.id, "replied")} className="text-brand hover:underline">Reply</a>}
+                            {e.status !== "archived" ? (
+                              <button onClick={() => setEnquiryStatus(e.id, "archived")} className="text-muted-foreground hover:underline">Archive</button>
+                            ) : (
+                              <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-muted-foreground hover:underline">Restore</button>
+                            )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs">
-                          {e.status === "new" && <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-brand hover:underline">Mark read</button>}
-                          {e.status !== "replied" && <a href={`mailto:${e.email}?subject=Re: ${encodeURIComponent(listing?.title ?? "your enquiry")}`} onClick={() => setEnquiryStatus(e.id, "replied")} className="text-brand hover:underline">Reply</a>}
-                          {e.status !== "archived" ? (
-                            <button onClick={() => setEnquiryStatus(e.id, "archived")} className="text-muted-foreground hover:underline">Archive</button>
-                          ) : (
-                            <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-muted-foreground hover:underline">Restore</button>
-                          )}
-                        </div>
+                        <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
                       </div>
-                      <p className="text-sm mt-2 whitespace-pre-wrap">{e.message}</p>
-                    </div>
-                  );
-                })}
-              </div>
-
+                    );
+                  })}
+                </div>
+              </>
             )}
           </section>
         )}
@@ -239,16 +354,61 @@ function Dashboard() {
             )}
           </section>
         )}
+
+        {tab === "searches" && (
+          <section className="mt-5">
+            {!searchesAvailable ? (
+              <div className="text-sm text-muted-foreground">Saved searches aren't available yet — check back shortly.</div>
+            ) : searches.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                No saved searches yet. Run a search on the <Link to="/listings" className="text-brand hover:underline">browse page</Link> and hit "Save this search" to get matching listings.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card divide-y">
+                {searches.map((s: any) => (
+                  <div key={s.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        to="/listings"
+                        search={{
+                          q: s.q ?? undefined,
+                          industry: s.industry ?? undefined,
+                          state: s.state ?? undefined,
+                          franchise: s.franchise ?? undefined,
+                          price_min: s.price_min ?? undefined,
+                          price_max: s.price_max ?? undefined,
+                        }}
+                        className="font-semibold hover:text-brand truncate block"
+                      >
+                        {s.name}
+                      </Link>
+                      <div className="text-xs text-muted-foreground mt-0.5">Saved {new Date(s.created_at).toLocaleDateString()}</div>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs">
+                      <button onClick={() => toggleAlerts(s)} className={`inline-flex items-center gap-1 hover:underline ${s.email_alerts ? "text-brand" : "text-muted-foreground"}`}>
+                        {s.email_alerts ? <><BellRing className="size-3.5" /> Alerts on</> : <><BellOff className="size-3.5" /> Alerts off</>}
+                      </button>
+                      <button onClick={() => deleteSearch(s.id)} className="inline-flex items-center gap-1 text-destructive hover:underline">
+                        <Trash2 className="size-3.5" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number | string }) {
+function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
       <div className="text-2xl font-bold mt-1">{value}</div>
+      {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
     </div>
   );
 }
