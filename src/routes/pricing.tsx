@@ -6,8 +6,17 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
-export const Route = createFileRoute("/pricing")({ component: PricingPage });
+export const Route = createFileRoute("/pricing")({
+  head: () => ({
+    meta: [
+      { title: "Pricing — listings, ad packs & broker subscriptions — Utopia.Broker" },
+      { name: "description", content: "Transparent pricing in AUD for single listings, ad packs and monthly broker subscriptions. GST shown at checkout, credits valid for 12 months." },
+    ],
+  }),
+  component: PricingPage,
+});
 
 function PricingPage() {
   const { user } = useAuth();
@@ -103,7 +112,12 @@ function PricingPage() {
             />
           ))}
         </div>
+
+        <p className="mt-10 text-xs text-muted-foreground text-center">
+          All prices in AUD. GST is added at checkout. Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
+        </p>
       </section>
+      <SiteFooter />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye 
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
+import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
@@ -90,8 +91,42 @@ function ListingDetail() {
   const isBroker = seller?.account_type === "broker";
   const sellerName = seller?.company_name || seller?.full_name;
 
+  const origin = siteOrigin();
+  const listingUrl = `${origin}/listings/${listing.slug}`;
+  const productSchema: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: listing.title,
+    description: listing.summary || listing.description || undefined,
+    category: listing.industry,
+    ...(listing.image_url ? { image: listing.image_url } : {}),
+    ...(sellerName ? { brand: { "@type": "Organization", name: sellerName } } : {}),
+    ...(listing.price_cents
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: (listing.price_cents / 100).toFixed(0),
+            priceCurrency: "AUD",
+            availability: "https://schema.org/InStock",
+            url: listingUrl,
+          },
+        }
+      : {}),
+  };
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: origin || undefined },
+      { "@type": "ListItem", position: 2, name: "Businesses for sale", item: `${origin}/listings` },
+      { "@type": "ListItem", position: 3, name: listing.industry, item: `${origin}/listings?industry=${encodeURIComponent(listing.industry)}` },
+      { "@type": "ListItem", position: 4, name: listing.title, item: listingUrl },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <JsonLd data={[productSchema, breadcrumbSchema]} />
       <SiteHeader />
 
       <div className="mx-auto max-w-6xl px-4 py-8 w-full flex-1">

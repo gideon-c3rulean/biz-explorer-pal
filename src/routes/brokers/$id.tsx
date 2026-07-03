@@ -20,9 +20,15 @@ export const Route = createFileRoute("/brokers/$id")({
       .order("boosted", { ascending: false }).order("created_at", { ascending: false });
     return { broker, listings: listings ?? [] };
   },
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.broker.company_name || loaderData?.broker.full_name || "Broker"} — Utopia.Broker` }],
-  }),
+  head: ({ loaderData }) => {
+    const name = loaderData?.broker.company_name || loaderData?.broker.full_name || "Broker";
+    return {
+      meta: [
+        { title: `${name} — business broker — Utopia.Broker` },
+        { name: "description", content: loaderData?.broker.bio || `${name} is a verified business broker on Utopia.Broker. View their current listings and get in touch.` },
+      ],
+    };
+  },
   component: BrokerProfile,
 });
 

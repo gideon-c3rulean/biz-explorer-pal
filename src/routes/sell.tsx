@@ -9,7 +9,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
-export const Route = createFileRoute("/sell")({ component: SellPage });
+export const Route = createFileRoute("/sell")({
+  head: () => ({
+    meta: [
+      { title: "Sell your business — Utopia.Broker" },
+      { name: "description", content: "List your business or franchise for sale in front of thousands of Australian buyers. Add photos, set your price, and manage enquiries from one dashboard." },
+    ],
+  }),
+  component: SellPage,
+});
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) + "-" + Math.random().toString(36).slice(2, 6);

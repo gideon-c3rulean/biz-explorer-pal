@@ -19,6 +19,12 @@ export const Route = createFileRoute("/dashboard")({
     session_id: typeof s.session_id === "string" ? s.session_id : undefined,
     checkout: typeof s.checkout === "string" ? s.checkout : undefined,
   }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — Utopia.Broker" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
   component: Dashboard,
 });
 
@@ -160,11 +166,19 @@ function Dashboard() {
           </div>
           <div className="flex gap-2">
             <Button asChild className="bg-brand hover:bg-brand/90 text-brand-foreground"><Link to="/sell">+ Post a listing</Link></Button>
+            <Button asChild variant="outline"><Link to="/account">Edit profile</Link></Button>
             <Button asChild variant="outline"><Link to="/pricing">Buy credits</Link></Button>
           </div>
         </div>
 
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
+
+        {profile?.account_type === "broker" && !profile?.company_name && (
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-sm p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-amber-900">Complete your broker profile to appear in the public directory and brand your listings.</span>
+            <Link to="/account" className="font-semibold text-brand hover:underline">Set up profile →</Link>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
           <Stat label="Standard credits" value={unlimited ? "∞" : credits.standard} />

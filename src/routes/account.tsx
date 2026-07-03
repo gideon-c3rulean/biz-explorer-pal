@@ -1,0 +1,173 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Check, Building2 } from "lucide-react";
+
+export const Route = createFileRoute("/account")({
+  head: () => ({
+    meta: [
+      { title: "Account settings — Utopia.Broker" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  component: AccountPage,
+});
+
+type AccountType = "buyer" | "private_seller" | "broker";
+
+function AccountPage() {
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    account_type: "buyer" as AccountType,
+    full_name: "",
+    company_name: "",
+    phone: "",
+    website: "",
+    bio: "",
+    logo_url: "",
+  });
+
+  useEffect(() => {
+    if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/account" } });
+  }, [loading, user, nav]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (data) {
+        setForm({
+          account_type: data.account_type ?? "buyer",
+          full_name: data.full_name ?? "",
+          company_name: data.company_name ?? "",
+          phone: data.phone ?? "",
+          website: data.website ?? "",
+          bio: data.bio ?? "",
+          logo_url: data.logo_url ?? "",
+        });
+      }
+      setReady(true);
+    });
+  }, [user?.id]);
+
+  async function uploadLogo(file: File | undefined) {
+    if (!file || !user) return;
+    if (file.size > 5 * 1024 * 1024) { setErr("Logo must be under 5MB."); return; }
+    setUploading(true); setErr(null);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${user.id}/logo-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("listing-images").upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) { setErr(upErr.message); return; }
+      const { data: signed } = await supabase.storage.from("listing-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+      if (signed?.signedUrl) setForm((f) => ({ ...f, logo_url: signed.signedUrl }));
+    } finally { setUploading(false); }
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setSaving(true); setErr(null); setSaved(false);
+    const { error } = await supabase.from("profiles").upsert({
+      user_id: user.id,
+      account_type: form.account_type,
+      full_name: form.full_name || null,
+      company_name: form.company_name || null,
+      phone: form.phone || null,
+      website: form.website || null,
+      bio: form.bio || null,
+      logo_url: form.logo_url || null,
+    }, { onConflict: "user_id" });
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  }
+
+  if (loading || !user || !ready) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+
+  const isBroker = form.account_type === "broker";
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <SiteHeader />
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-bold">Account settings</h1>
+            <p className="text-sm text-muted-foreground">{user.email}</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/dashboard">Back to dashboard</Link></Button>
+        </div>
+
+        <form onSubmit={save} className="mt-6 grid gap-5 bg-white border border-border rounded-2xl p-6">
+          <div>
+            <Label>Account type</Label>
+            <div className="grid grid-cols-3 gap-2 mt-1.5">
+              {([
+                { v: "buyer", label: "Buyer" },
+                { v: "private_seller", label: "Private seller" },
+                { v: "broker", label: "Broker" },
+              ] as const).map((opt) => (
+                <button type="button" key={opt.v} onClick={() => setForm({ ...form, account_type: opt.v })}
+                  className={`h-10 rounded-lg border text-sm font-medium ${form.account_type === opt.v ? "border-brand bg-brand/10 text-brand" : "border-input bg-background hover:border-brand/40"}`}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {isBroker && <p className="text-xs text-muted-foreground mt-1.5">Brokers appear in the public <Link to="/brokers" className="text-brand hover:underline">broker directory</Link> with the profile below.</p>}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><Label htmlFor="a-name">Full name</Label><Input id="a-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
+            <div><Label htmlFor="a-company">{isBroker ? "Company / brokerage" : "Company (optional)"}</Label><Input id="a-company" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
+            <div><Label htmlFor="a-phone">Phone</Label><Input id="a-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><Label htmlFor="a-website">Website</Label><Input id="a-website" placeholder="yourbusiness.com.au" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /></div>
+          </div>
+
+          <div>
+            <Label htmlFor="a-bio">{isBroker ? "About your brokerage" : "Bio (optional)"}</Label>
+            <Textarea id="a-bio" rows={4} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })}
+              placeholder={isBroker ? "Tell buyers about your experience, specialties and coverage area." : "A short introduction."} />
+          </div>
+
+          <div>
+            <Label>{isBroker ? "Logo" : "Avatar (optional)"}</Label>
+            <div className="flex items-center gap-4 mt-1.5">
+              {form.logo_url ? (
+                <img src={form.logo_url} alt="" className="size-16 rounded-full object-cover border border-border" />
+              ) : (
+                <div className="size-16 rounded-full bg-muted grid place-items-center text-muted-foreground"><Building2 className="size-6" /></div>
+              )}
+              <label className="inline-flex items-center rounded-lg border border-input bg-background px-4 h-10 text-sm font-medium cursor-pointer hover:border-brand hover:text-brand transition">
+                {uploading ? "Uploading…" : form.logo_url ? "Replace image" : "Upload image"}
+                <input type="file" accept="image/*" className="hidden" disabled={uploading}
+                  onChange={(e) => { uploadLogo(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+              {form.logo_url && <button type="button" onClick={() => setForm({ ...form, logo_url: "" })} className="text-sm text-destructive hover:underline">Remove</button>}
+            </div>
+          </div>
+
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <div className="flex items-center gap-3">
+            <Button disabled={saving} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">
+              {saving ? "Saving…" : "Save profile"}
+            </Button>
+            {saved && <span className="inline-flex items-center gap-1 text-sm text-green-700"><Check className="size-4" /> Saved</span>}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

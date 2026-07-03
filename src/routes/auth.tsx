@@ -12,6 +12,12 @@ export const Route = createFileRoute("/auth")({
     mode: s.mode === "signup" ? "signup" : "signin",
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
   }),
+  head: () => ({
+    meta: [
+      { title: "Sign in — Utopia.Broker" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
   component: AuthPage,
 });
 

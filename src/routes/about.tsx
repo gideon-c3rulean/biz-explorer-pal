@@ -1,33 +1,61 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageShell, Prose } from "@/components/site/PageShell";
+import { Calculator, Users, LineChart, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({ meta: [{ title: "About — Utopia.Broker" }, { name: "description", content: "Utopia.Broker is Australia's marketplace for buying and selling businesses." }] }),
+  head: () => ({
+    meta: [
+      { title: "About — Utopia.Broker" },
+      { name: "description", content: "Utopia.Broker is Australia's smarter marketplace for buying and selling businesses — free valuations, broker profiles and real analytics, not just a classifieds board." },
+    ],
+  }),
   component: About,
 });
 
+const VALUES = [
+  { icon: Calculator, title: "Tools, not just tolls", body: "A free valuation calculator, saved searches and buyer alerts come standard. We'd rather earn your trade than charge you to read a noticeboard." },
+  { icon: Users, title: "Brokers are partners", body: "Every broker gets a free branded profile and a real pipeline. Your listings drive traffic to your brand, not away from it." },
+  { icon: LineChart, title: "Reporting that means something", body: "Live views, enquiry conversion and exportable leads on every listing — the numbers a vendor actually asks for." },
+  { icon: ShieldCheck, title: "Calm and trustworthy", body: "No dark patterns, no endless upsells. Clear pricing in AUD, GST shown at checkout, and data you can export or delete any time." },
+];
+
 function About() {
   return (
-    <Shell title="About Utopia.Broker">
-      <p>Utopia.Broker connects private sellers, brokers and franchise networks with buyers across Australia.</p>
-      <p>We exist to make business transactions transparent, fast and fair — from cafés in Newtown to logistics operators in Perth.</p>
-      <p>Built in Australia, with calm Nordic-inspired design and no nonsense.</p>
-    </Shell>
-  );
-}
+    <PageShell title="About Utopia.Broker" subtitle="The smarter way to buy and sell a business in Australia." wide>
+      <Prose>
+        <p className="text-lg">
+          Utopia.Broker connects private sellers, brokers and franchise networks with buyers across Australia —
+          from cafés in Newtown to logistics operators in Perth.
+        </p>
+        <p>
+          Most business-for-sale marketplaces are glorified classifieds: a photo, a price, an invoice. We built
+          Utopia.Broker on a simple idea — a marketplace should give buyers and sellers real tools, and give brokers
+          a reason to be here beyond the listing fee.
+        </p>
+      </Prose>
 
-export function Shell({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="font-bold text-navy">Utopia<span className="text-brand">.Broker</span></Link>
-          <Link to="/listings" className="text-sm text-brand hover:underline">Browse listings</Link>
+      <div className="grid sm:grid-cols-2 gap-5 mt-10">
+        {VALUES.map((v) => (
+          <div key={v.title} className="rounded-2xl border border-border bg-card p-5">
+            <div className="size-11 rounded-full bg-brand/10 text-brand grid place-items-center mb-3">
+              <v.icon className="size-5" />
+            </div>
+            <h2 className="font-bold text-lg">{v.title}</h2>
+            <p className="text-sm text-muted-foreground mt-1">{v.body}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-10 rounded-2xl bg-muted/50 border border-border p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-bold text-lg">Ready to get started?</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">Browse live listings or put your business in front of thousands of buyers.</p>
         </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-3xl font-bold mb-6">{title}</h1>
-        <div className="space-y-4 text-foreground/90 leading-relaxed">{children}</div>
-      </main>
-    </div>
+        <div className="flex gap-3">
+          <Link to="/listings" className="inline-flex items-center rounded-full border border-foreground/15 bg-white px-5 py-2.5 text-sm font-semibold hover:border-brand hover:text-brand transition">Browse businesses</Link>
+          <Link to="/sell" className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground hover:opacity-90">Sell a business</Link>
+        </div>
+      </div>
+    </PageShell>
   );
 }
