@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Check, Building2 } from "lucide-react";
+import { Check, Building2, Code2, Copy } from "lucide-react";
+import { SITE_URL } from "@/lib/seo";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -167,6 +168,40 @@ function AccountPage() {
             {saved && <span className="inline-flex items-center gap-1 text-sm text-green-700"><Check className="size-4" /> Saved</span>}
           </div>
         </form>
+
+        {isBroker && <EmbedCard userId={user.id} />}
+      </div>
+    </div>
+  );
+}
+
+function EmbedCard({ userId }: { userId: string }) {
+  const [copied, setCopied] = useState(false);
+  const snippet = `<iframe src="${SITE_URL}/embed/brokers/${userId}" style="width:100%;min-height:640px;border:0;" title="Our business listings" loading="lazy"></iframe>`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
+  }
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-white p-6">
+      <div className="flex items-center gap-2">
+        <div className="size-9 rounded-full bg-brand/10 text-brand grid place-items-center"><Code2 className="size-4" /></div>
+        <div>
+          <h2 className="font-bold">Embed your listings on your website</h2>
+          <p className="text-xs text-muted-foreground">Your live Utopia.Broker listings, on your own site — always in sync, zero maintenance.</p>
+        </div>
+      </div>
+      <pre className="mt-4 rounded-lg bg-muted/60 border border-border p-3 text-xs overflow-x-auto whitespace-pre-wrap break-all font-mono">{snippet}</pre>
+      <div className="mt-3 flex items-center gap-3">
+        <Button type="button" variant="outline" onClick={copy} className="gap-1.5">
+          {copied ? <><Check className="size-4 text-green-600" /> Copied</> : <><Copy className="size-4" /> Copy snippet</>}
+        </Button>
+        <a href={`${SITE_URL}/embed/brokers/${userId}`} target="_blank" rel="noreferrer" className="text-sm text-brand hover:underline">Preview ›</a>
       </div>
     </div>
   );
