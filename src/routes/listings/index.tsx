@@ -106,7 +106,7 @@ function ListingsPage() {
     setSaveState("saving");
     const name = [search.q, search.industry, search.state, search.franchise ? "Franchise" : null]
       .filter(Boolean).join(" · ") || "All businesses";
-    const { error } = await supabase.from("saved_searches").insert({
+    const { error } = await (supabase as any).from("saved_searches").insert({
       user_id: user.id,
       name,
       q: search.q ?? null,
