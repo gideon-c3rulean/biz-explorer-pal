@@ -2,7 +2,23 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "./about";
 
 export const Route = createFileRoute("/advice")({
-  head: () => ({ meta: [{ title: "Advice & tips — Utopia.Broker" }] }),
+  head: () => {
+    const title = "Buying & selling a business in Australia — Advice & tips";
+    const description = "Practical guides for buying, valuing and selling a small business in Australia. Due diligence checklists, valuation basics, negotiation and settlement tips.";
+    const url = "https://utopia.broker/advice";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: () => (
     <Shell title="Advice & tips">
       <h2 className="text-xl font-bold">Buying a business</h2>
