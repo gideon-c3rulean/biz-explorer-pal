@@ -19,6 +19,12 @@ export const Route = createFileRoute("/dashboard")({
     session_id: typeof s.session_id === "string" ? s.session_id : undefined,
     checkout: typeof s.checkout === "string" ? s.checkout : undefined,
   }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — Utopia.Broker" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
   component: Dashboard,
 });
 
