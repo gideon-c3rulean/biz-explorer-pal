@@ -49,6 +49,7 @@ function SellPage() {
     title: "", summary: "", description: "", industry: INDUSTRIES[0],
     price_label: "", price_cents: "", location_city: "", location_state: "NSW",
     is_franchise: false, boosted: false,
+    is_confidential: false, confidential_details: "",
   });
 
   useEffect(() => {
@@ -125,7 +126,7 @@ function SellPage() {
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
-    const { error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
+    const { data: newId, error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
       p_title: form.title,
       p_slug: slug,
       p_summary: form.summary,
@@ -140,8 +141,16 @@ function SellPage() {
       p_boosted: form.boosted,
       p_images: images,
     } as any);
+    if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
+    if (form.is_confidential && newId) {
+      // Flag the listing and store the gated payload; RLS restricts both to the owner.
+      await supabase.from("listings").update({ is_confidential: true }).eq("id", newId as unknown as string);
+      await supabase.from("listing_confidential").upsert({
+        listing_id: newId as unknown as string,
+        details: form.confidential_details || null,
+      }, { onConflict: "listing_id" });
+    }
     setBusy(false);
-    if (rpcErr) { setErr(rpcErr.message); return; }
     nav({ to: "/listings/$slug", params: { slug } });
   }
 
@@ -225,6 +234,26 @@ function SellPage() {
               <input type="checkbox" checked={form.boosted} onChange={(e) => setForm({ ...form, boosted: e.target.checked })} disabled={!unlimited && credits.boosted < 1} />
               Boost this listing {!unlimited && credits.boosted < 1 && <span className="text-xs text-muted-foreground">(no boost credits)</span>}
             </label>
+          </div>
+
+          {/* Confidential sale */}
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={form.is_confidential} onChange={(e) => setForm({ ...form, is_confidential: e.target.checked })} />
+              🔒 Confidential sale (NDA-gated)
+            </label>
+            <p className="text-xs text-muted-foreground mt-1">
+              Write the fields above as a blind profile (no business name or exact address). Buyers must accept a
+              confidentiality undertaking and be approved by you before seeing the details below.
+            </p>
+            {form.is_confidential && (
+              <div className="mt-3 grid gap-1.5">
+                <Label htmlFor="conf-details">Confidential details (NDA-approved buyers only)</Label>
+                <Textarea id="conf-details" rows={4} value={form.confidential_details}
+                  onChange={(e) => setForm({ ...form, confidential_details: e.target.value })}
+                  placeholder="Business name, exact address, lease specifics, detailed financials…" />
+              </div>
+            )}
           </div>
 
 

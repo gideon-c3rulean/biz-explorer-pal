@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatAud } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
+import { ImportListings } from "@/components/site/ImportListings";
 import { SITE_URL } from "@/lib/seo";
 import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
 import {
@@ -41,9 +42,11 @@ function Dashboard() {
   const [searches, setSearches] = useState<any[]>([]);
   const [searchesAvailable, setSearchesAvailable] = useState(true);
   const [demand, setDemand] = useState<{ total: number; byIndustry: { name: string; count: number }[] } | null>(null);
+  const [ndaRequests, setNdaRequests] = useState<any[]>([]);
+  const [matches, setMatches] = useState<any[]>([]);
   const [copiedReport, setCopiedReport] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "saved" | "searches">("listings");
+  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "nda" | "matches" | "saved" | "searches">("listings");
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/dashboard" } });
@@ -82,7 +85,20 @@ function Dashboard() {
     if (ids.length) {
       const { data: e } = await supabase.from("enquiries").select("*").in("listing_id", ids).order("created_at", { ascending: false });
       setEnquiries(e ?? []);
-    } else setEnquiries([]);
+      // NDA access requests for confidential listings; absent until migration runs.
+      try {
+        const { data: nda, error: ndaErr } = await supabase.from("nda_requests").select("*").in("listing_id", ids).order("signed_at", { ascending: false });
+        if (!ndaErr) setNdaRequests(nda ?? []);
+      } catch { /* table not deployed yet */ }
+    } else { setEnquiries([]); setNdaRequests([]); }
+
+    // Buyer match notifications; absent until migration runs.
+    try {
+      const { data: n, error: nErr } = await supabase
+        .from("notifications").select("*, listings(slug, title, status)")
+        .eq("user_id", user!.id).order("created_at", { ascending: false }).limit(50);
+      if (!nErr) setMatches(n ?? []);
+    } catch { /* table not deployed yet */ }
 
     // Buyer demand intel — hide the panel gracefully if the RPC isn't deployed yet.
     try {
@@ -130,6 +146,23 @@ function Dashboard() {
   async function setEnquiryStatus(id: string, status: "new" | "read" | "replied" | "archived") {
     await supabase.from("enquiries").update({ status }).eq("id", id);
     refresh();
+  }
+  async function decideNda(id: string, status: "approved" | "declined") {
+    await supabase.from("nda_requests").update({ status, decided_at: new Date().toISOString() }).eq("id", id);
+    refresh();
+  }
+  async function markMatchRead(id: string) {
+    await supabase.from("notifications").update({ read: true }).eq("id", id);
+    setMatches((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
+  }
+  async function dismissMatch(id: string) {
+    await supabase.from("notifications").delete().eq("id", id);
+    setMatches((prev) => prev.filter((m) => m.id !== id));
+  }
+  async function viewFundsDoc(path: string) {
+    const { data, error } = await supabase.storage.from("nda-docs").createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) { alert("Couldn't open the statement — try again shortly."); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
   }
   async function deleteSearch(id: string) {
     await (supabase as any).from("saved_searches").delete().eq("id", id);
@@ -219,6 +252,8 @@ function Dashboard() {
             ["listings", `Your listings (${listings.length})`],
             ["performance", "Performance"],
             ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
+            ["nda", `NDA requests (${ndaRequests.length}${ndaRequests.filter((r) => r.status === "pending").length ? ` · ${ndaRequests.filter((r) => r.status === "pending").length} pending` : ""})`],
+            ["matches", `Alerts (${matches.length}${matches.filter((m) => !m.read).length ? ` · ${matches.filter((m) => !m.read).length} new` : ""})`],
             ["saved", `Saved (${saved.length})`],
             ["searches", `Saved searches (${searches.length})`],
           ] as const).map(([k, label]) => (
@@ -231,9 +266,11 @@ function Dashboard() {
 
         {tab === "listings" && (
           <section className="mt-5">
+            <ImportListings userId={user.id} onImported={refresh} />
             {listings.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>.
+                No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>{" "}
+                or import your existing listings from another platform above.
               </div>
             ) : (
               <div className="rounded-xl border border-border bg-card divide-y">
@@ -260,6 +297,7 @@ function Dashboard() {
                               {copiedReport === l.id ? <><Check className="size-3" /> Copied</> : <><LinkIcon className="size-3" /> Vendor report</>}
                             </button>
                           )}
+                          <Link to="/edit/$id" params={{ id: l.id }} className="text-brand hover:underline">Edit</Link>
                           <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
                           <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
                           <button onClick={() => deleteListing(l)} className="text-destructive hover:underline">Delete</button>
@@ -397,6 +435,7 @@ function Dashboard() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2 text-xs">
+                            {e.buyer_id && <Link to="/deals/$id" params={{ id: e.id }} className="text-brand hover:underline font-semibold">Deal room</Link>}
                             {e.status === "new" && <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-brand hover:underline">Mark read</button>}
                             {e.status !== "replied" && <a href={`mailto:${e.email}?subject=Re: ${encodeURIComponent(listing?.title ?? "your enquiry")}`} onClick={() => setEnquiryStatus(e.id, "replied")} className="text-brand hover:underline">Reply</a>}
                             {e.status !== "archived" ? (
@@ -412,6 +451,102 @@ function Dashboard() {
                   })}
                 </div>
               </>
+            )}
+          </section>
+        )}
+
+        {tab === "nda" && (
+          <section className="mt-5">
+            {ndaRequests.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                No NDA requests yet. Mark a listing as a <b>confidential sale</b> in the editor and qualified buyers will
+                request access here after accepting a confidentiality undertaking.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card divide-y">
+                {ndaRequests.map((r) => {
+                  const listing = listings.find((l) => l.id === r.listing_id);
+                  const chip: Record<string, string> = {
+                    pending: "bg-amber-100 text-amber-700",
+                    approved: "bg-green-100 text-green-700",
+                    declined: "bg-muted text-muted-foreground",
+                  };
+                  return (
+                    <div key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                          <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ${chip[r.status] ?? chip.pending}`}>{r.status}</span>
+                          {r.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${r.email}`}>{r.email}</a>&gt;</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Undertaking accepted {new Date(r.signed_at).toLocaleString()}
+                          {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
+                        </div>
+                        {r.message && <p className="text-sm mt-1.5 whitespace-pre-wrap">{r.message}</p>}
+                        {r.funds_doc_path && (
+                          <button onClick={() => viewFundsDoc(r.funds_doc_path)} className="mt-1.5 inline-flex items-center gap-1 text-xs text-brand hover:underline">
+                            <Download className="size-3" /> View funds statement
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs shrink-0">
+                        {r.status !== "approved" && (
+                          <button onClick={() => decideNda(r.id, "approved")} className="rounded-full bg-green-600 text-white px-3 py-1.5 font-semibold hover:bg-green-700">
+                            Approve access
+                          </button>
+                        )}
+                        {r.status === "pending" && (
+                          <button onClick={() => decideNda(r.id, "declined")} className="rounded-full border border-border px-3 py-1.5 font-semibold text-muted-foreground hover:text-foreground">
+                            Decline
+                          </button>
+                        )}
+                        {r.status === "approved" && (
+                          <button onClick={() => decideNda(r.id, "declined")} className="text-destructive hover:underline">Revoke</button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "matches" && (
+          <section className="mt-5">
+            {matches.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                Nothing yet. <Link to="/listings" className="text-brand hover:underline">Save a search</Link> and
+                we'll alert you here about matching new listings and shared deal documents.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card divide-y">
+                {matches.map((m) => (
+                  <div key={m.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${m.read ? "" : "bg-brand/5"}`}>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold flex items-center gap-2">
+                        {!m.read && <span className="size-2 rounded-full bg-brand shrink-0" aria-label="Unread" />}
+                        {m.href ? (
+                          <a href={m.href} onClick={() => markMatchRead(m.id)} className="hover:text-brand truncate">{m.title}</a>
+                        ) : m.listings?.slug && m.listings?.status === "active" ? (
+                          <Link to="/listings/$slug" params={{ slug: m.listings.slug }} onClick={() => markMatchRead(m.id)} className="hover:text-brand truncate">
+                            {m.title}
+                          </Link>
+                        ) : (
+                          <span className="truncate">{m.title}</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {m.body} · {new Date(m.created_at).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs shrink-0">
+                      {!m.read && <button onClick={() => markMatchRead(m.id)} className="text-brand hover:underline">Mark read</button>}
+                      <button onClick={() => dismissMatch(m.id)} className="text-muted-foreground hover:text-destructive hover:underline">Dismiss</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </section>
         )}

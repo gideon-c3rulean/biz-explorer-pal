@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatAud } from "@/lib/plans";
 import { useAuth } from "@/hooks/use-auth";
-import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye } from "lucide-react";
+import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
@@ -163,8 +163,15 @@ function ListingDetail() {
         </nav>
 
         <div className="grid lg:grid-cols-[1fr_360px] gap-8">
-          <article>
-            {listing.boosted && <span className="inline-block mb-2 text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
+          <article className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-2">
+              {listing.boosted && <span className="inline-block text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
+              {listing.is_confidential && (
+                <span className="inline-flex items-center gap-1 text-xs uppercase tracking-wider bg-navy text-white px-2 py-0.5 rounded-full">
+                  <Lock className="size-3" /> Confidential sale
+                </span>
+              )}
+            </div>
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-3xl font-bold">{listing.title}</h1>
               <div className="flex gap-2 shrink-0">
@@ -215,10 +222,11 @@ function ListingDetail() {
             </div>
 
             <h2 className="text-xl font-bold mt-8 mb-2">About the business</h2>
-            <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
+            <p className="whitespace-pre-wrap break-words text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
           </article>
 
           <aside className="lg:sticky lg:top-20 self-start space-y-4">
+            {listing.is_confidential && <NdaAccess listingId={listing.id} slug={listing.slug} />}
             {/* Seller / broker card */}
             {sellerName && (
               <div className="rounded-xl border border-border bg-card p-5">
@@ -301,6 +309,140 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="rounded-xl border border-border bg-card p-3">
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
       <div className="font-semibold mt-1">{value}</div>
+    </div>
+  );
+}
+
+/**
+ * NDA gate for confidential listings. Access control is enforced by RLS:
+ * listing_confidential is only readable once the buyer's request is approved,
+ * so this component simply reflects whatever the database allows.
+ */
+function NdaAccess({ listingId, slug }: { listingId: string; slug: string }) {
+  const { user } = useAuth();
+  const [request, setRequest] = useState<{ status: "pending" | "approved" | "declined" } | null>(null);
+  const [confidential, setConfidential] = useState<{ business_name: string | null; details: string | null } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [fundsDoc, setFundsDoc] = useState<{ path: string; label: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) { setLoaded(true); return; }
+    setEmail((e) => e || user.email || "");
+    (async () => {
+      try {
+        const { data: req } = await supabase.from("nda_requests").select("status")
+          .eq("listing_id", listingId).eq("buyer_id", user.id).maybeSingle();
+        setRequest(req ?? null);
+        if (req?.status === "approved") {
+          const { data: conf } = await supabase.from("listing_confidential")
+            .select("business_name, details").eq("listing_id", listingId).maybeSingle();
+          setConfidential(conf ?? null);
+        }
+      } catch { /* tables not deployed yet — show the request form states */ }
+      setLoaded(true);
+    })();
+  }, [user?.id, listingId]);
+
+  async function uploadFunds(file: File | undefined) {
+    if (!file || !user) return;
+    if (file.size > 10 * 1024 * 1024) { setErr("The statement must be under 10MB."); return; }
+    setUploading(true); setErr(null);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "pdf";
+      const path = `${user.id}/${listingId}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("nda-docs").upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) { setErr(upErr.message); return; }
+      setFundsDoc({ path, label: file.name });
+    } finally { setUploading(false); }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || !agreed) return;
+    setBusy(true); setErr(null);
+    const { error } = await supabase.from("nda_requests").insert({
+      listing_id: listingId, buyer_id: user.id, name, email, message: message || null,
+      funds_doc_path: fundsDoc?.path ?? null,
+    });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    setRequest({ status: "pending" });
+  }
+
+  return (
+    <div className="rounded-xl border border-navy/20 bg-card p-5">
+      <h2 className="font-bold text-lg flex items-center gap-2"><Lock className="size-4 text-navy" /> Confidential details</h2>
+
+      {!loaded ? (
+        <p className="mt-3 text-sm text-muted-foreground">Checking your access…</p>
+      ) : !user ? (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The seller has kept identifying details private. Sign in to request access under a confidentiality undertaking.
+          </p>
+          <Button asChild className="mt-3 w-full bg-navy hover:bg-navy/90 text-white">
+            <Link to="/auth" search={{ mode: "signin", redirect: `/listings/${slug}` } as never}>Sign in to request access</Link>
+          </Button>
+        </>
+      ) : request?.status === "approved" ? (
+        <div className="mt-3">
+          <p className="inline-flex items-center gap-1.5 text-sm text-green-700 font-semibold">
+            <ShieldCheck className="size-4" /> Access granted
+          </p>
+          {confidential?.business_name && (
+            <p className="mt-2 text-sm"><span className="text-muted-foreground">Business:</span> <b>{confidential.business_name}</b></p>
+          )}
+          <p className="mt-2 text-sm whitespace-pre-wrap break-words max-h-72 overflow-y-auto leading-relaxed">
+            {confidential?.details || "The seller hasn't added confidential details yet — use the enquiry form below to follow up."}
+          </p>
+        </div>
+      ) : request?.status === "pending" ? (
+        <p className="mt-3 text-sm text-muted-foreground inline-flex items-start gap-2">
+          <Hourglass className="size-4 text-brand shrink-0 mt-0.5" />
+          Your request is with the seller's agent. You'll see the full details here once it's approved.
+        </p>
+      ) : request?.status === "declined" ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          The agent hasn't granted access for this listing. You can still send a general enquiry below.
+        </p>
+      ) : (
+        <form onSubmit={submit} className="mt-3 space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Request the business name, exact location and detailed financials under a confidentiality undertaking.
+          </p>
+          <div><Label htmlFor="nda-n">Your name</Label><Input id="nda-n" required value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div><Label htmlFor="nda-e">Email</Label><Input id="nda-e" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div><Label htmlFor="nda-m">Why are you interested? (optional)</Label><Textarea id="nda-m" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+          <div>
+            <Label>Proof of funds (optional — speeds up approval)</Label>
+            <label className="mt-1.5 flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground hover:border-brand hover:text-brand cursor-pointer transition">
+              <span className="font-semibold">{uploading ? "Uploading…" : fundsDoc ? `✓ ${fundsDoc.label}` : "Attach a bank or finance statement"}</span>
+              <span className="ml-auto">PDF / image · 10MB</span>
+              <input type="file" accept=".pdf,image/*" className="hidden" disabled={uploading}
+                onChange={(e) => { uploadFunds(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <p className="mt-1 text-[11px] text-muted-foreground">Stored privately — visible only to you and this listing's agent.</p>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5" />
+            <span>
+              I agree to keep all information disclosed about this business strictly confidential, to use it solely to
+              evaluate a potential purchase, and not to contact staff, suppliers or customers.
+            </span>
+          </label>
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <Button disabled={busy || !agreed} type="submit" className="w-full bg-navy hover:bg-navy/90 text-white">
+            {busy ? "Sending…" : "Agree & request access"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }
