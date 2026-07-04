@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatAud } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
+import { ImportListings } from "@/components/site/ImportListings";
 import { SITE_URL } from "@/lib/seo";
 import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
 import {
@@ -231,9 +232,11 @@ function Dashboard() {
 
         {tab === "listings" && (
           <section className="mt-5">
+            <ImportListings userId={user.id} onImported={refresh} />
             {listings.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>.
+                No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>{" "}
+                or import your existing listings from another platform above.
               </div>
             ) : (
               <div className="rounded-xl border border-border bg-card divide-y">
@@ -260,6 +263,7 @@ function Dashboard() {
                               {copiedReport === l.id ? <><Check className="size-3" /> Copied</> : <><LinkIcon className="size-3" /> Vendor report</>}
                             </button>
                           )}
+                          <Link to="/edit/$id" params={{ id: l.id }} className="text-brand hover:underline">Edit</Link>
                           <button onClick={() => toggleBoost(l)} className="text-brand hover:underline">{l.boosted ? "Unboost" : "Boost"}</button>
                           <button onClick={() => toggleStatus(l)} className="text-brand hover:underline">{l.status === "active" ? "Pause" : "Activate"}</button>
                           <button onClick={() => deleteListing(l)} className="text-destructive hover:underline">Delete</button>

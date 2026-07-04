@@ -101,6 +101,7 @@ export type Database = {
           price_label: string | null
           revenue_cents: number | null
           slug: string
+          source_url: string | null
           status: Database["public"]["Enums"]["listing_status"]
           summary: string | null
           title: string
@@ -129,6 +130,7 @@ export type Database = {
           price_label?: string | null
           revenue_cents?: number | null
           slug: string
+          source_url?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title: string
@@ -157,6 +159,7 @@ export type Database = {
           price_label?: string | null
           revenue_cents?: number | null
           slug?: string
+          source_url?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title?: string

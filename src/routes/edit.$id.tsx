@@ -1,0 +1,270 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { INDUSTRIES, STATES } from "@/lib/plans";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { scoreListing } from "@/lib/listing-score";
+import { Check, ExternalLink } from "lucide-react";
+
+export const Route = createFileRoute("/edit/$id")({
+  head: () => ({
+    meta: [
+      { title: "Edit listing — Utopia.Broker" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  component: EditListing,
+});
+
+type Form = {
+  title: string; summary: string; description: string; industry: string;
+  price_label: string; price_dollars: string;
+  revenue_dollars: string; ebitda_dollars: string; employees: string; established_year: string;
+  location_city: string; location_state: string;
+  is_franchise: boolean;
+};
+
+const toDollars = (cents: number | null | undefined) => (cents ? String(Math.round(cents / 100)) : "");
+const toCents = (dollars: string) => {
+  const n = Math.round(parseFloat(dollars) * 100);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+function EditListing() {
+  const { id } = Route.useParams();
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const [notFoundErr, setNotFoundErr] = useState(false);
+  const [listing, setListing] = useState<any | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: `/edit/${id}` } });
+  }, [loading, user, nav, id]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("listings").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle()
+      .then(({ data }) => {
+        if (!data) { setNotFoundErr(true); return; }
+        setListing(data);
+        setImages(data.images?.length ? data.images : data.image_url ? [data.image_url] : []);
+        setForm({
+          title: data.title ?? "",
+          summary: data.summary ?? "",
+          description: data.description ?? "",
+          industry: data.industry ?? INDUSTRIES[0],
+          price_label: data.price_label ?? "",
+          price_dollars: toDollars(data.price_cents),
+          revenue_dollars: toDollars(data.revenue_cents),
+          ebitda_dollars: toDollars(data.ebitda_cents),
+          employees: data.employees != null ? String(data.employees) : "",
+          established_year: data.established_year != null ? String(data.established_year) : "",
+          location_city: data.location_city ?? "",
+          location_state: data.location_state ?? "NSW",
+          is_franchise: !!data.is_franchise,
+        });
+      });
+  }, [user?.id, id]);
+
+  const quality = useMemo(() => form ? scoreListing({
+    title: form.title, summary: form.summary, description: form.description,
+    images, image_url: images[0] ?? null,
+    price_label: form.price_label, price_cents: toCents(form.price_dollars),
+    revenue_cents: toCents(form.revenue_dollars), ebitda_cents: toCents(form.ebitda_dollars),
+    employees: form.employees ? Number(form.employees) : null,
+    established_year: form.established_year ? Number(form.established_year) : null,
+    location_city: form.location_city,
+  }) : null, [form, images]);
+
+  async function handleFiles(files: FileList | null) {
+    if (!files || !user) return;
+    setUploading(true); setErr(null);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size > 10 * 1024 * 1024) { setErr(`"${file.name}" is larger than 10MB.`); continue; }
+        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("listing-images").upload(path, file, { contentType: file.type, upsert: false });
+        if (upErr) { setErr(upErr.message); continue; }
+        const { data: signed } = await supabase.storage.from("listing-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (signed?.signedUrl) uploaded.push(signed.signedUrl);
+      }
+      setImages((prev) => [...prev, ...uploaded]);
+    } finally { setUploading(false); }
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || !form || !listing) return;
+    setSaving(true); setErr(null); setSaved(false);
+    const { error } = await supabase.from("listings").update({
+      title: form.title,
+      summary: form.summary || null,
+      description: form.description || null,
+      industry: form.industry,
+      price_label: form.price_label || null,
+      price_cents: toCents(form.price_dollars),
+      revenue_cents: toCents(form.revenue_dollars),
+      ebitda_cents: toCents(form.ebitda_dollars),
+      employees: form.employees ? Number(form.employees) : null,
+      established_year: form.established_year ? Number(form.established_year) : null,
+      location_city: form.location_city || null,
+      location_state: form.location_state,
+      is_franchise: form.is_franchise,
+      image_url: images[0] ?? null,
+      images,
+    }).eq("id", listing.id);
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  }
+
+  if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+  if (notFoundErr) return (
+    <div className="min-h-screen bg-muted/30">
+      <SiteHeader />
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-muted-foreground">
+        Listing not found or you don't have permission to edit it.{" "}
+        <Link to="/dashboard" className="text-brand hover:underline">Back to dashboard</Link>
+      </div>
+    </div>
+  );
+  if (!form || !listing) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <SiteHeader />
+
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">Edit listing</h1>
+            <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+              <span className={`px-2 py-0.5 rounded-full text-xs ${listing.status === "active" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{listing.status}</span>
+              {listing.status === "active" && (
+                <Link to="/listings/$slug" params={{ slug: listing.slug }} className="text-brand hover:underline">View live ›</Link>
+              )}
+              {listing.source_url && (
+                <a href={listing.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-brand">
+                  <ExternalLink className="size-3" /> Imported source
+                </a>
+              )}
+            </p>
+          </div>
+          <Button asChild variant="outline"><Link to="/dashboard">Back to dashboard</Link></Button>
+        </div>
+
+        <form onSubmit={save} className="mt-6 grid gap-4 bg-white border border-border rounded-2xl p-6">
+          <Field label="Title"><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
+          <Field label="Headline summary"><Input maxLength={200} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></Field>
+          <Field label="Full description"><Textarea rows={8} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Industry">
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })}>
+                {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
+              </select>
+            </Field>
+            <Field label="State">
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.location_state} onChange={(e) => setForm({ ...form, location_state: e.target.value })}>
+                {STATES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+            <Field label="City / suburb"><Input value={form.location_city} onChange={(e) => setForm({ ...form, location_city: e.target.value })} /></Field>
+            <Field label="Price label (e.g. P.O.A or $290,000 + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
+            <Field label="Numeric price (AUD)"><Input type="number" min="0" value={form.price_dollars} onChange={(e) => setForm({ ...form, price_dollars: e.target.value })} /></Field>
+          </div>
+
+          <h2 className="font-semibold text-sm mt-2 -mb-1">Financials & profile <span className="font-normal text-muted-foreground">(lift your quality score — buyers filter on these)</span></h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Annual revenue (AUD)"><Input type="number" min="0" value={form.revenue_dollars} onChange={(e) => setForm({ ...form, revenue_dollars: e.target.value })} /></Field>
+            <Field label="EBITDA / owner's earnings (AUD)"><Input type="number" min="0" value={form.ebitda_dollars} onChange={(e) => setForm({ ...form, ebitda_dollars: e.target.value })} /></Field>
+            <Field label="Employees"><Input type="number" min="0" value={form.employees} onChange={(e) => setForm({ ...form, employees: e.target.value })} /></Field>
+            <Field label="Year established"><Input type="number" min="1800" max="2100" value={form.established_year} onChange={(e) => setForm({ ...form, established_year: e.target.value })} /></Field>
+          </div>
+
+          <Field label={`Photos${images.length ? ` (${images.length})` : ""}`}>
+            <div className="grid gap-3">
+              {images.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {images.map((url, i) => (
+                    <div key={`${url}-${i}`} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted group">
+                      <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
+                      {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-semibold bg-brand text-brand-foreground rounded-full px-2 py-0.5">Cover</span>}
+                      <button type="button" onClick={() => setImages((prev) => prev.filter((_, x) => x !== i))}
+                        className="absolute top-1 right-1 size-6 rounded-full bg-black/60 text-white text-xs opacity-0 group-hover:opacity-100 transition">×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <label className="flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border rounded-xl px-4 py-6 text-sm text-muted-foreground hover:border-brand hover:text-brand cursor-pointer transition">
+                <span className="font-semibold">{uploading ? "Uploading…" : "Click to upload photos"}</span>
+                <span className="text-xs">JPG / PNG / WEBP · up to 10MB each</span>
+                <input type="file" accept="image/*" multiple className="hidden"
+                  onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} disabled={uploading} />
+              </label>
+            </div>
+          </Field>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.is_franchise} onChange={(e) => setForm({ ...form, is_franchise: e.target.checked })} />
+            This is a franchise opportunity
+          </label>
+
+          {quality && (
+            <div className="rounded-xl border border-border bg-muted/40 p-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold">Listing quality</span>
+                <span className={`font-bold ${quality.score >= 85 ? "text-green-700" : quality.score >= 65 ? "text-brand" : "text-amber-600"}`}>
+                  {quality.score}/100 · Grade {quality.grade}
+                </span>
+              </div>
+              <div className="mt-2 h-2 rounded-full bg-border overflow-hidden">
+                <div className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${quality.score}%`, background: quality.score >= 85 ? "#15803d" : "#1f83b8" }} />
+              </div>
+              {quality.tips.length > 0 && (
+                <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                  {quality.tips.slice(0, 3).map((t) => <li key={t}>💡 {t}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <div className="flex items-center gap-3">
+            <Button disabled={saving} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+            {saved && <span className="inline-flex items-center gap-1 text-sm text-green-700"><Check className="size-4" /> Saved</span>}
+            {listing.status === "draft" && (
+              <span className="text-xs text-muted-foreground">This is a draft — activate it from the dashboard when it's ready.</span>
+            )}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
+}
