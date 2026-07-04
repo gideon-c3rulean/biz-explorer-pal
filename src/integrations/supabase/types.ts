@@ -35,6 +35,44 @@ export type Database = {
         }
         Relationships: []
       }
+      deal_docs: {
+        Row: {
+          created_at: string
+          enquiry_id: string
+          id: string
+          label: string
+          path: string
+          uploader_id: string
+          viewed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          enquiry_id: string
+          id?: string
+          label: string
+          path: string
+          uploader_id: string
+          viewed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          enquiry_id?: string
+          id?: string
+          label?: string
+          path?: string
+          uploader_id?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_docs_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enquiries: {
         Row: {
           buyer_id: string | null
@@ -252,6 +290,7 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          href: string | null
           id: string
           listing_id: string | null
           read: boolean
@@ -262,6 +301,7 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          href?: string | null
           id?: string
           listing_id?: string | null
           read?: boolean
@@ -272,6 +312,7 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          href?: string | null
           id?: string
           listing_id?: string | null
           read?: boolean
@@ -486,6 +527,7 @@ export type Database = {
       get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
+      mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"

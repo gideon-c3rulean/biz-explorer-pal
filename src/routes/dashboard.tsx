@@ -253,7 +253,7 @@ function Dashboard() {
             ["performance", "Performance"],
             ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
             ["nda", `NDA requests (${ndaRequests.length}${ndaRequests.filter((r) => r.status === "pending").length ? ` · ${ndaRequests.filter((r) => r.status === "pending").length} pending` : ""})`],
-            ["matches", `Matches (${matches.length}${matches.filter((m) => !m.read).length ? ` · ${matches.filter((m) => !m.read).length} new` : ""})`],
+            ["matches", `Alerts (${matches.length}${matches.filter((m) => !m.read).length ? ` · ${matches.filter((m) => !m.read).length} new` : ""})`],
             ["saved", `Saved (${saved.length})`],
             ["searches", `Saved searches (${searches.length})`],
           ] as const).map(([k, label]) => (
@@ -435,6 +435,7 @@ function Dashboard() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2 text-xs">
+                            {e.buyer_id && <Link to="/deals/$id" params={{ id: e.id }} className="text-brand hover:underline font-semibold">Deal room</Link>}
                             {e.status === "new" && <button onClick={() => setEnquiryStatus(e.id, "read")} className="text-brand hover:underline">Mark read</button>}
                             {e.status !== "replied" && <a href={`mailto:${e.email}?subject=Re: ${encodeURIComponent(listing?.title ?? "your enquiry")}`} onClick={() => setEnquiryStatus(e.id, "replied")} className="text-brand hover:underline">Reply</a>}
                             {e.status !== "archived" ? (
@@ -515,8 +516,8 @@ function Dashboard() {
           <section className="mt-5">
             {matches.length === 0 ? (
               <div className="text-sm text-muted-foreground">
-                No matches yet. <Link to="/listings" className="text-brand hover:underline">Save a search</Link> and
-                we'll notify you here the moment a matching business is listed.
+                Nothing yet. <Link to="/listings" className="text-brand hover:underline">Save a search</Link> and
+                we'll alert you here about matching new listings and shared deal documents.
               </div>
             ) : (
               <div className="rounded-xl border border-border bg-card divide-y">
@@ -525,7 +526,9 @@ function Dashboard() {
                     <div className="min-w-0">
                       <div className="text-sm font-semibold flex items-center gap-2">
                         {!m.read && <span className="size-2 rounded-full bg-brand shrink-0" aria-label="Unread" />}
-                        {m.listings?.slug && m.listings?.status === "active" ? (
+                        {m.href ? (
+                          <a href={m.href} onClick={() => markMatchRead(m.id)} className="hover:text-brand truncate">{m.title}</a>
+                        ) : m.listings?.slug && m.listings?.status === "active" ? (
                           <Link to="/listings/$slug" params={{ slug: m.listings.slug }} onClick={() => markMatchRead(m.id)} className="hover:text-brand truncate">
                             {m.title}
                           </Link>

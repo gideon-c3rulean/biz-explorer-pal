@@ -35,22 +35,23 @@ tool. Brokers pay for tools; they resent expenses.
 | **Proof-of-funds on NDA requests** | Buyers optionally attach a funds statement (private `nda-docs` bucket); the broker views it via signed URL before approving. Storage RLS: buyer + that listing's owner only. | Harder buyer screening with zero admin. |
 | **Buyer↔listing match notifications** | A DB trigger fans out an in-app notification to every buyer whose saved search matches a newly activated listing; buyers get a "Matches" tab with unread counts. | The demand banner's promise ("buyers will be notified") is now literally true — and it makes saved searches sticky. |
 | **Live market comps** (`get_market_comps` RPC) | The valuation calculator shows median asking price and median price/EBITDA multiple per industry from real platform listings alongside its estimate. | The calculator improves as listing volume grows — a data flywheel competitors can't copy. |
+| **Deal rooms** (`/deals/:enquiryId`) | Two-way private document sharing per signed-in enquiry (IM/financials from the broker; proof of funds/offers from the buyer) with viewed receipts, short-lived signed downloads and alert fan-out to the counterparty. RLS gates everything through the enquiry↔listing relationship. | The enquiry pipeline becomes a lightweight deal CRM — the last reason to take a deal off-platform goes away. |
 
 All four degrade gracefully until the `20260703120000_broker_intelligence.sql`
 migration is applied (buttons/panels simply don't render).
 
 ## Roadmap (highest-impact next, in order)
 
+Everything buildable without external services has shipped. What remains needs keys
+or providers to be configured:
+
 1. **AI listing copywriter & IM assistant** — draft title/summary/description (and a
    one-page information memorandum) from the structured facts brokers already enter;
    slot AI extraction into the existing import server function. Needs: LLM API key
    server-side (Supabase edge function).
-2. **Email channel for match alerts** — the in-app notifications trigger already
-   exists; add email delivery (Resend/Postmark) honouring the saved-search
-   `email_alerts` flag.
-3. **Deal rooms** — per-enquiry doc sharing (financials, lease) with view tracking, so
-   the enquiry pipeline becomes a lightweight deal CRM. Storage mechanics proven by
-   the nda-docs bucket; needs per-enquiry RLS + UI.
+2. **Email channel for alerts** — the in-app notifications triggers (matches, deal
+   docs) already exist; add email delivery (Resend/Postmark) honouring the
+   saved-search `email_alerts` flag.
 
 ## Sources
 
