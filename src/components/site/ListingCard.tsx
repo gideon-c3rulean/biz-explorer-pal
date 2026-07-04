@@ -13,6 +13,7 @@ export type ListingCardData = {
   location_city?: string | null;
   location_state?: string | null;
   is_franchise?: boolean;
+  is_confidential?: boolean;
   boosted?: boolean;
 };
 
@@ -32,6 +33,9 @@ export function ListingCard({ listing: l }: { listing: ListingCardData }) {
           )}
           {l.is_franchise && (
             <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider bg-white/90 text-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Franchise</span>
+          )}
+          {l.is_confidential && (
+            <span className="absolute bottom-2 left-2 text-[10px] uppercase tracking-wider bg-navy/90 text-white px-2 py-1 rounded-full font-semibold shadow-sm">🔒 Confidential</span>
           )}
         </div>
       ) : (

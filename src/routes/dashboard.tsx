@@ -42,9 +42,10 @@ function Dashboard() {
   const [searches, setSearches] = useState<any[]>([]);
   const [searchesAvailable, setSearchesAvailable] = useState(true);
   const [demand, setDemand] = useState<{ total: number; byIndustry: { name: string; count: number }[] } | null>(null);
+  const [ndaRequests, setNdaRequests] = useState<any[]>([]);
   const [copiedReport, setCopiedReport] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "saved" | "searches">("listings");
+  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "nda" | "saved" | "searches">("listings");
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/dashboard" } });
@@ -83,7 +84,12 @@ function Dashboard() {
     if (ids.length) {
       const { data: e } = await supabase.from("enquiries").select("*").in("listing_id", ids).order("created_at", { ascending: false });
       setEnquiries(e ?? []);
-    } else setEnquiries([]);
+      // NDA access requests for confidential listings; absent until migration runs.
+      try {
+        const { data: nda, error: ndaErr } = await supabase.from("nda_requests").select("*").in("listing_id", ids).order("signed_at", { ascending: false });
+        if (!ndaErr) setNdaRequests(nda ?? []);
+      } catch { /* table not deployed yet */ }
+    } else { setEnquiries([]); setNdaRequests([]); }
 
     // Buyer demand intel — hide the panel gracefully if the RPC isn't deployed yet.
     try {
@@ -130,6 +136,10 @@ function Dashboard() {
   }
   async function setEnquiryStatus(id: string, status: "new" | "read" | "replied" | "archived") {
     await supabase.from("enquiries").update({ status }).eq("id", id);
+    refresh();
+  }
+  async function decideNda(id: string, status: "approved" | "declined") {
+    await supabase.from("nda_requests").update({ status, decided_at: new Date().toISOString() }).eq("id", id);
     refresh();
   }
   async function deleteSearch(id: string) {
@@ -220,6 +230,7 @@ function Dashboard() {
             ["listings", `Your listings (${listings.length})`],
             ["performance", "Performance"],
             ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
+            ["nda", `NDA requests (${ndaRequests.length}${ndaRequests.filter((r) => r.status === "pending").length ? ` · ${ndaRequests.filter((r) => r.status === "pending").length} pending` : ""})`],
             ["saved", `Saved (${saved.length})`],
             ["searches", `Saved searches (${searches.length})`],
           ] as const).map(([k, label]) => (
@@ -416,6 +427,58 @@ function Dashboard() {
                   })}
                 </div>
               </>
+            )}
+          </section>
+        )}
+
+        {tab === "nda" && (
+          <section className="mt-5">
+            {ndaRequests.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                No NDA requests yet. Mark a listing as a <b>confidential sale</b> in the editor and qualified buyers will
+                request access here after accepting a confidentiality undertaking.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card divide-y">
+                {ndaRequests.map((r) => {
+                  const listing = listings.find((l) => l.id === r.listing_id);
+                  const chip: Record<string, string> = {
+                    pending: "bg-amber-100 text-amber-700",
+                    approved: "bg-green-100 text-green-700",
+                    declined: "bg-muted text-muted-foreground",
+                  };
+                  return (
+                    <div key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                          <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ${chip[r.status] ?? chip.pending}`}>{r.status}</span>
+                          {r.name} <span className="text-muted-foreground font-normal">&lt;<a className="hover:underline" href={`mailto:${r.email}`}>{r.email}</a>&gt;</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Undertaking accepted {new Date(r.signed_at).toLocaleString()}
+                          {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
+                        </div>
+                        {r.message && <p className="text-sm mt-1.5 whitespace-pre-wrap">{r.message}</p>}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs shrink-0">
+                        {r.status !== "approved" && (
+                          <button onClick={() => decideNda(r.id, "approved")} className="rounded-full bg-green-600 text-white px-3 py-1.5 font-semibold hover:bg-green-700">
+                            Approve access
+                          </button>
+                        )}
+                        {r.status === "pending" && (
+                          <button onClick={() => decideNda(r.id, "declined")} className="rounded-full border border-border px-3 py-1.5 font-semibold text-muted-foreground hover:text-foreground">
+                            Decline
+                          </button>
+                        )}
+                        {r.status === "approved" && (
+                          <button onClick={() => decideNda(r.id, "declined")} className="text-destructive hover:underline">Revoke</button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
         )}

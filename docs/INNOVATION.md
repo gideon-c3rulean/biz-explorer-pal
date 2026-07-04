@@ -30,16 +30,17 @@ tool. Brokers pay for tools; they resent expenses.
 | **Buyer demand intelligence** (`get_buyer_demand` RPC) | Win mandates with data: "23 buyers have live alerts for Food & Drink in QLD." Surfaced on the sell form and as a demand-by-industry chart in the dashboard. | Aggregated from our saved-search corpus — a data asset competitors can't copy without our buyer base. Privacy-safe: counts only, never rows. |
 | **Listing quality score** (`src/lib/listing-score.ts`) | Turns "why no enquiries?" support calls into self-serve fixes. Live 0–100 meter while composing; grade badges + top tip per listing in the dashboard. | Deterministic, zero API cost, and it raises average listing quality — which compounds marketplace conversion. |
 | **Embeddable listings widget** (`/embed/brokers/:id`) | One iframe snippet puts a broker's live listings on their own website, always in sync. | We become part of the broker's own web presence; churn now breaks *their* site. |
+| **Listing editor + platform import** (`/edit/:id`, dashboard import panel) | Full post-publish editing incl. financials; paste URLs from SeekBusiness/BizBuySell and get pre-filled drafts (server-side OG/JSON-LD extraction, SSRF-guarded). | Onboarding a broker's book drops from an afternoon of retyping to one paste. |
+| **NDA-gated confidential listings** | Blind public profile; buyers accept a confidentiality undertaking, broker approves/declines from the dashboard, and only then can the buyer read the gated payload. Enforced by RLS on a separate `listing_confidential` table — not UI logic. | Directly answers the #1 broker pain (buyer qualification + confidentiality); SeekBusiness has nothing comparable. |
 
 All four degrade gracefully until the `20260703120000_broker_intelligence.sql`
 migration is applied (buttons/panels simply don't render).
 
 ## Roadmap (highest-impact next, in order)
 
-1. **NDA-gated confidential listings** — the direct answer to pain #1. Blind listing
-   ("Established cafe, Inner West, $180k EBITDA"), buyer signs a digital CA +
-   optionally uploads proof of funds → broker one-click approves → full reveal.
-   Needs: doc templates, signature capture, storage bucket, approval flow.
+1. **Proof-of-funds uploads on NDA requests** — extend the shipped NDA flow with an
+   optional funds-statement upload so brokers can screen harder. Needs: storage
+   bucket + per-request RLS.
 2. **AI listing copywriter & IM assistant** — draft title/summary/description (and a
    one-page information memorandum) from the structured facts brokers already enter.
    Needs: LLM API key server-side (Supabase edge function).

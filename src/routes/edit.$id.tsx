@@ -27,6 +27,8 @@ type Form = {
   revenue_dollars: string; ebitda_dollars: string; employees: string; established_year: string;
   location_city: string; location_state: string;
   is_franchise: boolean;
+  is_confidential: boolean;
+  confidential_details: string;
 };
 
 const toDollars = (cents: number | null | undefined) => (cents ? String(Math.round(cents / 100)) : "");
@@ -54,27 +56,32 @@ function EditListing() {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("listings").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle()
-      .then(({ data }) => {
-        if (!data) { setNotFoundErr(true); return; }
-        setListing(data);
-        setImages(data.images?.length ? data.images : data.image_url ? [data.image_url] : []);
-        setForm({
-          title: data.title ?? "",
-          summary: data.summary ?? "",
-          description: data.description ?? "",
-          industry: data.industry ?? INDUSTRIES[0],
-          price_label: data.price_label ?? "",
-          price_dollars: toDollars(data.price_cents),
-          revenue_dollars: toDollars(data.revenue_cents),
-          ebitda_dollars: toDollars(data.ebitda_cents),
-          employees: data.employees != null ? String(data.employees) : "",
-          established_year: data.established_year != null ? String(data.established_year) : "",
-          location_city: data.location_city ?? "",
-          location_state: data.location_state ?? "NSW",
-          is_franchise: !!data.is_franchise,
-        });
+    (async () => {
+      const { data } = await supabase.from("listings").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle();
+      if (!data) { setNotFoundErr(true); return; }
+      // Owner-readable confidential payload; absent when table/migration missing.
+      const { data: conf } = await supabase.from("listing_confidential").select("details").eq("listing_id", data.id).maybeSingle()
+        .then((r) => r, () => ({ data: null }));
+      setListing(data);
+      setImages(data.images?.length ? data.images : data.image_url ? [data.image_url] : []);
+      setForm({
+        title: data.title ?? "",
+        summary: data.summary ?? "",
+        description: data.description ?? "",
+        industry: data.industry ?? INDUSTRIES[0],
+        price_label: data.price_label ?? "",
+        price_dollars: toDollars(data.price_cents),
+        revenue_dollars: toDollars(data.revenue_cents),
+        ebitda_dollars: toDollars(data.ebitda_cents),
+        employees: data.employees != null ? String(data.employees) : "",
+        established_year: data.established_year != null ? String(data.established_year) : "",
+        location_city: data.location_city ?? "",
+        location_state: data.location_state ?? "NSW",
+        is_franchise: !!data.is_franchise,
+        is_confidential: !!data.is_confidential,
+        confidential_details: conf?.details ?? "",
       });
+    })();
   }, [user?.id, id]);
 
   const quality = useMemo(() => form ? scoreListing({
@@ -123,11 +130,19 @@ function EditListing() {
       location_city: form.location_city || null,
       location_state: form.location_state,
       is_franchise: form.is_franchise,
+      is_confidential: form.is_confidential,
       image_url: images[0] ?? null,
       images,
     }).eq("id", listing.id);
+    if (error) { setSaving(false); setErr(error.message); return; }
+    if (form.is_confidential || form.confidential_details) {
+      const { error: confErr } = await supabase.from("listing_confidential").upsert({
+        listing_id: listing.id,
+        details: form.confidential_details || null,
+      }, { onConflict: "listing_id" });
+      if (confErr) { setSaving(false); setErr(confErr.message); return; }
+    }
     setSaving(false);
-    if (error) { setErr(error.message); return; }
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -223,6 +238,25 @@ function EditListing() {
             <input type="checkbox" checked={form.is_franchise} onChange={(e) => setForm({ ...form, is_franchise: e.target.checked })} />
             This is a franchise opportunity
           </label>
+
+          {/* Confidential sale */}
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={form.is_confidential} onChange={(e) => setForm({ ...form, is_confidential: e.target.checked })} />
+              🔒 Confidential sale (NDA-gated)
+            </label>
+            <p className="text-xs text-muted-foreground mt-1">
+              Keep the public listing a blind profile. Buyers must accept a confidentiality undertaking and be approved by you before they see the section below.
+            </p>
+            {form.is_confidential && (
+              <div className="mt-3">
+                <Label htmlFor="conf-details">Confidential details (NDA-approved buyers only)</Label>
+                <Textarea id="conf-details" rows={5} value={form.confidential_details}
+                  onChange={(e) => setForm({ ...form, confidential_details: e.target.value })}
+                  placeholder="Business name, exact address, landlord/lease specifics, staff details, detailed financials…" />
+              </div>
+            )}
+          </div>
 
           {quality && (
             <div className="rounded-xl border border-border bg-muted/40 p-4">

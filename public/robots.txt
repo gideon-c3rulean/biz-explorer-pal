@@ -2,6 +2,9 @@ User-agent: *
 Allow: /
 Disallow: /auth
 Disallow: /dashboard
-Disallow: /sell
+Disallow: /account
+Disallow: /edit/
+Disallow: /report/
+Disallow: /embed/
 
 Sitemap: https://utopia.broker/sitemap.xml

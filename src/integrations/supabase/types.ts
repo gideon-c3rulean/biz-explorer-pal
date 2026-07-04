@@ -79,6 +79,35 @@ export type Database = {
           },
         ]
       }
+      listing_confidential: {
+        Row: {
+          business_name: string | null
+          details: string | null
+          listing_id: string
+          updated_at: string
+        }
+        Insert: {
+          business_name?: string | null
+          details?: string | null
+          listing_id: string
+          updated_at?: string
+        }
+        Update: {
+          business_name?: string | null
+          details?: string | null
+          listing_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_confidential_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           boosted: boolean
@@ -92,6 +121,7 @@ export type Database = {
           image_url: string | null
           images: string[]
           industry: string
+          is_confidential: boolean
           is_franchise: boolean
           location_city: string | null
           location_postcode: string | null
@@ -121,6 +151,7 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           industry: string
+          is_confidential?: boolean
           is_franchise?: boolean
           location_city?: string | null
           location_postcode?: string | null
@@ -150,6 +181,7 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           industry?: string
+          is_confidential?: boolean
           is_franchise?: boolean
           location_city?: string | null
           location_postcode?: string | null
@@ -168,6 +200,50 @@ export type Database = {
           views?: number
         }
         Relationships: []
+      }
+      nda_requests: {
+        Row: {
+          buyer_id: string
+          decided_at: string | null
+          email: string
+          id: string
+          listing_id: string
+          message: string | null
+          name: string
+          signed_at: string
+          status: Database["public"]["Enums"]["nda_status"]
+        }
+        Insert: {
+          buyer_id: string
+          decided_at?: string | null
+          email: string
+          id?: string
+          listing_id: string
+          message?: string | null
+          name: string
+          signed_at?: string
+          status?: Database["public"]["Enums"]["nda_status"]
+        }
+        Update: {
+          buyer_id?: string
+          decided_at?: string | null
+          email?: string
+          id?: string
+          listing_id?: string
+          message?: string | null
+          name?: string
+          signed_at?: string
+          status?: Database["public"]["Enums"]["nda_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nda_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -370,6 +446,7 @@ export type Database = {
       account_type: "buyer" | "private_seller" | "broker"
       enquiry_status: "new" | "read" | "replied" | "archived"
       listing_status: "draft" | "active" | "expired" | "sold"
+      nda_status: "pending" | "approved" | "declined"
       purchase_type: "ad_pack" | "subscription"
     }
     CompositeTypes: {
