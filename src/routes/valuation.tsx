@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES } from "@/lib/plans";
-import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus, Radar } from "lucide-react";
+
+type Comps = Record<string, { count: number; median_price_cents: number | null; median_multiple: number | null }>;
 
 export const Route = createFileRoute("/valuation")({
   head: () => {
@@ -47,6 +50,20 @@ function ValuationPage() {
   const [years, setYears] = useState("");
   const [independence, setIndependence] = useState(30); // 0 owner-dependent … 100 under management
   const [growth, setGrowth] = useState<"declining" | "stable" | "growing">("stable");
+  const [comps, setComps] = useState<Comps | null>(null);
+
+  // Live medians from real listings; silently absent until the RPC is deployed.
+  useEffect(() => {
+    supabase.rpc("get_market_comps").then(
+      ({ data, error }) => {
+        if (!error && data && typeof data === "object") setComps(data as unknown as Comps);
+      },
+      () => {},
+    );
+  }, []);
+
+  const comp = comps?.[industry];
+  const showComp = !!comp && comp.count >= 3;
 
   const result = useMemo(() => {
     const p = Number(profit.replace(/[^0-9.]/g, ""));
@@ -170,6 +187,19 @@ function ValuationPage() {
                   </div>
                 </div>
               </div>
+
+              {showComp && comp && (
+                <div className="mt-6 rounded-xl border border-brand/25 bg-brand/5 p-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Radar className="size-4 text-brand" /> Live market check
+                  </div>
+                  <p className="mt-1.5 text-sm text-foreground/90">
+                    Across <b>{comp.count}</b> priced {industry.toLowerCase()} listings on Utopia.Broker right now:
+                    median asking <b>{comp.median_price_cents ? fmt(comp.median_price_cents / 100) : "—"}</b>
+                    {comp.median_multiple ? <> · median multiple <b>{Number(comp.median_multiple).toFixed(1)}× EBITDA</b></> : null}.
+                  </p>
+                </div>
+              )}
 
               <div className="mt-6 rounded-xl bg-muted/60 p-4 text-xs text-muted-foreground leading-relaxed">
                 Indicative only — based on typical earnings multiples for {industry.toLowerCase()} businesses in Australia.

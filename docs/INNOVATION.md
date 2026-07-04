@@ -32,25 +32,25 @@ tool. Brokers pay for tools; they resent expenses.
 | **Embeddable listings widget** (`/embed/brokers/:id`) | One iframe snippet puts a broker's live listings on their own website, always in sync. | We become part of the broker's own web presence; churn now breaks *their* site. |
 | **Listing editor + platform import** (`/edit/:id`, dashboard import panel) | Full post-publish editing incl. financials; paste URLs from SeekBusiness/BizBuySell and get pre-filled drafts (server-side OG/JSON-LD extraction, SSRF-guarded). | Onboarding a broker's book drops from an afternoon of retyping to one paste. |
 | **NDA-gated confidential listings** | Blind public profile; buyers accept a confidentiality undertaking, broker approves/declines from the dashboard, and only then can the buyer read the gated payload. Enforced by RLS on a separate `listing_confidential` table — not UI logic. | Directly answers the #1 broker pain (buyer qualification + confidentiality); SeekBusiness has nothing comparable. |
+| **Proof-of-funds on NDA requests** | Buyers optionally attach a funds statement (private `nda-docs` bucket); the broker views it via signed URL before approving. Storage RLS: buyer + that listing's owner only. | Harder buyer screening with zero admin. |
+| **Buyer↔listing match notifications** | A DB trigger fans out an in-app notification to every buyer whose saved search matches a newly activated listing; buyers get a "Matches" tab with unread counts. | The demand banner's promise ("buyers will be notified") is now literally true — and it makes saved searches sticky. |
+| **Live market comps** (`get_market_comps` RPC) | The valuation calculator shows median asking price and median price/EBITDA multiple per industry from real platform listings alongside its estimate. | The calculator improves as listing volume grows — a data flywheel competitors can't copy. |
 
 All four degrade gracefully until the `20260703120000_broker_intelligence.sql`
 migration is applied (buttons/panels simply don't render).
 
 ## Roadmap (highest-impact next, in order)
 
-1. **Proof-of-funds uploads on NDA requests** — extend the shipped NDA flow with an
-   optional funds-statement upload so brokers can screen harder. Needs: storage
-   bucket + per-request RLS.
-2. **AI listing copywriter & IM assistant** — draft title/summary/description (and a
-   one-page information memorandum) from the structured facts brokers already enter.
-   Needs: LLM API key server-side (Supabase edge function).
-3. **Buyer↔listing match alerts** — email/push when a new listing matches a saved
-   search; broker sees "12 matched buyers notified" on publish. Needs: email infra
-   (Resend/Postmark) + a trigger on listing insert.
-4. **Deal rooms** — per-enquiry doc sharing (financials, lease) with view tracking, so
-   the enquiry pipeline becomes a lightweight deal CRM. Needs: storage + granular RLS.
-5. **Market comps API** — median asking multiples by industry/state from listing data;
-   feeds the valuation calculator with live numbers instead of static ranges.
+1. **AI listing copywriter & IM assistant** — draft title/summary/description (and a
+   one-page information memorandum) from the structured facts brokers already enter;
+   slot AI extraction into the existing import server function. Needs: LLM API key
+   server-side (Supabase edge function).
+2. **Email channel for match alerts** — the in-app notifications trigger already
+   exists; add email delivery (Resend/Postmark) honouring the saved-search
+   `email_alerts` flag.
+3. **Deal rooms** — per-enquiry doc sharing (financials, lease) with view tracking, so
+   the enquiry pipeline becomes a lightweight deal CRM. Storage mechanics proven by
+   the nda-docs bucket; needs per-enquiry RLS + UI.
 
 ## Sources
 

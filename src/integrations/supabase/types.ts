@@ -206,6 +206,7 @@ export type Database = {
           buyer_id: string
           decided_at: string | null
           email: string
+          funds_doc_path: string | null
           id: string
           listing_id: string
           message: string | null
@@ -217,6 +218,7 @@ export type Database = {
           buyer_id: string
           decided_at?: string | null
           email: string
+          funds_doc_path?: string | null
           id?: string
           listing_id: string
           message?: string | null
@@ -228,6 +230,7 @@ export type Database = {
           buyer_id?: string
           decided_at?: string | null
           email?: string
+          funds_doc_path?: string | null
           id?: string
           listing_id?: string
           message?: string | null
@@ -238,6 +241,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "nda_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          listing_id: string | null
+          read: boolean
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          listing_id?: string | null
+          read?: boolean
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          listing_id?: string | null
+          read?: boolean
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
@@ -439,6 +483,7 @@ export type Database = {
         Args: { p_industry?: string | null; p_state?: string | null }
         Returns: Json
       }
+      get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
     }

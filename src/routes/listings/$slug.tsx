@@ -327,6 +327,8 @@ function NdaAccess({ listingId, slug }: { listingId: string; slug: string }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [fundsDoc, setFundsDoc] = useState<{ path: string; label: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -348,12 +350,26 @@ function NdaAccess({ listingId, slug }: { listingId: string; slug: string }) {
     })();
   }, [user?.id, listingId]);
 
+  async function uploadFunds(file: File | undefined) {
+    if (!file || !user) return;
+    if (file.size > 10 * 1024 * 1024) { setErr("The statement must be under 10MB."); return; }
+    setUploading(true); setErr(null);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "pdf";
+      const path = `${user.id}/${listingId}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("nda-docs").upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) { setErr(upErr.message); return; }
+      setFundsDoc({ path, label: file.name });
+    } finally { setUploading(false); }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !agreed) return;
     setBusy(true); setErr(null);
     const { error } = await supabase.from("nda_requests").insert({
       listing_id: listingId, buyer_id: user.id, name, email, message: message || null,
+      funds_doc_path: fundsDoc?.path ?? null,
     });
     setBusy(false);
     if (error) { setErr(error.message); return; }
@@ -404,6 +420,16 @@ function NdaAccess({ listingId, slug }: { listingId: string; slug: string }) {
           <div><Label htmlFor="nda-n">Your name</Label><Input id="nda-n" required value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><Label htmlFor="nda-e">Email</Label><Input id="nda-e" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div><Label htmlFor="nda-m">Why are you interested? (optional)</Label><Textarea id="nda-m" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+          <div>
+            <Label>Proof of funds (optional — speeds up approval)</Label>
+            <label className="mt-1.5 flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground hover:border-brand hover:text-brand cursor-pointer transition">
+              <span className="font-semibold">{uploading ? "Uploading…" : fundsDoc ? `✓ ${fundsDoc.label}` : "Attach a bank or finance statement"}</span>
+              <span className="ml-auto">PDF / image · 10MB</span>
+              <input type="file" accept=".pdf,image/*" className="hidden" disabled={uploading}
+                onChange={(e) => { uploadFunds(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <p className="mt-1 text-[11px] text-muted-foreground">Stored privately — visible only to you and this listing's agent.</p>
+          </div>
           <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5" />
             <span>

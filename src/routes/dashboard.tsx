@@ -43,9 +43,10 @@ function Dashboard() {
   const [searchesAvailable, setSearchesAvailable] = useState(true);
   const [demand, setDemand] = useState<{ total: number; byIndustry: { name: string; count: number }[] } | null>(null);
   const [ndaRequests, setNdaRequests] = useState<any[]>([]);
+  const [matches, setMatches] = useState<any[]>([]);
   const [copiedReport, setCopiedReport] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "nda" | "saved" | "searches">("listings");
+  const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "nda" | "matches" | "saved" | "searches">("listings");
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/dashboard" } });
@@ -90,6 +91,14 @@ function Dashboard() {
         if (!ndaErr) setNdaRequests(nda ?? []);
       } catch { /* table not deployed yet */ }
     } else { setEnquiries([]); setNdaRequests([]); }
+
+    // Buyer match notifications; absent until migration runs.
+    try {
+      const { data: n, error: nErr } = await supabase
+        .from("notifications").select("*, listings(slug, title, status)")
+        .eq("user_id", user!.id).order("created_at", { ascending: false }).limit(50);
+      if (!nErr) setMatches(n ?? []);
+    } catch { /* table not deployed yet */ }
 
     // Buyer demand intel — hide the panel gracefully if the RPC isn't deployed yet.
     try {
@@ -141,6 +150,19 @@ function Dashboard() {
   async function decideNda(id: string, status: "approved" | "declined") {
     await supabase.from("nda_requests").update({ status, decided_at: new Date().toISOString() }).eq("id", id);
     refresh();
+  }
+  async function markMatchRead(id: string) {
+    await supabase.from("notifications").update({ read: true }).eq("id", id);
+    setMatches((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
+  }
+  async function dismissMatch(id: string) {
+    await supabase.from("notifications").delete().eq("id", id);
+    setMatches((prev) => prev.filter((m) => m.id !== id));
+  }
+  async function viewFundsDoc(path: string) {
+    const { data, error } = await supabase.storage.from("nda-docs").createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) { alert("Couldn't open the statement — try again shortly."); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
   }
   async function deleteSearch(id: string) {
     await (supabase as any).from("saved_searches").delete().eq("id", id);
@@ -231,6 +253,7 @@ function Dashboard() {
             ["performance", "Performance"],
             ["enquiries", `Enquiries (${enquiries.length}${enquiries.filter((e) => e.status === "new").length ? ` · ${enquiries.filter((e) => e.status === "new").length} new` : ""})`],
             ["nda", `NDA requests (${ndaRequests.length}${ndaRequests.filter((r) => r.status === "pending").length ? ` · ${ndaRequests.filter((r) => r.status === "pending").length} pending` : ""})`],
+            ["matches", `Matches (${matches.length}${matches.filter((m) => !m.read).length ? ` · ${matches.filter((m) => !m.read).length} new` : ""})`],
             ["saved", `Saved (${saved.length})`],
             ["searches", `Saved searches (${searches.length})`],
           ] as const).map(([k, label]) => (
@@ -459,6 +482,11 @@ function Dashboard() {
                           {listing && <> · re: <Link to="/listings/$slug" params={{ slug: listing.slug }} className="hover:underline">{listing.title}</Link></>}
                         </div>
                         {r.message && <p className="text-sm mt-1.5 whitespace-pre-wrap">{r.message}</p>}
+                        {r.funds_doc_path && (
+                          <button onClick={() => viewFundsDoc(r.funds_doc_path)} className="mt-1.5 inline-flex items-center gap-1 text-xs text-brand hover:underline">
+                            <Download className="size-3" /> View funds statement
+                          </button>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-xs shrink-0">
                         {r.status !== "approved" && (
@@ -478,6 +506,43 @@ function Dashboard() {
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "matches" && (
+          <section className="mt-5">
+            {matches.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                No matches yet. <Link to="/listings" className="text-brand hover:underline">Save a search</Link> and
+                we'll notify you here the moment a matching business is listed.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card divide-y">
+                {matches.map((m) => (
+                  <div key={m.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${m.read ? "" : "bg-brand/5"}`}>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold flex items-center gap-2">
+                        {!m.read && <span className="size-2 rounded-full bg-brand shrink-0" aria-label="Unread" />}
+                        {m.listings?.slug && m.listings?.status === "active" ? (
+                          <Link to="/listings/$slug" params={{ slug: m.listings.slug }} onClick={() => markMatchRead(m.id)} className="hover:text-brand truncate">
+                            {m.title}
+                          </Link>
+                        ) : (
+                          <span className="truncate">{m.title}</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {m.body} · {new Date(m.created_at).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs shrink-0">
+                      {!m.read && <button onClick={() => markMatchRead(m.id)} className="text-brand hover:underline">Mark read</button>}
+                      <button onClick={() => dismissMatch(m.id)} className="text-muted-foreground hover:text-destructive hover:underline">Dismiss</button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </section>
