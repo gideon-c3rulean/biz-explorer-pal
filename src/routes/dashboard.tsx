@@ -7,6 +7,7 @@ import { formatAud } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
 import { ImportListings } from "@/components/site/ImportListings";
+import { removeStorageUrls } from "@/lib/storage-paths";
 import { SITE_URL } from "@/lib/seo";
 import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
 import {
@@ -131,7 +132,11 @@ function Dashboard() {
   }
   async function deleteListing(l: any) {
     if (!confirm(`Delete "${l.title}"? This cannot be undone.`)) return;
-    await supabase.from("listings").delete().eq("id", l.id);
+    const { error } = await supabase.from("listings").delete().eq("id", l.id);
+    if (!error) {
+      const urls: string[] = [...new Set([...(l.images ?? []), l.image_url].filter(Boolean))];
+      removeStorageUrls(urls);
+    }
     refresh();
   }
   async function toggleBoost(l: any) {

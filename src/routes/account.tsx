@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Check, Building2, Code2, Copy } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
+import { removeStorageUrls } from "@/lib/storage-paths";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -30,6 +31,9 @@ function AccountPage() {
   const [uploading, setUploading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Old logo files queued for deletion — removed from storage after a
+  // successful save, so the public profile never points at a missing file.
+  const [pendingRemovals, setPendingRemovals] = useState<string[]>([]);
   const [form, setForm] = useState({
     account_type: "buyer" as AccountType,
     full_name: "",
@@ -72,8 +76,20 @@ function AccountPage() {
       const { error: upErr } = await supabase.storage.from("listing-images").upload(path, file, { contentType: file.type, upsert: false });
       if (upErr) { setErr(upErr.message); return; }
       const { data: signed } = await supabase.storage.from("listing-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (signed?.signedUrl) setForm((f) => ({ ...f, logo_url: signed.signedUrl }));
+      if (signed?.signedUrl) {
+        setForm((f) => {
+          if (f.logo_url) setPendingRemovals((prev) => [...prev, f.logo_url]);
+          return { ...f, logo_url: signed.signedUrl };
+        });
+      }
     } finally { setUploading(false); }
+  }
+
+  function removeLogo() {
+    setForm((f) => {
+      if (f.logo_url) setPendingRemovals((prev) => [...prev, f.logo_url]);
+      return { ...f, logo_url: "" };
+    });
   }
 
   async function save(e: React.FormEvent) {
@@ -92,6 +108,10 @@ function AccountPage() {
     }, { onConflict: "user_id" });
     setSaving(false);
     if (error) { setErr(error.message); return; }
+    if (pendingRemovals.length) {
+      removeStorageUrls(pendingRemovals);
+      setPendingRemovals([]);
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -156,7 +176,7 @@ function AccountPage() {
                 <input type="file" accept="image/*" className="hidden" disabled={uploading}
                   onChange={(e) => { uploadLogo(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
-              {form.logo_url && <button type="button" onClick={() => setForm({ ...form, logo_url: "" })} className="text-sm text-destructive hover:underline">Remove</button>}
+              {form.logo_url && <button type="button" onClick={removeLogo} className="text-sm text-destructive hover:underline">Remove</button>}
             </div>
           </div>
 
