@@ -35,44 +35,6 @@ export type Database = {
         }
         Relationships: []
       }
-      deal_docs: {
-        Row: {
-          created_at: string
-          enquiry_id: string
-          id: string
-          label: string
-          path: string
-          uploader_id: string
-          viewed_at: string | null
-        }
-        Insert: {
-          created_at?: string
-          enquiry_id: string
-          id?: string
-          label: string
-          path: string
-          uploader_id: string
-          viewed_at?: string | null
-        }
-        Update: {
-          created_at?: string
-          enquiry_id?: string
-          id?: string
-          label?: string
-          path?: string
-          uploader_id?: string
-          viewed_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "deal_docs_enquiry_id_fkey"
-            columns: ["enquiry_id"]
-            isOneToOne: false
-            referencedRelation: "enquiries"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       enquiries: {
         Row: {
           buyer_id: string | null
@@ -117,35 +79,6 @@ export type Database = {
           },
         ]
       }
-      listing_confidential: {
-        Row: {
-          business_name: string | null
-          details: string | null
-          listing_id: string
-          updated_at: string
-        }
-        Insert: {
-          business_name?: string | null
-          details?: string | null
-          listing_id: string
-          updated_at?: string
-        }
-        Update: {
-          business_name?: string | null
-          details?: string | null
-          listing_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_confidential_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: true
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       listings: {
         Row: {
           boosted: boolean
@@ -159,7 +92,6 @@ export type Database = {
           image_url: string | null
           images: string[]
           industry: string
-          is_confidential: boolean
           is_franchise: boolean
           location_city: string | null
           location_postcode: string | null
@@ -169,12 +101,10 @@ export type Database = {
           price_label: string | null
           revenue_cents: number | null
           slug: string
-          source_url: string | null
           status: Database["public"]["Enums"]["listing_status"]
           summary: string | null
           title: string
           updated_at: string
-          vendor_report_token: string
           views: number
         }
         Insert: {
@@ -189,7 +119,6 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           industry: string
-          is_confidential?: boolean
           is_franchise?: boolean
           location_city?: string | null
           location_postcode?: string | null
@@ -199,12 +128,10 @@ export type Database = {
           price_label?: string | null
           revenue_cents?: number | null
           slug: string
-          source_url?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title: string
           updated_at?: string
-          vendor_report_token?: string
           views?: number
         }
         Update: {
@@ -219,7 +146,6 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           industry?: string
-          is_confidential?: boolean
           is_franchise?: boolean
           location_city?: string | null
           location_postcode?: string | null
@@ -229,106 +155,13 @@ export type Database = {
           price_label?: string | null
           revenue_cents?: number | null
           slug?: string
-          source_url?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title?: string
           updated_at?: string
-          vendor_report_token?: string
           views?: number
         }
         Relationships: []
-      }
-      nda_requests: {
-        Row: {
-          buyer_id: string
-          decided_at: string | null
-          email: string
-          funds_doc_path: string | null
-          id: string
-          listing_id: string
-          message: string | null
-          name: string
-          signed_at: string
-          status: Database["public"]["Enums"]["nda_status"]
-        }
-        Insert: {
-          buyer_id: string
-          decided_at?: string | null
-          email: string
-          funds_doc_path?: string | null
-          id?: string
-          listing_id: string
-          message?: string | null
-          name: string
-          signed_at?: string
-          status?: Database["public"]["Enums"]["nda_status"]
-        }
-        Update: {
-          buyer_id?: string
-          decided_at?: string | null
-          email?: string
-          funds_doc_path?: string | null
-          id?: string
-          listing_id?: string
-          message?: string | null
-          name?: string
-          signed_at?: string
-          status?: Database["public"]["Enums"]["nda_status"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "nda_requests_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      notifications: {
-        Row: {
-          body: string | null
-          created_at: string
-          href: string | null
-          id: string
-          listing_id: string | null
-          read: boolean
-          title: string
-          type: string
-          user_id: string
-        }
-        Insert: {
-          body?: string | null
-          created_at?: string
-          href?: string | null
-          id?: string
-          listing_id?: string | null
-          read?: boolean
-          title: string
-          type?: string
-          user_id: string
-        }
-        Update: {
-          body?: string | null
-          created_at?: string
-          href?: string | null
-          id?: string
-          listing_id?: string | null
-          read?: boolean
-          title?: string
-          type?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "notifications_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       profiles: {
         Row: {
@@ -520,20 +353,12 @@ export type Database = {
             }
             Returns: string
           }
-      get_buyer_demand: {
-        Args: { p_industry?: string | null; p_state?: string | null }
-        Returns: Json
-      }
-      get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
-      get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
-      mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"
       enquiry_status: "new" | "read" | "replied" | "archived"
       listing_status: "draft" | "active" | "expired" | "sold"
-      nda_status: "pending" | "approved" | "declined"
       purchase_type: "ad_pack" | "subscription"
     }
     CompositeTypes: {
