@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing } from "@/lib/listing-score";
+import { removeStorageUrls } from "@/lib/storage-paths";
 import { Radar } from "lucide-react";
 
 export const Route = createFileRoute("/sell")({
@@ -113,7 +114,10 @@ function SellPage() {
   }
 
   function removeImage(idx: number) {
+    const url = images[idx];
     setImages((prev) => prev.filter((_, i) => i !== idx));
+    // The listing isn't published yet, so the file can be deleted right away.
+    if (url) removeStorageUrls([url]);
   }
 
   async function submit(e: React.FormEvent) {
@@ -209,8 +213,8 @@ function SellPage() {
                     <div key={url} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted group">
                       <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
                       {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-semibold bg-brand text-brand-foreground rounded-full px-2 py-0.5">Cover</span>}
-                      <button type="button" onClick={() => removeImage(i)}
-                        className="absolute top-1 right-1 size-6 rounded-full bg-black/60 text-white text-xs opacity-0 group-hover:opacity-100 transition">×</button>
+                      <button type="button" onClick={() => removeImage(i)} aria-label="Remove photo" title="Remove photo"
+                        className="absolute top-1 right-1 size-6 rounded-full bg-black/60 text-white text-sm leading-none grid place-items-center shadow-sm hover:bg-red-600 focus-visible:bg-red-600 transition">×</button>
                     </div>
                   ))}
                 </div>
