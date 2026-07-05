@@ -47,7 +47,7 @@ function VendorReport() {
   const { report: r } = Route.useLoaderData();
 
   const daysLive = Math.max(1, Math.round((Date.now() - new Date(r.created_at).getTime()) / 86_400_000));
-  const totalEnquiries = Object.values(r.enquiry_counts ?? {}).reduce((a, b) => a + b, 0);
+  const totalEnquiries = Object.values(r.enquiry_counts ?? {}).reduce<number>((a, b) => a + (b as number), 0);
   const conversion = r.views > 0 ? ((totalEnquiries / r.views) * 100).toFixed(1) : null;
 
   const pipeline = (["new", "read", "replied", "archived"] as const).map((s) => ({
