@@ -36,7 +36,7 @@ export function ImportListings({ userId, onImported }: { userId: string; onImpor
     for (const url of urls) {
       try {
         const meta = await fetchListingMeta({ data: { url } });
-        const { data: inserted, error } = await supabase.from("listings").insert({
+        const row = {
           owner_id: userId,
           title: meta.title ?? "Imported listing",
           slug: slugify(meta.title ?? "imported-listing"),
@@ -47,10 +47,15 @@ export function ImportListings({ userId, onImported }: { userId: string; onImpor
           location_state: meta.state,
           image_url: meta.image,
           images: meta.image ? [meta.image] : [],
-          status: "draft",
-          source_url: meta.sourceUrl,
-        }).select("id, title").single();
-        if (error) throw new Error(error.message);
+          status: "draft" as const,
+        };
+        let { data: inserted, error } = await supabase.from("listings")
+          .insert({ ...row, source_url: meta.sourceUrl }).select("id, title").single();
+        if (error && (error.code === "PGRST204" || /schema cache/i.test(error.message))) {
+          // source_url migration not applied yet — import without provenance.
+          ({ data: inserted, error } = await supabase.from("listings").insert(row).select("id, title").single());
+        }
+        if (error || !inserted) throw new Error(error?.message ?? "Insert failed");
         setRows((prev) => prev.map((r) => r.url === url ? { url, state: "ok", id: inserted.id, title: inserted.title } : r));
       } catch (e) {
         setRows((prev) => prev.map((r) => r.url === url ? { url, state: "error", message: (e as Error).message } : r));
