@@ -43,7 +43,7 @@ function BrokerEmbed() {
         <p className="text-sm text-muted-foreground text-center py-8">No listings currently available.</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {listings.map((l) => (
+          {(listings as Array<Record<string, any>>).map((l) => (
             <a
               key={l.id}
               href={`${SITE_URL}/listings/${l.slug}`}

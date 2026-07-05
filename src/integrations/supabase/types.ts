@@ -431,6 +431,48 @@ export type Database = {
           },
         ]
       }
+      saved_searches: {
+        Row: {
+          created_at: string
+          email_alerts: boolean
+          franchise: boolean | null
+          id: string
+          industry: string | null
+          name: string
+          price_max: number | null
+          price_min: number | null
+          q: string | null
+          state: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_alerts?: boolean
+          franchise?: boolean | null
+          id?: string
+          industry?: string | null
+          name: string
+          price_max?: number | null
+          price_min?: number | null
+          q?: string | null
+          state?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_alerts?: boolean
+          franchise?: boolean | null
+          id?: string
+          industry?: string | null
+          name?: string
+          price_max?: number | null
+          price_min?: number | null
+          q?: string | null
+          state?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           boosted_quota: number
@@ -521,10 +563,10 @@ export type Database = {
             Returns: string
           }
       get_buyer_demand: {
-        Args: { p_industry?: string | null; p_state?: string | null }
+        Args: { p_industry?: string; p_state?: string }
         Returns: Json
       }
-      get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_market_comps: { Args: never; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
@@ -665,6 +707,7 @@ export const Constants = {
       account_type: ["buyer", "private_seller", "broker"],
       enquiry_status: ["new", "read", "replied", "archived"],
       listing_status: ["draft", "active", "expired", "sold"],
+      nda_status: ["pending", "approved", "declined"],
       purchase_type: ["ad_pack", "subscription"],
     },
   },
