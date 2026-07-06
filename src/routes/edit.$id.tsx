@@ -53,6 +53,7 @@ function EditListing() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: `/edit/${id}` } });
@@ -122,11 +123,16 @@ function EditListing() {
     if (url) setPendingRemovals((prev) => [...prev, url]);
   }
 
+  // PostgREST raises PGRST204 ("… in the schema cache") when a column or
+  // table from a not-yet-applied migration is referenced.
+  const isSchemaCacheError = (e: { code?: string; message: string }) =>
+    e.code === "PGRST204" || /schema cache/i.test(e.message);
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !form || !listing) return;
-    setSaving(true); setErr(null); setSaved(false);
-    const { error } = await supabase.from("listings").update({
+    setSaving(true); setErr(null); setNote(null); setSaved(false);
+    const base = {
       title: form.title,
       summary: form.summary || null,
       description: form.description || null,
@@ -140,17 +146,32 @@ function EditListing() {
       location_city: form.location_city || null,
       location_state: form.location_state,
       is_franchise: form.is_franchise,
-      is_confidential: form.is_confidential,
       image_url: images[0] ?? null,
       images,
-    }).eq("id", listing.id);
+    };
+
+    let confPending = false;
+    let { error } = await supabase.from("listings")
+      .update({ ...base, is_confidential: form.is_confidential }).eq("id", listing.id);
+    if (error && isSchemaCacheError(error)) {
+      // Confidential-sale migration not applied yet — save everything else.
+      confPending = true;
+      ({ error } = await supabase.from("listings").update(base).eq("id", listing.id));
+    }
     if (error) { setSaving(false); setErr(error.message); return; }
-    if (form.is_confidential || form.confidential_details) {
+
+    if (!confPending && (form.is_confidential || form.confidential_details)) {
       const { error: confErr } = await supabase.from("listing_confidential").upsert({
         listing_id: listing.id,
         details: form.confidential_details || null,
       }, { onConflict: "listing_id" });
-      if (confErr) { setSaving(false); setErr(confErr.message); return; }
+      if (confErr) {
+        if (isSchemaCacheError(confErr) || /listing_confidential/.test(confErr.message)) confPending = true;
+        else { setSaving(false); setErr(confErr.message); return; }
+      }
+    }
+    if (confPending && (form.is_confidential || form.confidential_details)) {
+      setNote("Saved — but confidential-sale features aren't enabled on the server yet (database migrations pending), so those settings weren't stored.");
     }
     // The listing no longer references the removed photos — safe to delete.
     if (pendingRemovals.length) {
@@ -294,6 +315,7 @@ function EditListing() {
           )}
 
           {err && <p className="text-sm text-destructive">{err}</p>}
+          {note && <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{note}</p>}
           <div className="flex items-center gap-3">
             <Button disabled={saving} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">
               {saving ? "Saving…" : "Save changes"}

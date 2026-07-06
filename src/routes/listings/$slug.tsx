@@ -372,7 +372,12 @@ function NdaAccess({ listingId, slug }: { listingId: string; slug: string }) {
       funds_doc_path: fundsDoc?.path ?? null,
     });
     setBusy(false);
-    if (error) { setErr(error.message); return; }
+    if (error) {
+      setErr(/schema cache|does not exist/i.test(error.message)
+        ? "Confidential access requests aren't enabled on the server yet — please contact the agent via the enquiry form below."
+        : error.message);
+      return;
+    }
     setRequest({ status: "pending" });
   }
 
