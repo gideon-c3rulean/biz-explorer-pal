@@ -8,6 +8,8 @@ import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
+const SETUP_FEATURE = "Complimentary account setup & listing migration";
+
 export const Route = createFileRoute("/pricing")({
   head: () => {
     const title = "Pricing — List your business on Utopia.Broker";
@@ -72,7 +74,7 @@ function PricingPage() {
           <PlanCard
             title="Single listing"
             priceEx={SINGLE_LISTING_CENTS}
-            features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime"]}
+            features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime", SETUP_FEATURE]}
             cta="List a business"
             busy={busy === "single-listing"}
             onSelect={() => checkout("single-listing")}
@@ -95,6 +97,7 @@ function PricingPage() {
                 `${p.standard} standard listings`,
                 p.boosted ? `${p.boosted} boosted upgrades` : "Add Boost separately",
                 "12 months to use",
+                SETUP_FEATURE,
               ]}
               cta="Buy pack"
               busy={busy === p.code}
@@ -116,6 +119,7 @@ function PricingPage() {
                 `${p.standard} standard listings / month`,
                 p.boosted ? `${p.boosted} boosted upgrades / month` : "Add Boost ad-hoc",
                 "Cancel anytime",
+                SETUP_FEATURE,
               ]}
               cta="Subscribe"
               busy={busy === p.code}
