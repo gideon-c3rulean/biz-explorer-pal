@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 const SETUP_FEATURE = "Complimentary account setup & listing migration";
 
@@ -22,10 +23,11 @@ export const Route = createFileRoute("/pricing")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...ogLocaleMeta(),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/pricing")],
     };
   },
   component: PricingPage,

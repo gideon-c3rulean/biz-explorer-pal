@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { DEFAULT_LOCALE, ogLocaleMeta } from "../lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -81,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Australia's marketplace for buying and selling businesses. Browse thousands of businesses and franchises for sale by industry, state and price." },
       { property: "og:site_name", content: "Utopia.Broker" },
       { property: "og:type", content: "website" },
-      { property: "og:locale", content: "en_AU" },
+      ...ogLocaleMeta(),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@utopiabroker" },
       { name: "theme-color", content: "#0f172a" },
@@ -129,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang={DEFAULT_LOCALE.hreflang}>
       <head>
         <HeadContent />
       </head>

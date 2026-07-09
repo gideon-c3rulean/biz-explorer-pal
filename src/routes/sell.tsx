@@ -10,6 +10,7 @@ import { INDUSTRIES, STATES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing } from "@/lib/listing-score";
 import { removeStorageUrls } from "@/lib/storage-paths";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { Radar } from "lucide-react";
 
 export const Route = createFileRoute("/sell")({
@@ -24,8 +25,9 @@ export const Route = createFileRoute("/sell")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...ogLocaleMeta(),
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/sell")],
     };
   },
   component: SellPage,

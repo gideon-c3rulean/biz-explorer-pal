@@ -1,25 +1,36 @@
-// Canonical site origin used for absolute SEO URLs (og:url, canonical).
-export const SITE_URL = "https://utopia.broker";
+import { DEFAULT_LOCALE, hreflangLinks, localizedUrl, ogLocaleMeta, type Locale } from "./i18n";
 
-/** Builds a consistent meta+canonical head block for a page. */
+// Re-exported for the many callers that import SITE_URL from "@/lib/seo".
+export { SITE_URL } from "./i18n";
+
+/**
+ * Builds a consistent, locale-aware head block for a page:
+ * title/description, Open Graph + Twitter, og:locale(+alternates), a canonical
+ * pointing at the current locale's URL, and hreflang alternates for every live
+ * locale (+ x-default). `path` is the canonical, unprefixed path (e.g.
+ * "/pricing"); locale defaults to the primary market (AU).
+ */
 export function pageMeta({
   title,
   description,
   path,
   image,
+  locale = DEFAULT_LOCALE,
 }: {
   title: string;
   description: string;
   path: string;
   image?: string | null;
+  locale?: Locale;
 }) {
-  const url = `${SITE_URL}${path}`;
+  const url = localizedUrl(locale, path);
   const meta: Array<Record<string, string>> = [
     { title },
     { name: "description", content: description },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:url", content: url },
+    ...ogLocaleMeta(locale),
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
   ];
@@ -27,5 +38,8 @@ export function pageMeta({
     meta.push({ property: "og:image", content: image });
     meta.push({ name: "twitter:image", content: image });
   }
-  return { meta, links: [{ rel: "canonical", href: url }] };
+  return {
+    meta,
+    links: [{ rel: "canonical", href: url }, ...hreflangLinks(path)],
+  };
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { BadgeCheck, Globe, MapPinned } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/")({
@@ -17,10 +18,11 @@ export const Route = createFileRoute("/brokers/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...ogLocaleMeta(),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/brokers")],
     };
   },
   component: BrokersPage,

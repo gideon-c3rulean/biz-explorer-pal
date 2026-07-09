@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { BadgeCheck, Globe, Phone } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/$id")({
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/brokers/$id")({
       { property: "og:description", content: description },
       { property: "og:url", content: url },
       { property: "og:type", content: "profile" },
+      ...ogLocaleMeta(),
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ];
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/brokers/$id")({
       meta.push({ property: "og:image", content: b.logo_url });
       meta.push({ name: "twitter:image", content: b.logo_url });
     }
-    return { meta, links: [{ rel: "canonical", href: url }] };
+    return { meta, links: [{ rel: "canonical", href: url }, ...hreflangLinks(`/brokers/${params.id}`)] };
   },
   component: BrokerProfile,
 });
