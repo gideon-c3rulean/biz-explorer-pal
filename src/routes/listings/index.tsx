@@ -1,17 +1,20 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { INDUSTRIES, STATES, formatAud } from "@/lib/plans";
+import { INDUSTRIES } from "@/lib/plans";
+import { COUNTRIES, getCountry, formatListingPrice, toStoredAmount } from "@/lib/geo";
 import { Search, ChevronDown, X, BellPlus, Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 type S = {
   q?: string;
   industry?: string;
+  country?: string;
   state?: string;
   franchise?: boolean;
   price_min?: number;
@@ -19,20 +22,16 @@ type S = {
   sort?: Sort;
 };
 
-const PRICE_STEPS = [
-  { label: "$50k", cents: 5_000_000 },
-  { label: "$100k", cents: 10_000_000 },
-  { label: "$250k", cents: 25_000_000 },
-  { label: "$500k", cents: 50_000_000 },
-  { label: "$1m", cents: 100_000_000 },
-  { label: "$2m", cents: 200_000_000 },
-  { label: "$5m", cents: 500_000_000 },
-];
+// Price bands as major-unit values; converted to the selected country's stored
+// units and labelled in its currency. A price band only makes sense within one
+// currency, so the price filters appear only once a country is chosen.
+const PRICE_STEP_MAJORS = [50_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000];
 
 export const Route = createFileRoute("/listings/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     q: typeof s.q === "string" ? s.q : undefined,
     industry: typeof s.industry === "string" ? s.industry : undefined,
+    country: typeof s.country === "string" ? s.country : undefined,
     state: typeof s.state === "string" ? s.state : undefined,
     franchise: s.franchise === true || s.franchise === "true" ? true : undefined,
     price_min: typeof s.price_min === "number" ? s.price_min : undefined,
@@ -50,10 +49,11 @@ export const Route = createFileRoute("/listings/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...ogLocaleMeta(),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/listings")],
     };
   },
   component: ListingsPage,
@@ -79,6 +79,7 @@ function ListingsPage() {
       if (term) query = query.or(`title.ilike.%${term}%,summary.ilike.%${term}%,description.ilike.%${term}%`);
     }
     if (search.industry) query = query.eq("industry", search.industry);
+    if (search.country) query = query.eq("country", search.country);
     if (search.state) query = query.eq("location_state", search.state);
     if (search.franchise) query = query.eq("is_franchise", true);
     if (search.price_min != null) query = query.gte("price_cents", search.price_min);
@@ -90,7 +91,9 @@ function ListingsPage() {
       ({ data }) => { setItems(data ?? []); setLoading(false); },
       () => { setItems([]); setLoading(false); },
     );
-  }, [search.q, search.industry, search.state, search.franchise, search.price_min, search.price_max, search.sort]);
+  }, [search.q, search.industry, search.country, search.state, search.franchise, search.price_min, search.price_max, search.sort]);
+
+  const selectedCountry = search.country ? getCountry(search.country) : null;
 
   function update(patch: Partial<S>) {
     nav({ to: "/listings", search: { ...search, ...patch } });
@@ -105,10 +108,11 @@ function ListingsPage() {
     const c: { label: string; clear: Partial<S> }[] = [];
     if (search.q) c.push({ label: `“${search.q}”`, clear: { q: undefined } });
     if (search.industry) c.push({ label: search.industry, clear: { industry: undefined } });
+    if (search.country) c.push({ label: getCountry(search.country).name, clear: { country: undefined, state: undefined, price_min: undefined, price_max: undefined } });
     if (search.state) c.push({ label: search.state, clear: { state: undefined } });
     if (search.franchise) c.push({ label: "Franchise", clear: { franchise: undefined } });
-    if (search.price_min != null) c.push({ label: `From ${formatAud(search.price_min)}`, clear: { price_min: undefined } });
-    if (search.price_max != null) c.push({ label: `To ${formatAud(search.price_max)}`, clear: { price_max: undefined } });
+    if (search.price_min != null) c.push({ label: `From ${formatListingPrice(search.price_min, search.country)}`, clear: { price_min: undefined } });
+    if (search.price_max != null) c.push({ label: `To ${formatListingPrice(search.price_max, search.country)}`, clear: { price_max: undefined } });
     return c;
   }, [search]);
 
@@ -153,9 +157,9 @@ function ListingsPage() {
               <option value="">All industries</option>
               {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
             </SelectBox>
-            <SelectBox value={search.state ?? ""} onChange={(v) => update({ state: v || undefined })} ariaLabel="State">
-              <option value="">All states</option>
-              {STATES.map((s) => <option key={s}>{s}</option>)}
+            <SelectBox value={search.country ?? ""} onChange={(v) => update({ country: v || undefined, state: undefined, price_min: undefined, price_max: undefined })} ariaLabel="Country">
+              <option value="">All countries</option>
+              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </SelectBox>
             <button className="h-11 rounded-full bg-brand px-7 font-bold text-brand-foreground shadow-md shadow-brand/20 hover:opacity-90">
               FIND
@@ -164,14 +168,24 @@ function ListingsPage() {
 
           {/* Secondary filters */}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <SelectBox small value={search.price_min != null ? String(search.price_min) : ""} onChange={(v) => update({ price_min: v ? Number(v) : undefined })} ariaLabel="Minimum price">
-              <option value="">Min price</option>
-              {PRICE_STEPS.map((p) => <option key={p.cents} value={p.cents}>{p.label}+</option>)}
-            </SelectBox>
-            <SelectBox small value={search.price_max != null ? String(search.price_max) : ""} onChange={(v) => update({ price_max: v ? Number(v) : undefined })} ariaLabel="Maximum price">
-              <option value="">Max price</option>
-              {PRICE_STEPS.map((p) => <option key={p.cents} value={p.cents}>Up to {p.label}</option>)}
-            </SelectBox>
+            {selectedCountry && (
+              <SelectBox small value={search.state ?? ""} onChange={(v) => update({ state: v || undefined })} ariaLabel={selectedCountry.regionLabel}>
+                <option value="">All {selectedCountry.regionLabel.toLowerCase()}s</option>
+                {selectedCountry.regions.map((s) => <option key={s}>{s}</option>)}
+              </SelectBox>
+            )}
+            {selectedCountry && (
+              <SelectBox small value={search.price_min != null ? String(search.price_min) : ""} onChange={(v) => update({ price_min: v ? Number(v) : undefined })} ariaLabel="Minimum price">
+                <option value="">Min price</option>
+                {PRICE_STEP_MAJORS.map((m) => { const v = toStoredAmount(m, selectedCountry.code); return <option key={m} value={v}>{formatListingPrice(v, selectedCountry.code)}+</option>; })}
+              </SelectBox>
+            )}
+            {selectedCountry && (
+              <SelectBox small value={search.price_max != null ? String(search.price_max) : ""} onChange={(v) => update({ price_max: v ? Number(v) : undefined })} ariaLabel="Maximum price">
+                <option value="">Max price</option>
+                {PRICE_STEP_MAJORS.map((m) => { const v = toStoredAmount(m, selectedCountry.code); return <option key={m} value={v}>Up to {formatListingPrice(v, selectedCountry.code)}</option>; })}
+              </SelectBox>
+            )}
             <label className="inline-flex items-center gap-2 rounded-lg bg-white/10 ring-1 ring-white/15 px-3 h-9 cursor-pointer select-none">
               <input type="checkbox" checked={!!search.franchise} onChange={(e) => update({ franchise: e.target.checked || undefined })}
                 className="accent-[var(--brand)]" />

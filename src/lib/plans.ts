@@ -43,8 +43,26 @@ export function withGstCents(centsExGst: number) {
   return Math.round(centsExGst * (1 + GST_RATE));
 }
 
+/**
+ * Locale-aware money formatter. `amount` is in the currency's minor units
+ * (e.g. AUD cents); `divisor` converts to major units (100 for AUD, 1 for IDR).
+ * Pass a locale's currency/currencyLocale/currencyDivisor from src/lib/i18n.
+ */
+export function formatMoney(
+  amount: number,
+  opts: { currency?: string; currencyLocale?: string; divisor?: number } = {},
+) {
+  const { currency = "AUD", currencyLocale = "en-AU", divisor = 100 } = opts;
+  return new Intl.NumberFormat(currencyLocale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount / divisor);
+}
+
+/** AUD convenience wrapper — the default market. */
 export function formatAud(cents: number) {
-  return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 }).format(cents / 100);
+  return formatMoney(cents, { currency: "AUD", currencyLocale: "en-AU", divisor: 100 });
 }
 
 export function findPlan(code: string): { kind: "pack" | "sub" | "single"; plan: AdPack | SubPlan | null } {

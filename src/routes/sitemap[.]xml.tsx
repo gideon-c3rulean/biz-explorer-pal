@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-
-const BASE_URL = "https://utopia.broker";
+import { LIVE_LOCALES, SITE_URL, localizedPath } from "@/lib/i18n";
 
 interface SitemapEntry {
-  path: string;
+  path: string; // canonical, unprefixed (e.g. "/listings")
   lastmod?: string;
   changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   priority?: string;
 }
+
+const xmlEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
@@ -69,22 +70,39 @@ export const Route = createFileRoute("/sitemap.xml")({
           console.error("sitemap dynamic fetch failed", e);
         }
 
-        const urls = entries.map((e) =>
-          [
-            `  <url>`,
-            `    <loc>${BASE_URL}${e.path}</loc>`,
-            e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
-            e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
-            e.priority ? `    <priority>${e.priority}</priority>` : null,
-            `  </url>`,
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        );
+        // One <url> per (entry × live locale), each carrying xhtml:link
+        // hreflang alternates for every live locale + x-default. With one live
+        // locale this is a standard single-locale sitemap; adding a market to
+        // the registry fans every URL out automatically.
+        const defaultLocale = LIVE_LOCALES[0];
+        const urls: string[] = [];
+        for (const e of entries) {
+          const alternates = [
+            ...LIVE_LOCALES.map(
+              (l) => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${xmlEscape(SITE_URL + localizedPath(l, e.path))}"/>`,
+            ),
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(SITE_URL + localizedPath(defaultLocale, e.path))}"/>`,
+          ];
+          for (const l of LIVE_LOCALES) {
+            urls.push(
+              [
+                `  <url>`,
+                `    <loc>${xmlEscape(SITE_URL + localizedPath(l, e.path))}</loc>`,
+                e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
+                e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
+                e.priority ? `    <priority>${e.priority}</priority>` : null,
+                ...alternates,
+                `  </url>`,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            );
+          }
+        }
 
         const xml = [
           `<?xml version="1.0" encoding="UTF-8"?>`,
-          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`,
           ...urls,
           `</urlset>`,
         ].join("\n");

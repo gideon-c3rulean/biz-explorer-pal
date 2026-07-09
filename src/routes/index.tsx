@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
+import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -20,10 +21,11 @@ export const Route = createFileRoute("/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...ogLocaleMeta(),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/")],
     };
   },
   component: Index,

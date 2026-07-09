@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Building2, MapPin } from "lucide-react";
-import { formatAud } from "@/lib/plans";
+import { formatListingPrice } from "@/lib/geo";
 
 export type ListingCardData = {
   id?: string;
@@ -12,13 +12,14 @@ export type ListingCardData = {
   price_cents?: number | null;
   location_city?: string | null;
   location_state?: string | null;
+  country?: string | null;
   is_franchise?: boolean;
   is_confidential?: boolean;
   boosted?: boolean;
 };
 
 export function listingPriceText(l: ListingCardData) {
-  return l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A");
+  return l.price_label || (l.price_cents ? formatListingPrice(l.price_cents, l.country) : "P.O.A");
 }
 
 export function ListingCard({ listing: l }: { listing: ListingCardData }) {
