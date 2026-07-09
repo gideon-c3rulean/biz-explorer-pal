@@ -58,6 +58,7 @@ public class AibbExtractor {
         boolean cli = opt.containsKey("cli") || GraphicsEnvironment.isHeadless();
         if (opt.containsKey("selftest")) { SelfTest.run(); return; }
         if (opt.containsKey("mocktest")) { mockTest(); return; }
+        if (opt.containsKey("aibbtest")) { aibbMockTest(); return; }
 
         if (cli) {
             List<String> dirs = opt.containsKey("url") ? List.of(opt.get("url")) : Arrays.asList(DIRECTORIES);
@@ -105,10 +106,17 @@ public class AibbExtractor {
 
             // Advanced mode: a pasted request is authoritative — sweep straight from it.
             if (manualCurl != null) {
-                log.accept("Using pasted request; sweeping the Australia-wide grid…");
                 Req template = Req.fromCurl(manualCurl);
-                sweepGrid(template, unique);
-                log.accept("Collected " + unique.size() + " unique members.");
+                boolean byAddress = template.body != null
+                        && Pattern.compile("(^|[?&])address=", Pattern.CASE_INSENSITIVE).matcher(template.body).find();
+                if (byAddress) {
+                    log.accept("Using your pasted request; sweeping locations across Australia…");
+                    sweepAddresses(template, unique);
+                } else {
+                    log.accept("Using your pasted request; sweeping the Australia-wide coordinate grid…");
+                    sweepGrid(template, unique);
+                }
+                log.accept("\n✔ " + unique.size() + " unique members");
                 return new ArrayList<>(unique.values());
             }
 
@@ -150,21 +158,44 @@ public class AibbExtractor {
             int i = 0;
             for (double[] p : grid) {
                 i++;
-                Req r = template.withCoords(p[0], p[1]);
-                String body;
                 try {
-                    body = send(r);
-                } catch (Exception e) {
-                    continue;
-                }
-                Object json = Json.tryParse(body);
-                if (json != null) {
-                    for (List<Map<String, Object>> arr : recordArrays(json)) {
-                        for (Map<String, Object> rec : arr) put(out, rec, "grid:" + p[0] + "," + p[1]);
-                    }
-                }
+                    collect(send(template.withCoords(p[0], p[1])), out, "grid:" + p[0] + "," + p[1]);
+                } catch (Exception e) { /* skip this point */ }
                 if (i % 25 == 0) log.accept("    swept " + i + "/" + grid.size() + " points, " + out.size() + " members so far");
+                pause();
             }
+        }
+
+        // Replay a search for each Australian location, rewriting the address field.
+        // Used by directories (like AIBB) that search by place name + radius.
+        void sweepAddresses(Req template, LinkedHashMap<String, Map<String, Object>> out) throws Exception {
+            List<String> locs = Grid.addresses();
+            int i = 0;
+            for (String loc : locs) {
+                i++;
+                try {
+                    collect(send(template.withAddress(loc)), out, "loc:" + loc);
+                } catch (Exception e) { /* skip this location */ }
+                log.accept("    " + i + "/" + locs.size() + "  " + loc + "  →  " + out.size() + " members so far");
+                pause();
+            }
+        }
+
+        // Extract members from one response, whether it's JSON or an HTML result list.
+        void collect(String body, LinkedHashMap<String, Map<String, Object>> out, String source) {
+            Object json = Json.tryParse(body);
+            if (json != null) {
+                for (List<Map<String, Object>> arr : recordArrays(json))
+                    for (Map<String, Object> rec : arr) put(out, rec, source);
+            } else {
+                for (Map<String, Object> rec : parseProfileDirectoryHtml(body)) put(out, rec, source);
+            }
+        }
+
+        // Be gentle: the site is behind a WAF/rate limiter, so space requests out.
+        void pause() {
+            if (NO_PAUSE) return;
+            try { Thread.sleep(350); } catch (InterruptedException ignore) { Thread.currentThread().interrupt(); }
         }
 
         void put(LinkedHashMap<String, Map<String, Object>> out, Map<String, Object> rec, String source) {
@@ -199,6 +230,8 @@ public class AibbExtractor {
 
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+    static volatile boolean NO_PAUSE = false; // tests set this to skip inter-request delays
 
     static boolean isSafeHeader(String k) {
         String lk = k.toLowerCase();
@@ -241,6 +274,9 @@ public class AibbExtractor {
                     case "--data": case "--data-raw": case "--data-binary": case "--data-urlencode": case "-d":
                         if (i + 1 < t.size()) r.body = (r.body == null ? "" : r.body + "&") + t.get(++i);
                         break;
+                    case "-b": case "--cookie":
+                        if (i + 1 < t.size()) r.headers.put("Cookie", t.get(++i));
+                        break;
                     case "--compressed": case "-L": case "--location": case "-s": case "-k": case "-i":
                         break;
                     default:
@@ -257,6 +293,18 @@ public class AibbExtractor {
             r.url = injectCoords(url, lat, lng);
             r.method = method;
             r.body = body == null ? null : injectCoords(body, lat, lng);
+            r.headers = headers;
+            return r;
+        }
+
+        // Replace the address= value (form/query) with a location, keeping every
+        // other field (directoryID, filterIDs, kms, cookies…) exactly as captured.
+        Req withAddress(String location) {
+            String enc = URLEncoder.encode(location, StandardCharsets.UTF_8);
+            Req r = new Req();
+            r.url = rewrite(url, "((?:^|[?&])address=)[^&#]*", enc);
+            r.method = method;
+            r.body = body == null ? null : rewrite(body, "((?:^|[?&])address=)[^&#]*", enc);
             r.headers = headers;
             return r;
         }
@@ -401,6 +449,76 @@ public class AibbExtractor {
                 + pick(rec, "phone", "mobile", "telephone");
     }
 
+    // ———————————————————— AIBB "_profiledirectories" HTML result parser ————————————————————
+    // Each broker is a <div class="well"> block with a stable profile id, an <h2>
+    // name, an <h3> company, and a <dl> of <dt>Label</dt><dd>Value</dd> fields.
+    static List<Map<String, Object>> parseProfileDirectoryHtml(String html) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (html == null || !html.contains("fulllisting/id/")) return out;
+
+        // Slice the page into blocks at each "well" card boundary.
+        List<Integer> starts = new ArrayList<>();
+        Matcher wm = Pattern.compile("<div class=\"well").matcher(html);
+        while (wm.find()) starts.add(wm.start());
+        starts.add(html.length());
+
+        Pattern idP = Pattern.compile("fulllisting/id/(\\d+)");
+        Pattern h2P = Pattern.compile("<h2[^>]*>(.*?)</h2>", Pattern.DOTALL);
+        Pattern h3P = Pattern.compile("<h3[^>]*>(.*?)</h3>", Pattern.DOTALL);
+        Pattern latP = Pattern.compile("data-lat=\"\\s*(-?[0-9.]+)\\s*,\\s*(-?[0-9.]+)");
+        Pattern dtddP = Pattern.compile("<dt>(.*?)</dt>\\s*<dd[^>]*>(.*?)</dd>", Pattern.DOTALL);
+        Pattern pP = Pattern.compile("<p>(.*?)</p>", Pattern.DOTALL);
+
+        for (int i = 0; i + 1 < starts.size(); i++) {
+            String block = html.substring(starts.get(i), starts.get(i + 1));
+            Matcher id = idP.matcher(block);
+            if (!id.find()) continue; // not a member card
+            LinkedHashMap<String, Object> rec = new LinkedHashMap<>();
+            rec.put("profile_id", id.group(1));
+
+            Matcher h2 = h2P.matcher(block);
+            if (h2.find()) rec.put("Name", stripTags(h2.group(1)));
+            Matcher h3 = h3P.matcher(block);
+            if (h3.find()) { String c = stripTags(h3.group(1)); if (!c.isEmpty()) rec.put("Company", c); }
+
+            // Address lines: the <p> tags before the "…km away" note.
+            int cut = block.indexOf("<small");
+            Matcher pm = pP.matcher(cut > 0 ? block.substring(0, cut) : block);
+            List<String> lines = new ArrayList<>();
+            while (pm.find()) { String s = stripTags(pm.group(1)); if (!s.isEmpty()) lines.add(s); }
+            if (!lines.isEmpty()) rec.put("Address", String.join(", ", lines));
+
+            // All labelled fields.
+            Matcher dd = dtddP.matcher(block);
+            while (dd.find()) {
+                String label = stripTags(dd.group(1)).replaceAll(":\\s*$", "").trim();
+                String value = stripTags(dd.group(2));
+                if (!label.isEmpty() && !value.isEmpty() && !rec.containsKey(label)) rec.put(label, value);
+            }
+
+            Matcher lat = latP.matcher(block);
+            if (lat.find()) { rec.put("Latitude", lat.group(1)); rec.put("Longitude", lat.group(2)); }
+
+            rec.put("Profile URL", "https://www.aibb.org.au/_profiledirectories/fulllisting/id/" + id.group(1) + "/dir/19");
+            out.add(rec);
+        }
+        return out;
+    }
+
+    static String stripTags(String s) {
+        return decodeEntities(s.replaceAll("(?s)<[^>]+>", " ")).replaceAll("\\s+", " ").trim();
+    }
+
+    static String decodeEntities(String s) {
+        String o = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&nbsp;", " ");
+        Matcher m = Pattern.compile("&#(\\d+);").matcher(o);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) m.appendReplacement(sb, Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(m.group(1)))));
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
     static String pick(Map<String, Object> rec, String... needles) {
         for (String needle : needles) {
             for (Map.Entry<String, Object> e : rec.entrySet()) {
@@ -450,6 +568,34 @@ public class AibbExtractor {
             return pts;
         }
         static double round(double d) { return Math.round(d * 100d) / 100d; }
+
+        // Capitals + major regional centres across every state/territory. Searched
+        // one at a time with the captured radius; profile-ID de-duplication collapses
+        // the overlaps. Covers where brokers actually cluster, coast to coast.
+        static List<String> addresses() {
+            String[] a = {
+                // NSW / ACT
+                "Sydney NSW", "Parramatta NSW", "Newcastle NSW", "Wollongong NSW", "Central Coast NSW",
+                "Coffs Harbour NSW", "Port Macquarie NSW", "Tamworth NSW", "Dubbo NSW", "Orange NSW",
+                "Wagga Wagga NSW", "Albury NSW", "Nowra NSW", "Canberra ACT",
+                // VIC
+                "Melbourne VIC", "Geelong VIC", "Ballarat VIC", "Bendigo VIC", "Shepparton VIC",
+                "Traralgon VIC", "Mildura VIC", "Warrnambool VIC", "Wodonga VIC",
+                // QLD
+                "Brisbane QLD", "Gold Coast QLD", "Sunshine Coast QLD", "Toowoomba QLD", "Bundaberg QLD",
+                "Hervey Bay QLD", "Rockhampton QLD", "Mackay QLD", "Townsville QLD", "Cairns QLD", "Mount Isa QLD",
+                // WA
+                "Perth WA", "Mandurah WA", "Bunbury WA", "Geraldton WA", "Kalgoorlie WA", "Albany WA",
+                "Broome WA", "Port Hedland WA",
+                // SA
+                "Adelaide SA", "Mount Gambier SA", "Whyalla SA", "Port Lincoln SA", "Port Augusta SA",
+                // TAS
+                "Hobart TAS", "Launceston TAS", "Devonport TAS", "Burnie TAS",
+                // NT
+                "Darwin NT", "Alice Springs NT", "Katherine NT",
+            };
+            return Arrays.asList(a);
+        }
     }
 
     // ————————————————————————————————————————————————————————— minimal JSON parser
@@ -728,9 +874,10 @@ public class AibbExtractor {
 
             JPanel south = new JPanel(new BorderLayout(6, 6));
             JPanel adv = new JPanel(new BorderLayout(4, 4));
-            adv.add(new JLabel("<html><small>Advanced (optional): if auto-extraction finds nothing, open the directory "
-                    + "in your browser, do one search, right-click the search request in DevTools → <i>Copy as cURL</i>, "
-                    + "and paste it here.</small></html>"), BorderLayout.NORTH);
+            adv.add(new JLabel("<html><small><b>Paste the search request here</b> (recommended for AIBB): open the "
+                    + "directory in your browser, do one search, then in DevTools → Network right-click the "
+                    + "<i>search</i> request → <i>Copy as cURL</i> and paste it below. The tool reuses your session "
+                    + "and sweeps every location across Australia.</small></html>"), BorderLayout.NORTH);
             advanced.setLineWrap(true);
             adv.add(new JScrollPane(advanced), BorderLayout.CENTER);
             south.add(adv, BorderLayout.NORTH);
@@ -834,6 +981,31 @@ public class AibbExtractor {
                 }
             });
             failures += check("grid covers AU", () -> Grid.australia().size() > 200);
+            failures += check("curl parses cookie + address", () -> {
+                Req r = Req.fromCurl("curl 'https://x/_profiledirectories/search' "
+                        + "-b 'aws-waf-token=abc; AWSALB=xyz' "
+                        + "--data-raw 'directoryID=19&kms=500&address=sydney&country=Australia'");
+                return r.headers.get("Cookie").contains("aws-waf-token") && r.body.contains("address=sydney");
+            });
+            failures += check("withAddress rewrites only the address", () -> {
+                Req r = new Req(); r.url = "https://x/s"; r.method = "POST";
+                r.body = "directoryID=19&kms=500&address=sydney&country=Australia&filter%5B258%5D=";
+                return r.withAddress("Perth WA").body
+                        .equals("directoryID=19&kms=500&address=Perth+WA&country=Australia&filter%5B258%5D=");
+            });
+            failures += check("parse profiledirectories HTML", () -> {
+                String html = "<div class=\"well \"><div class=\"col-md-2\"><h2>Jason Phillips</h2>"
+                    + "<h3>JNP Advisory</h3><p>1 Bligh Street</p><p>Sydney</p><small><i>less than 0 km away</i></small></div>"
+                    + "<dl class=\"dl-horizontal\"><dt>Phone:</dt> <dd>02 9011 5565</dd>"
+                    + "<dt>Email:</dt> <dd> <a href=\"mailto:jason@x.com\">jason@x.com</a></dd>"
+                    + "<dt>Brokerage Company:</dt><dd class='clearfix'>Groves &amp; Partners</dd></dl>"
+                    + "<a href=\"/_profiledirectories/fulllisting/id/907434/dir/19\" data-lat=\"-33.86, 151.20\">more</a></div>";
+                List<Map<String, Object>> m = parseProfileDirectoryHtml(html);
+                return m.size() == 1 && "Jason Phillips".equals(m.get(0).get("Name"))
+                    && "jason@x.com".equals(m.get(0).get("Email")) && "907434".equals(m.get(0).get("profile_id"))
+                    && "Groves & Partners".equals(m.get(0).get("Brokerage Company"))
+                    && recordKey(m.get(0)).equals("id:907434");
+            });
             System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " TEST(S) FAILED");
             if (failures > 0) System.exit(1);
         }
@@ -874,6 +1046,59 @@ public class AibbExtractor {
         } finally {
             server.stop(0);
         }
+    }
+
+    // End-to-end test of the real AIBB path: a pasted cURL (with cookies + an
+    // address= body) drives an address sweep against a stand-in that mimics the
+    // _profiledirectories HTML, overlapping profiles across cities to prove dedupe.
+    static void aibbMockTest() throws Exception {
+        int port = 8932;
+        boolean[] gotCookie = {false};
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        server.createContext("/_profiledirectories/search", ex -> {
+            if (ex.getRequestHeaders().containsKey("Cookie")) gotCookie[0] = true;
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String addr = param(body, "address").toLowerCase();
+            StringBuilder h = new StringBuilder();
+            if (addr.contains("sydney")) { h.append(well(12, "Jason Phillips", "JNP Advisory", "jason@x.com"));
+                                           h.append(well(13, "Paul de Rome", "Jamieson", "paul@x.com")); }
+            if (addr.contains("melbourne")) { h.append(well(13, "Paul de Rome", "Jamieson", "paul@x.com")); // overlap
+                                              h.append(well(14, "Sam Testa", "Testa & Co", "sam@x.com")); }
+            byte[] b = h.toString().getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        server.start();
+        NO_PAUSE = true;
+        try {
+            String curl = "curl 'http://127.0.0.1:" + port + "/_profiledirectories/search' "
+                    + "-b 'aws-waf-token=abc; AWSALB=xyz' "
+                    + "--data-raw 'directoryID=19&kms=500&address=sydney&country=Australia&filter%5B258%5D='";
+            Extractor ex = new Extractor(curl, s -> {});
+            List<Map<String, Object>> members = ex.run(List.of());
+            Path out = Files.createTempFile("aibb-mock2", ".xlsx");
+            Xlsx.write(out, members);
+            boolean ok = members.size() == 3 && gotCookie[0];
+            System.out.println("AIBB E2E: " + (ok ? "PASS" : "FAIL") + " ("
+                    + members.size() + " members, cookie forwarded=" + gotCookie[0] + ") → " + out);
+            if (!ok) System.exit(1);
+        } finally {
+            server.stop(0);
+            NO_PAUSE = false;
+        }
+    }
+
+    static String well(int id, String name, String company, String email) {
+        return "<div class=\"well \"><div class=\"col-md-2\"><h2>" + name + "</h2><h3>" + company + "</h3>"
+            + "<p>Sydney</p><small><i>1 km away</i></small></div>"
+            + "<dl class=\"dl-horizontal\"><dt>Email:</dt> <dd> <a href=\"mailto:" + email + "\">" + email + "</a></dd>"
+            + "<dt>Mobile:</dt> <dd> 0400 000 000</dd></dl>"
+            + "<a href=\"/_profiledirectories/fulllisting/id/" + id + "/dir/19\" data-lat=\"-33.86, 151.20\">more</a></div>";
+    }
+
+    static String param(String body, String name) {
+        Matcher m = Pattern.compile("(?:^|&)" + name + "=([^&]*)").matcher(body);
+        try { return m.find() ? java.net.URLDecoder.decode(m.group(1), StandardCharsets.UTF_8) : ""; }
+        catch (Exception e) { return ""; }
     }
 
     // A tiny stand-in AIBB directory for end-to-end testing (used by mockTest).

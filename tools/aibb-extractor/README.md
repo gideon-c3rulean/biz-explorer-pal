@@ -38,35 +38,36 @@ CPBB), click **Extract**, and when it finishes you choose where to save the
 java tools/aibb-extractor/AibbExtractor.java --cli --out members.xlsx
 ```
 
-## How it works
+## The reliable way to run it: paste the search request
 
-The AIBB directory is a WordPress radius/map search — you enter a location and it
-returns members near that point. There is no "list everyone" page, so the tool:
+The AIBB directory searches by **location + radius** (e.g. "Sydney" / 500 km) and
+sits behind a web-application firewall, so the most dependable method reuses your
+own browser session:
 
-1. Loads each directory page.
-2. Finds the member data — either **embedded in the page** (map markers) or behind
-   the page's **`admin-ajax` search endpoint**, which it auto-detects (URL, nonce,
-   action).
-3. **Replays the search across ~248 points blanketing Australia** at a wide radius,
-   so every region is covered.
-4. **De-duplicates** the union (by member id → email → name+company+phone).
-5. Writes one row per member; columns are the union of all fields returned, with
-   the common ones (name, company, email, phone, address…) first. Postcodes and
-   phone numbers are written as text so leading zeros survive.
-
-## If it finds nothing (the Advanced box)
-
-Some directories don't expose their data to a plain HTTP request. If auto
-extraction comes up empty:
-
-1. Open the directory in your browser and do one search.
-2. Open DevTools → **Network** tab.
-3. Right-click the search request (the one that returns the member list) →
+1. Open the [directory](https://www.aibb.org.au/about-us/find-an-aibb-member/find-an-aibb-broker/)
+   in Chrome and do **one** search (any location).
+2. Open DevTools (**F12**) → **Network** tab → filter **Fetch/XHR**.
+3. Find the `search` request (its response is the list of brokers), right-click →
    **Copy → Copy as cURL**.
-4. Paste it into the tool's **Advanced** box and Extract.
+4. Paste it into the tool's **Advanced** box and click **Extract**.
 
-The tool takes that exact request, sweeps it across the Australia-wide grid, and
-exports the result. This works no matter what the underlying endpoint looks like.
+The tool then:
+
+1. Reuses your request exactly — endpoint, headers and **cookies** (so it clears
+   the firewall).
+2. **Sweeps ~55 locations across every state and territory**, rewriting only the
+   `address` field each time (a polite ~⅓-second gap between requests).
+3. Parses each broker card — name, company, phone, mobile, email, website,
+   position, specialities, licence numbers, address, profile link.
+4. **De-duplicates** by the broker's stable profile ID, so the same person found
+   from two nearby cities is counted once.
+5. Writes one row per broker; columns are the union of all fields, common ones
+   (name, company, email, phone…) first. Phone numbers and postcodes are written
+   as text so leading zeros survive.
+
+The auto mode (no paste) still works for simpler directories — it loads the page
+and looks for embedded data or an `admin-ajax` endpoint — but for AIBB, paste the
+request.
 
 ## Notes
 
