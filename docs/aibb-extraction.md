@@ -28,9 +28,13 @@ handles the broker, valuer, and CPBB directories.
 
 ## Running it
 
-Requires Node 18+ and Playwright with a Chromium build.
+Playwright is already a dev dependency, so installing the project brings it in.
+The one-time browser download is the only extra step:
 
 ```bash
+bun install            # or: npm install  — pulls in playwright
+bunx playwright install chromium   # or: npx playwright install chromium
+
 # All three directories (broker, valuer, CPBB), headless:
 node scripts/aibb-extract.mjs
 
@@ -42,8 +46,9 @@ node scripts/aibb-extract.mjs --headed \
 node scripts/aibb-extract.mjs --out ./aibb-export
 ```
 
-On the environments this project uses, Playwright and Chromium are pre-installed
-globally — point Node and Playwright at them:
+The script also runs unchanged inside the managed environments this project uses,
+where Playwright and Chromium are pre-installed globally — point Node and
+Playwright at them instead of installing:
 
 ```bash
 NODE_PATH=/opt/node22/lib/node_modules \
