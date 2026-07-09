@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { INDUSTRIES, STATES } from "@/lib/plans";
+import { INDUSTRIES } from "@/lib/plans";
+import { COUNTRIES, DEFAULT_COUNTRY_CODE, getCountry, toMajorAmount, toStoredAmount } from "@/lib/geo";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing } from "@/lib/listing-score";
 import { removeStorageUrls } from "@/lib/storage-paths";
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/edit/$id")({
 
 type Form = {
   title: string; summary: string; description: string; industry: string;
+  country: string;
   price_label: string; price_dollars: string;
   revenue_dollars: string; ebitda_dollars: string; employees: string; established_year: string;
   location_city: string; location_state: string;
@@ -32,9 +34,12 @@ type Form = {
   confidential_details: string;
 };
 
-const toDollars = (cents: number | null | undefined) => (cents ? String(Math.round(cents / 100)) : "");
-const toCents = (dollars: string) => {
-  const n = Math.round(parseFloat(dollars) * 100);
+// Amounts are stored in the listing country's minor units; convert to/from the
+// major units shown in the form using that country's divisor.
+const toMajorStr = (stored: number | null | undefined, countryCode: string) =>
+  stored ? String(Math.round(toMajorAmount(stored, countryCode))) : "";
+const toStored = (major: string, countryCode: string) => {
+  const n = toStoredAmount(parseFloat(major), countryCode);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
@@ -69,19 +74,21 @@ function EditListing() {
         .then((r) => r, () => ({ data: null }));
       setListing(data);
       setImages(data.images?.length ? data.images : data.image_url ? [data.image_url] : []);
+      const cc = (data as { country?: string }).country ?? DEFAULT_COUNTRY_CODE;
       setForm({
         title: data.title ?? "",
         summary: data.summary ?? "",
         description: data.description ?? "",
         industry: data.industry ?? INDUSTRIES[0],
+        country: cc,
         price_label: data.price_label ?? "",
-        price_dollars: toDollars(data.price_cents),
-        revenue_dollars: toDollars(data.revenue_cents),
-        ebitda_dollars: toDollars(data.ebitda_cents),
+        price_dollars: toMajorStr(data.price_cents, cc),
+        revenue_dollars: toMajorStr(data.revenue_cents, cc),
+        ebitda_dollars: toMajorStr(data.ebitda_cents, cc),
         employees: data.employees != null ? String(data.employees) : "",
         established_year: data.established_year != null ? String(data.established_year) : "",
         location_city: data.location_city ?? "",
-        location_state: data.location_state ?? "NSW",
+        location_state: data.location_state ?? getCountry(cc).regions[0],
         is_franchise: !!data.is_franchise,
         is_confidential: !!data.is_confidential,
         confidential_details: conf?.details ?? "",
@@ -92,8 +99,8 @@ function EditListing() {
   const quality = useMemo(() => form ? scoreListing({
     title: form.title, summary: form.summary, description: form.description,
     images, image_url: images[0] ?? null,
-    price_label: form.price_label, price_cents: toCents(form.price_dollars),
-    revenue_cents: toCents(form.revenue_dollars), ebitda_cents: toCents(form.ebitda_dollars),
+    price_label: form.price_label, price_cents: toStored(form.price_dollars, form.country),
+    revenue_cents: toStored(form.revenue_dollars, form.country), ebitda_cents: toStored(form.ebitda_dollars, form.country),
     employees: form.employees ? Number(form.employees) : null,
     established_year: form.established_year ? Number(form.established_year) : null,
     location_city: form.location_city,
@@ -138,9 +145,9 @@ function EditListing() {
       description: form.description || null,
       industry: form.industry,
       price_label: form.price_label || null,
-      price_cents: toCents(form.price_dollars),
-      revenue_cents: toCents(form.revenue_dollars),
-      ebitda_cents: toCents(form.ebitda_dollars),
+      price_cents: toStored(form.price_dollars, form.country),
+      revenue_cents: toStored(form.revenue_dollars, form.country),
+      ebitda_cents: toStored(form.ebitda_dollars, form.country),
       employees: form.employees ? Number(form.employees) : null,
       established_year: form.established_year ? Number(form.established_year) : null,
       location_city: form.location_city || null,
@@ -149,16 +156,18 @@ function EditListing() {
       image_url: images[0] ?? null,
       images,
     };
+    // Columns from later migrations — dropped on the retry if the server's
+    // schema is behind, so the core save always succeeds.
+    const optional = { is_confidential: form.is_confidential, country: form.country };
 
-    let confPending = false;
-    let { error } = await supabase.from("listings")
-      .update({ ...base, is_confidential: form.is_confidential }).eq("id", listing.id);
+    let optionalPending = false;
+    let { error } = await supabase.from("listings").update({ ...base, ...optional }).eq("id", listing.id);
     if (error && isSchemaCacheError(error)) {
-      // Confidential-sale migration not applied yet — save everything else.
-      confPending = true;
+      optionalPending = true;
       ({ error } = await supabase.from("listings").update(base).eq("id", listing.id));
     }
     if (error) { setSaving(false); setErr(error.message); return; }
+    let confPending = optionalPending;
 
     if (!confPending && (form.is_confidential || form.confidential_details)) {
       const { error: confErr } = await supabase.from("listing_confidential").upsert({
@@ -170,8 +179,8 @@ function EditListing() {
         else { setSaving(false); setErr(confErr.message); return; }
       }
     }
-    if (confPending && (form.is_confidential || form.confidential_details)) {
-      setNote("Saved — but confidential-sale features aren't enabled on the server yet (database migrations pending), so those settings weren't stored.");
+    if (optionalPending && (form.is_confidential || form.confidential_details || form.country !== DEFAULT_COUNTRY_CODE)) {
+      setNote("Saved — but some newer fields (confidential sale / country) aren't enabled on the server yet (database migrations pending), so those weren't stored.");
     }
     // The listing no longer references the removed photos — safe to delete.
     if (pendingRemovals.length) {
@@ -194,6 +203,11 @@ function EditListing() {
     </div>
   );
   if (!form || !listing) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+
+  const f = form; // non-null within render
+  const country = getCountry(f.country);
+  const changeCountry = (code: string) =>
+    setForm({ ...f, country: code, location_state: getCountry(code).regions[0] });
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -224,25 +238,30 @@ function EditListing() {
           <Field label="Full description"><Textarea rows={8} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
 
           <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Country">
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={f.country} onChange={(e) => changeCountry(e.target.value)}>
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
+            </Field>
             <Field label="Industry">
               <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })}>
                 {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
               </select>
             </Field>
-            <Field label="State">
+            <Field label={country.regionLabel}>
               <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.location_state} onChange={(e) => setForm({ ...form, location_state: e.target.value })}>
-                {STATES.map((s) => <option key={s}>{s}</option>)}
+                {country.regions.map((s) => <option key={s}>{s}</option>)}
               </select>
             </Field>
             <Field label="City / suburb"><Input value={form.location_city} onChange={(e) => setForm({ ...form, location_city: e.target.value })} /></Field>
-            <Field label="Price label (e.g. P.O.A or $290,000 + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
-            <Field label="Numeric price (AUD)"><Input type="number" min="0" value={form.price_dollars} onChange={(e) => setForm({ ...form, price_dollars: e.target.value })} /></Field>
+            <Field label="Price label (e.g. P.O.A or + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
+            <Field label={`Numeric price (${country.currency})`}><Input type="number" min="0" value={form.price_dollars} onChange={(e) => setForm({ ...form, price_dollars: e.target.value })} /></Field>
           </div>
 
           <h2 className="font-semibold text-sm mt-2 -mb-1">Financials & profile <span className="font-normal text-muted-foreground">(lift your quality score — buyers filter on these)</span></h2>
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Annual revenue (AUD)"><Input type="number" min="0" value={form.revenue_dollars} onChange={(e) => setForm({ ...form, revenue_dollars: e.target.value })} /></Field>
-            <Field label="EBITDA / owner's earnings (AUD)"><Input type="number" min="0" value={form.ebitda_dollars} onChange={(e) => setForm({ ...form, ebitda_dollars: e.target.value })} /></Field>
+            <Field label={`Annual revenue (${country.currency})`}><Input type="number" min="0" value={form.revenue_dollars} onChange={(e) => setForm({ ...form, revenue_dollars: e.target.value })} /></Field>
+            <Field label={`EBITDA / owner's earnings (${country.currency})`}><Input type="number" min="0" value={form.ebitda_dollars} onChange={(e) => setForm({ ...form, ebitda_dollars: e.target.value })} /></Field>
             <Field label="Employees"><Input type="number" min="0" value={form.employees} onChange={(e) => setForm({ ...form, employees: e.target.value })} /></Field>
             <Field label="Year established"><Input type="number" min="1800" max="2100" value={form.established_year} onChange={(e) => setForm({ ...form, established_year: e.target.value })} /></Field>
           </div>

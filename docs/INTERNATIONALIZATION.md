@@ -55,6 +55,29 @@ pages actually resolve with Bahasa Indonesia content.
 On step 4, hreflang alternates, `og:locale:alternate`, and the sitemap begin
 including `id-ID`/`/id` automatically — no other code changes.
 
+## Multi-country data layer (backend)
+
+`src/lib/geo.ts` is the single source of truth for markets the **data** layer
+supports — currently AU, NZ, US, GB, CA, IE, SG, ZA and ID. Each country
+defines its currency, `currencyDivisor` (how amounts are stored — AUD in cents,
+IDR in whole rupiah), region label and first-level regions.
+
+- `listings.country` + `profiles.country` columns (migration
+  `20260704000000_listing_country.sql`), default `AU`; currency is **derived**
+  from the country (no redundant currency column).
+- Sell + edit forms: a Country selector drives the region dropdown (labelled
+  per market — State/Province/Region) and the price/financial inputs
+  (labelled in that country's currency; stored via the country's divisor).
+- Browse: a country filter; region and price-band filters scope to the chosen
+  country (a price band only means something within one currency).
+- Every listing price renders in its own currency via `formatListingPrice`
+  (cards, detail, dashboard) and the Product/Offer structured data uses the
+  listing's `priceCurrency`.
+
+`enabled` (selectable for data) is separate from a locale's SEO `live` flag:
+all nine countries are enabled for listing/search today, while dedicated SEO
+locale routes light up per market as content is added.
+
 ## What already works (AU, today)
 
 - Correct `en-AU` hreflang + `x-default` on all indexable pages, matching

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { formatAud } from "@/lib/plans";
+import { formatListingPrice } from "@/lib/geo";
 import { useAuth } from "@/hooks/use-auth";
 import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -13,6 +13,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { getCountry } from "@/lib/geo";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
@@ -55,8 +56,8 @@ export const Route = createFileRoute("/listings/$slug")({
         image: image || undefined,
         offers: {
           "@type": "Offer",
-          priceCurrency: "AUD",
-          price: l.price_cents ? Math.round(l.price_cents / 100) : undefined,
+          priceCurrency: getCountry(l.country).currency,
+          price: l.price_cents ? Math.round(l.price_cents / getCountry(l.country).currencyDivisor) : undefined,
           availability: "https://schema.org/InStock",
           url,
         },
@@ -215,10 +216,10 @@ function ListingDetail() {
             })()}
 
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatAud(listing.price_cents) : "P.O.A")} />
+              <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatListingPrice(listing.price_cents, listing.country) : "P.O.A")} />
               <Fact label="Type" value={listing.is_franchise ? "Franchise" : "Business"} />
-              <Fact label="Revenue" value={listing.revenue_cents ? formatAud(listing.revenue_cents) : "—"} />
-              <Fact label="EBITDA" value={listing.ebitda_cents ? formatAud(listing.ebitda_cents) : "—"} />
+              <Fact label="Revenue" value={listing.revenue_cents ? formatListingPrice(listing.revenue_cents, listing.country) : "—"} />
+              <Fact label="EBITDA" value={listing.ebitda_cents ? formatListingPrice(listing.ebitda_cents, listing.country) : "—"} />
               <Fact label="Employees" value={listing.employees ?? "—"} />
               <Fact label="Established" value={listing.established_year ?? "—"} />
             </div>

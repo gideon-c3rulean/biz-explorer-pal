@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { formatAud } from "@/lib/plans";
+import { formatListingPrice } from "@/lib/geo";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
 import { ImportListings } from "@/components/site/ImportListings";
@@ -287,7 +287,7 @@ function Dashboard() {
                         <div className="min-w-0 flex-1">
                           <Link to="/listings/$slug" params={{ slug: l.slug }} className="font-semibold hover:text-brand truncate block">{l.title}</Link>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatAud(l.price_cents) : "P.O.A")}
+                            {l.industry} · {l.location_city || l.location_state || "Australia"} · {l.price_label || (l.price_cents ? formatListingPrice(l.price_cents, l.country) : "P.O.A")}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 text-xs flex-wrap">

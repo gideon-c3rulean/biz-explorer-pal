@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { INDUSTRIES, STATES } from "@/lib/plans";
+import { INDUSTRIES } from "@/lib/plans";
+import { COUNTRIES, DEFAULT_COUNTRY_CODE, getCountry, toStoredAmount } from "@/lib/geo";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing } from "@/lib/listing-score";
 import { removeStorageUrls } from "@/lib/storage-paths";
@@ -50,10 +51,17 @@ function SellPage() {
 
   const [form, setForm] = useState({
     title: "", summary: "", description: "", industry: INDUSTRIES[0],
-    price_label: "", price_cents: "", location_city: "", location_state: "NSW",
+    country: DEFAULT_COUNTRY_CODE,
+    price_label: "", price_cents: "", location_city: "", location_state: getCountry(DEFAULT_COUNTRY_CODE).regions[0],
     is_franchise: false, boosted: false,
     is_confidential: false, confidential_details: "",
   });
+  const country = getCountry(form.country);
+
+  // When the country changes, reset the region to that country's first option.
+  function setCountry(code: string) {
+    setForm((f) => ({ ...f, country: code, location_state: getCountry(code).regions[0] }));
+  }
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signup", redirect: "/sell" } });
@@ -87,7 +95,7 @@ function SellPage() {
     images,
     image_url: images[0] ?? null,
     price_label: form.price_label,
-    price_cents: form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) || null : null,
+    price_cents: form.price_cents ? toStoredAmount(parseFloat(form.price_cents), form.country) || null : null,
     location_city: form.location_city,
     // revenue/EBITDA/employees/established aren't captured on this form yet —
     // exclude them from the live meter so a complete form can reach 100.
@@ -139,7 +147,7 @@ function SellPage() {
       p_description: form.description,
       p_industry: form.industry,
       p_price_label: form.price_label || (null as unknown as string),
-      p_price_cents: (form.price_cents ? Math.round(parseFloat(form.price_cents) * 100) : null) as unknown as number,
+      p_price_cents: (form.price_cents ? toStoredAmount(parseFloat(form.price_cents), form.country) : null) as unknown as number,
       p_location_city: form.location_city || (null as unknown as string),
       p_location_state: form.location_state,
       p_image_url: images[0] || (null as unknown as string),
@@ -148,6 +156,12 @@ function SellPage() {
       p_images: images,
     } as any);
     if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
+    // The RPC defaults new listings to AU; persist a different market separately.
+    // Swallow schema-cache errors so it still works before the country migration.
+    if (form.country !== DEFAULT_COUNTRY_CODE && newId) {
+      await supabase.from("listings").update({ country: form.country }).eq("id", newId as unknown as string)
+        .then((r) => r, () => ({}));
+    }
     if (form.is_confidential && newId) {
       // Flag the listing and store the gated payload; RLS restricts both to the owner.
       await supabase.from("listings").update({ is_confidential: true }).eq("id", newId as unknown as string);
@@ -192,19 +206,24 @@ function SellPage() {
           <Field label="Full description"><Textarea required rows={6} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
 
           <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Country">
+              <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.country} onChange={(e) => setCountry(e.target.value)}>
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
+            </Field>
             <Field label="Industry">
               <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })}>
                 {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
               </select>
             </Field>
-            <Field label="State">
+            <Field label={country.regionLabel}>
               <select className="h-10 rounded-lg border border-input bg-background px-3" value={form.location_state} onChange={(e) => setForm({ ...form, location_state: e.target.value })}>
-                {STATES.map((s) => <option key={s}>{s}</option>)}
+                {country.regions.map((s) => <option key={s}>{s}</option>)}
               </select>
             </Field>
             <Field label="City / suburb"><Input value={form.location_city} onChange={(e) => setForm({ ...form, location_city: e.target.value })} /></Field>
-            <Field label="Price label (e.g. P.O.A or $290,000 + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
-            <Field label="Numeric price (AUD, optional)"><Input type="number" min="0" value={form.price_cents} onChange={(e) => setForm({ ...form, price_cents: e.target.value })} /></Field>
+            <Field label="Price label (e.g. P.O.A or + SAV)"><Input value={form.price_label} onChange={(e) => setForm({ ...form, price_label: e.target.value })} /></Field>
+            <Field label={`Numeric price (${country.currency}, optional)`}><Input type="number" min="0" value={form.price_cents} onChange={(e) => setForm({ ...form, price_cents: e.target.value })} /></Field>
           </div>
 
           <Field label={`Photos${images.length ? ` (${images.length})` : ""}`}>
