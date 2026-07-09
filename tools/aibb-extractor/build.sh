@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 rm -rf build
 mkdir -p build
-javac -d build AibbExtractor.java
+# --release 11 so the jar runs on any Java 11 or newer, not just the build JDK.
+javac --release 11 -d build AibbExtractor.java
 ( cd build && jar --create --file ../aibb-extractor.jar --main-class AibbExtractor . )
 rm -rf build
 echo "Built aibb-extractor.jar"

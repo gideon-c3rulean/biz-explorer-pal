@@ -226,20 +226,25 @@ public class AibbExtractor {
             for (int i = 0; i < t.size(); i++) {
                 String a = t.get(i);
                 switch (a) {
-                    case "curl" -> {}
-                    case "-X", "--request" -> { if (i + 1 < t.size()) r.method = t.get(++i); }
-                    case "-H", "--header" -> {
+                    case "curl":
+                        break;
+                    case "-X": case "--request":
+                        if (i + 1 < t.size()) r.method = t.get(++i);
+                        break;
+                    case "-H": case "--header":
                         if (i + 1 < t.size()) {
                             String h = t.get(++i);
                             int c = h.indexOf(':');
                             if (c > 0) r.headers.put(h.substring(0, c).trim(), h.substring(c + 1).trim());
                         }
-                    }
-                    case "--data", "--data-raw", "--data-binary", "--data-urlencode", "-d" -> {
+                        break;
+                    case "--data": case "--data-raw": case "--data-binary": case "--data-urlencode": case "-d":
                         if (i + 1 < t.size()) r.body = (r.body == null ? "" : r.body + "&") + t.get(++i);
-                    }
-                    case "--compressed", "-L", "--location", "-s", "-k", "-i" -> {}
-                    default -> { if ((a.startsWith("http://") || a.startsWith("https://")) && r.url == null) r.url = a; }
+                        break;
+                    case "--compressed": case "-L": case "--location": case "-s": case "-k": case "-i":
+                        break;
+                    default:
+                        if ((a.startsWith("http://") || a.startsWith("https://")) && r.url == null) r.url = a;
                 }
             }
             if (r.url == null) throw new IllegalArgumentException("No URL found in the pasted request");
@@ -359,13 +364,14 @@ public class AibbExtractor {
         while (!stack.isEmpty()) {
             Object node = stack.pop();
             if (node == null || !seen.add(node)) continue;
-            if (node instanceof List<?> list) {
+            if (node instanceof List) {
+                List<?> list = (List<?>) node;
                 List<Map<String, Object>> objs = new ArrayList<>();
                 for (Object x : list) if (x instanceof Map) objs.add((Map<String, Object>) x);
                 if (!objs.isEmpty() && looksLikeMembers(objs)) out.add(objs);
                 for (Object x : list) stack.push(x);
-            } else if (node instanceof Map<?, ?> map) {
-                for (Object v : map.values()) stack.push(v);
+            } else if (node instanceof Map) {
+                for (Object v : ((Map<?, ?>) node).values()) stack.push(v);
             }
         }
         return out;
@@ -471,14 +477,14 @@ public class AibbExtractor {
             Object parseValue() {
                 skipWs();
                 char c = peek();
-                return switch (c) {
-                    case '{' -> parseObject();
-                    case '[' -> parseArray();
-                    case '"' -> parseString();
-                    case 't', 'f' -> parseBool();
-                    case 'n' -> parseNull();
-                    default -> parseNumber();
-                };
+                switch (c) {
+                    case '{': return parseObject();
+                    case '[': return parseArray();
+                    case '"': return parseString();
+                    case 't': case 'f': return parseBool();
+                    case 'n': return parseNull();
+                    default: return parseNumber();
+                }
             }
 
             Map<String, Object> parseObject() {
@@ -523,16 +529,16 @@ public class AibbExtractor {
                     if (c == '\\') {
                         char e = next();
                         switch (e) {
-                            case '"' -> sb.append('"');
-                            case '\\' -> sb.append('\\');
-                            case '/' -> sb.append('/');
-                            case 'b' -> sb.append('\b');
-                            case 'f' -> sb.append('\f');
-                            case 'n' -> sb.append('\n');
-                            case 'r' -> sb.append('\r');
-                            case 't' -> sb.append('\t');
-                            case 'u' -> { sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16)); i += 4; }
-                            default -> throw err("bad escape");
+                            case '"': sb.append('"'); break;
+                            case '\\': sb.append('\\'); break;
+                            case '/': sb.append('/'); break;
+                            case 'b': sb.append('\b'); break;
+                            case 'f': sb.append('\f'); break;
+                            case 'n': sb.append('\n'); break;
+                            case 'r': sb.append('\r'); break;
+                            case 't': sb.append('\t'); break;
+                            case 'u': sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16)); i += 4; break;
+                            default: throw err("bad escape");
                         }
                     } else sb.append(c);
                 }
@@ -650,7 +656,7 @@ public class AibbExtractor {
         }
 
         static String stringify(Object v) {
-            if (v instanceof Double d) { return (d == Math.floor(d) && !d.isInfinite()) ? String.valueOf(d.longValue()) : d.toString(); }
+            if (v instanceof Double) { Double d = (Double) v; return (d == Math.floor(d) && !d.isInfinite()) ? String.valueOf(d.longValue()) : d.toString(); }
             if (v instanceof Map || v instanceof List) return v.toString();
             return v.toString();
         }
@@ -667,12 +673,12 @@ public class AibbExtractor {
             for (int i = 0; i < s.length(); i++) {
                 char c = s.charAt(i);
                 switch (c) {
-                    case '&' -> o.append("&amp;");
-                    case '<' -> o.append("&lt;");
-                    case '>' -> o.append("&gt;");
-                    case '"' -> o.append("&quot;");
-                    case '\'' -> o.append("&apos;");
-                    default -> { if (c >= 0x20 || c == '\t' || c == '\n' || c == '\r') o.append(c); }
+                    case '&': o.append("&amp;"); break;
+                    case '<': o.append("&lt;"); break;
+                    case '>': o.append("&gt;"); break;
+                    case '"': o.append("&quot;"); break;
+                    case '\'': o.append("&apos;"); break;
+                    default: if (c >= 0x20 || c == '\t' || c == '\n' || c == '\r') o.append(c);
                 }
             }
             return o.toString();
