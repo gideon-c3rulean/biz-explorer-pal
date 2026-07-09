@@ -168,37 +168,6 @@ function Index() {
               <span className="ml-auto"><Link to="/listings" className="text-white/85 hover:text-white">Browse all ›</Link></span>
             </div>
           </form>
-
-          <dl className="mt-8 grid grid-cols-3 gap-4 max-w-xl text-center md:text-left">
-            {[
-              ["2,400+", "active listings"],
-              ["180+", "verified brokers"],
-              ["$1.2B", "lifetime sales"],
-            ].map(([n, l]) => (
-              <div key={l as string}>
-                <dt className="text-xl md:text-2xl font-semibold text-white">{n}</dt>
-                <dd className="text-[11px] uppercase tracking-wider text-white/60">{l}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-
-      {/* Featured brands strip */}
-      <section className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-10">
-          <div className="flex items-baseline justify-between mb-5">
-            <h2 className="text-base font-semibold uppercase tracking-[0.18em] text-muted-foreground">Featured brands</h2>
-            <Link to="/listings" search={{ franchise: true }} className="text-xs text-brand hover:underline">All franchises ›</Link>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            {["Link Business", "Jamaica Blue", "Noodle Box", "JAX Tyres & Auto", "Urban Clean", "Utopia"].map((b) => (
-              <div key={b} className="h-16 rounded-xl border border-border bg-white grid place-items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/30 transition">
-                {b}
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
