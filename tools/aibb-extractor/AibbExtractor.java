@@ -273,9 +273,15 @@ public class AibbExtractor {
     }
 
     static String replaceParam(String s, String nameAlt, String value) {
-        // matches ?name=…  &name=…  name=… (URL query or form body)
-        Pattern p = Pattern.compile("((?:^|[?&])" + nameAlt + "=)[^&#\\s]*", Pattern.CASE_INSENSITIVE);
-        Matcher m = p.matcher(s);
+        // Query string / form body:  ?name=…  &name=…  name=…
+        String out = rewrite(s, "((?:^|[?&])" + nameAlt + "=)[^&#\\s]*", value);
+        // JSON body:  "name": -33.5   or   "name":"-33.5"
+        out = rewrite(out, "(\"" + nameAlt + "\"\\s*:\\s*\"?)-?[0-9.]+", value);
+        return out;
+    }
+
+    static String rewrite(String s, String regex, String value) {
+        Matcher m = Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(s);
         StringBuilder sb = new StringBuilder();
         while (m.find()) m.appendReplacement(sb, Matcher.quoteReplacement(m.group(1) + value));
         m.appendTail(sb);
@@ -803,6 +809,10 @@ public class AibbExtractor {
             failures += check("coord injection (url)", () ->
                 injectCoords("https://x/api?latitude=0&longitude=0&distance=25", -27.47, 153.02)
                     .equals("https://x/api?latitude=-27.47&longitude=153.02&distance=500"));
+            failures += check("coord injection (json body)", () -> {
+                String r = injectCoords("{\"lat\":-33.0,\"lng\":151.0,\"radius\":50}", -37.81, 144.96);
+                return r.contains("\"lat\":-37.81") && r.contains("\"lng\":144.96") && r.contains("\"radius\":500");
+            });
             failures += check("curl parse", () -> {
                 Req r = Req.fromCurl("curl 'https://x/wp-admin/admin-ajax.php' -X POST -H 'Content-Type: text/plain' --data-raw 'action=store_search&lat=0&lng=0'");
                 return r.method.equals("POST") && r.url.contains("admin-ajax") && r.body.contains("action=store_search");
