@@ -55,15 +55,24 @@ The tool then:
 
 1. Reuses your request exactly — endpoint, headers and **cookies** (so it clears
    the firewall).
-2. **Sweeps ~55 locations across every state and territory**, rewriting only the
-   `address` field each time (a polite ~⅓-second gap between requests).
+2. **Sweeps ~175 locations suburb-by-suburb**, rewriting the `address` and the
+   radius each time (a polite ~⅓-second gap between requests). Capital-city
+   suburbs use a **tiny 15 km radius** so each search stays under the site's
+   per-search result cap; regional towns use a wider radius to cover the sparse
+   areas between metros.
 3. Parses each broker card — name, company, phone, mobile, email, website,
    position, specialities, licence numbers, address, profile link.
 4. **De-duplicates** by the broker's stable profile ID, so the same person found
-   from two nearby cities is counted once.
+   from several nearby searches is counted once.
 5. Writes one row per broker; columns are the union of all fields, common ones
    (name, company, email, phone…) first. Phone numbers and postcodes are written
    as text so leading zeros survive.
+
+> Why suburb-by-suburb: the directory appears to cap how many results a single
+> search returns, so one wide "Sydney / 500 km" search misses brokers past the
+> cap. Many small-radius searches keep every result set under the cap and, taken
+> together, blanket the whole country. If a search still comes back at the cap the
+> tool prints a ⚠ so you know that spot needs a tighter radius.
 
 The auto mode (no paste) still works for simpler directories — it loads the page
 and looks for embedded data or an `admin-ajax` endpoint — but for AIBB, paste the

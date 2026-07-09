@@ -166,30 +166,43 @@ public class AibbExtractor {
             }
         }
 
-        // Replay a search for each Australian location, rewriting the address field.
-        // Used by directories (like AIBB) that search by place name + radius.
+        // Replay a small-radius search for every place across Australia, rewriting
+        // the address + radius. Dense metro suburbs (tiny radius) beat any per-search
+        // cap; regional towns (wider radius) mop up the sparse areas. De-dup by
+        // profile id collapses the heavy overlap.
         void sweepAddresses(Req template, LinkedHashMap<String, Map<String, Object>> out) throws Exception {
-            List<String> locs = Grid.addresses();
+            List<Object[]> locs = Grid.searchPoints();
+            log.accept("Sweeping " + locs.size() + " locations suburb-by-suburb (small radius)…");
             int i = 0;
-            for (String loc : locs) {
+            for (Object[] loc : locs) {
                 i++;
+                String place = (String) loc[0];
+                int kms = (Integer) loc[1];
+                int found = 0;
                 try {
-                    collect(send(template.withAddress(loc)), out, "loc:" + loc);
+                    found = collect(send(template.withSearch(place, kms)), out, "loc:" + place);
                 } catch (Exception e) { /* skip this location */ }
-                log.accept("    " + i + "/" + locs.size() + "  " + loc + "  →  " + out.size() + " members so far");
+                // A near-constant large count across searches means the server is
+                // capping result sets — flag it so we can tighten the radius.
+                if (found >= 38) log.accept("    ⚠ " + place + " returned " + found + " (radius may be too wide here)");
+                if (i % 10 == 0 || i == locs.size())
+                    log.accept("    " + i + "/" + locs.size() + "  (" + place + ")  →  " + out.size() + " members so far");
                 pause();
             }
         }
 
-        // Extract members from one response, whether it's JSON or an HTML result list.
-        void collect(String body, LinkedHashMap<String, Map<String, Object>> out, String source) {
+        // Extract members from one response, whether it's JSON or an HTML result
+        // list; returns how many records this single response contained.
+        int collect(String body, LinkedHashMap<String, Map<String, Object>> out, String source) {
+            int n = 0;
             Object json = Json.tryParse(body);
             if (json != null) {
                 for (List<Map<String, Object>> arr : recordArrays(json))
-                    for (Map<String, Object> rec : arr) put(out, rec, source);
+                    for (Map<String, Object> rec : arr) { put(out, rec, source); n++; }
             } else {
-                for (Map<String, Object> rec : parseProfileDirectoryHtml(body)) put(out, rec, source);
+                for (Map<String, Object> rec : parseProfileDirectoryHtml(body)) { put(out, rec, source); n++; }
             }
+            return n;
         }
 
         // Be gentle: the site is behind a WAF/rate limiter, so space requests out.
@@ -297,16 +310,23 @@ public class AibbExtractor {
             return r;
         }
 
-        // Replace the address= value (form/query) with a location, keeping every
-        // other field (directoryID, filterIDs, kms, cookies…) exactly as captured.
-        Req withAddress(String location) {
+        // Replace the address= value and the kms= radius, keeping every other field
+        // (directoryID, filterIDs, cookies…) exactly as captured. Small radius +
+        // many close points keeps each search under any server-side result cap.
+        Req withSearch(String location, int kms) {
             String enc = URLEncoder.encode(location, StandardCharsets.UTF_8);
             Req r = new Req();
-            r.url = rewrite(url, "((?:^|[?&])address=)[^&#]*", enc);
+            r.url = patchSearch(url, enc, kms);
             r.method = method;
-            r.body = body == null ? null : rewrite(body, "((?:^|[?&])address=)[^&#]*", enc);
+            r.body = body == null ? null : patchSearch(body, enc, kms);
             r.headers = headers;
             return r;
+        }
+
+        static String patchSearch(String s, String encAddress, int kms) {
+            String out = rewrite(s, "((?:^|[?&])address=)[^&#]*", encAddress);
+            out = rewrite(out, "((?:^|[?&])kms=)[^&#]*", String.valueOf(kms));
+            return out;
         }
     }
 
@@ -569,33 +589,82 @@ public class AibbExtractor {
         }
         static double round(double d) { return Math.round(d * 100d) / 100d; }
 
-        // Capitals + major regional centres across every state/territory. Searched
-        // one at a time with the captured radius; profile-ID de-duplication collapses
-        // the overlaps. Covers where brokers actually cluster, coast to coast.
-        static List<String> addresses() {
-            String[] a = {
-                // NSW / ACT
-                "Sydney NSW", "Parramatta NSW", "Newcastle NSW", "Wollongong NSW", "Central Coast NSW",
-                "Coffs Harbour NSW", "Port Macquarie NSW", "Tamworth NSW", "Dubbo NSW", "Orange NSW",
-                "Wagga Wagga NSW", "Albury NSW", "Nowra NSW", "Canberra ACT",
-                // VIC
-                "Melbourne VIC", "Geelong VIC", "Ballarat VIC", "Bendigo VIC", "Shepparton VIC",
-                "Traralgon VIC", "Mildura VIC", "Warrnambool VIC", "Wodonga VIC",
-                // QLD
-                "Brisbane QLD", "Gold Coast QLD", "Sunshine Coast QLD", "Toowoomba QLD", "Bundaberg QLD",
-                "Hervey Bay QLD", "Rockhampton QLD", "Mackay QLD", "Townsville QLD", "Cairns QLD", "Mount Isa QLD",
-                // WA
-                "Perth WA", "Mandurah WA", "Bunbury WA", "Geraldton WA", "Kalgoorlie WA", "Albany WA",
-                "Broome WA", "Port Hedland WA",
-                // SA
-                "Adelaide SA", "Mount Gambier SA", "Whyalla SA", "Port Lincoln SA", "Port Augusta SA",
-                // TAS
-                "Hobart TAS", "Launceston TAS", "Devonport TAS", "Burnie TAS",
-                // NT
-                "Darwin NT", "Alice Springs NT", "Katherine NT",
-            };
-            return Arrays.asList(a);
+        // Two-tier coverage. METRO suburbs are searched with a tiny radius so each
+        // result set stays under any per-search cap; there are enough of them to
+        // blanket the capital cities where brokers concentrate. REGIONAL towns use a
+        // wider radius to sweep up the sparsely-populated rest of the country (few
+        // brokers each, so no cap risk). Every point returns {place, radiusKm}.
+        static final int METRO_KM = 15;
+        static final int REGIONAL_KM = 120;
+
+        static List<Object[]> searchPoints() {
+            List<Object[]> pts = new ArrayList<>();
+            for (String s : METRO) pts.add(new Object[]{s, METRO_KM});
+            for (String s : REGIONAL) pts.add(new Object[]{s, REGIONAL_KM});
+            return pts;
         }
+
+        // Dense suburb-level points across the eight capitals + satellite cities.
+        static final String[] METRO = {
+            // Greater Sydney
+            "Sydney NSW 2000", "North Sydney NSW", "Chatswood NSW", "St Leonards NSW", "Crows Nest NSW",
+            "Neutral Bay NSW", "Manly NSW", "Dee Why NSW", "Mona Vale NSW", "Hornsby NSW",
+            "Macquarie Park NSW", "Ryde NSW", "Parramatta NSW", "Castle Hill NSW", "Blacktown NSW",
+            "Penrith NSW", "Liverpool NSW", "Bankstown NSW", "Hurstville NSW", "Sutherland NSW",
+            "Cronulla NSW", "Rockdale NSW", "Bondi Junction NSW", "Surry Hills NSW", "Pyrmont NSW",
+            "Alexandria NSW", "Burwood NSW", "Ashfield NSW", "Leichhardt NSW", "Campbelltown NSW",
+            // Newcastle / Central Coast / Wollongong
+            "Newcastle NSW 2300", "Charlestown NSW", "Maitland NSW", "Gosford NSW", "Tuggerah NSW",
+            "Wollongong NSW 2500", "Shellharbour NSW",
+            // Greater Melbourne
+            "Melbourne VIC 3000", "South Yarra VIC", "Richmond VIC", "St Kilda VIC", "Hawthorn VIC",
+            "Camberwell VIC", "Box Hill VIC", "Doncaster VIC", "Glen Waverley VIC", "Ringwood VIC",
+            "Dandenong VIC", "Frankston VIC", "Cheltenham VIC", "Brighton VIC", "Footscray VIC",
+            "Sunshine VIC", "Werribee VIC", "Melton VIC", "Essendon VIC", "Moonee Ponds VIC",
+            "Preston VIC", "Brunswick VIC", "Bundoora VIC", "Craigieburn VIC", "Dandenong South VIC",
+            // South East Queensland
+            "Brisbane QLD 4000", "Fortitude Valley QLD", "Toowong QLD", "Indooroopilly QLD", "Chermside QLD",
+            "Mount Gravatt QLD", "Sunnybank QLD", "Cleveland QLD", "Redcliffe QLD", "Caboolture QLD",
+            "Ipswich QLD", "Springwood QLD", "Logan Central QLD",
+            "Southport QLD", "Surfers Paradise QLD", "Robina QLD", "Burleigh Heads QLD", "Coomera QLD",
+            "Maroochydore QLD", "Caloundra QLD", "Noosa Heads QLD",
+            // Perth
+            "Perth WA 6000", "Fremantle WA", "Joondalup WA", "Midland WA", "Cannington WA",
+            "Morley WA", "Subiaco WA", "Osborne Park WA", "Booragoon WA", "Rockingham WA", "Armadale WA",
+            // Adelaide
+            "Adelaide SA 5000", "Glenelg SA", "Norwood SA", "Marion SA", "Modbury SA",
+            "Elizabeth SA", "Noarlunga SA", "Port Adelaide SA", "Unley SA",
+            // Canberra
+            "Canberra ACT 2600", "Belconnen ACT", "Woden ACT", "Gungahlin ACT", "Tuggeranong ACT",
+            // Hobart / Launceston
+            "Hobart TAS 7000", "Glenorchy TAS", "Kingston TAS", "Launceston TAS 7250",
+            // Darwin
+            "Darwin NT 0800", "Palmerston NT",
+        };
+
+        // Regional and remote centres, wider radius, to cover the gaps between metros.
+        static final String[] REGIONAL = {
+            // NSW
+            "Coffs Harbour NSW", "Port Macquarie NSW", "Taree NSW", "Tamworth NSW", "Armidale NSW",
+            "Dubbo NSW", "Orange NSW", "Bathurst NSW", "Wagga Wagga NSW", "Albury NSW", "Griffith NSW",
+            "Nowra NSW", "Batemans Bay NSW", "Lismore NSW", "Tweed Heads NSW", "Broken Hill NSW",
+            // VIC
+            "Geelong VIC", "Ballarat VIC", "Bendigo VIC", "Shepparton VIC", "Traralgon VIC",
+            "Mildura VIC", "Warrnambool VIC", "Wodonga VIC", "Horsham VIC", "Sale VIC", "Bairnsdale VIC",
+            // QLD
+            "Toowoomba QLD", "Bundaberg QLD", "Hervey Bay QLD", "Gympie QLD", "Gladstone QLD",
+            "Rockhampton QLD", "Mackay QLD", "Townsville QLD", "Cairns QLD", "Emerald QLD", "Mount Isa QLD",
+            // WA
+            "Mandurah WA", "Bunbury WA", "Busselton WA", "Geraldton WA", "Kalgoorlie WA", "Albany WA",
+            "Broome WA", "Port Hedland WA", "Karratha WA", "Esperance WA",
+            // SA
+            "Mount Gambier SA", "Victor Harbor SA", "Murray Bridge SA", "Whyalla SA", "Port Lincoln SA",
+            "Port Augusta SA", "Renmark SA",
+            // TAS
+            "Devonport TAS", "Burnie TAS", "Ulverstone TAS",
+            // NT
+            "Alice Springs NT", "Katherine NT",
+        };
     }
 
     // ————————————————————————————————————————————————————————— minimal JSON parser
@@ -987,11 +1056,11 @@ public class AibbExtractor {
                         + "--data-raw 'directoryID=19&kms=500&address=sydney&country=Australia'");
                 return r.headers.get("Cookie").contains("aws-waf-token") && r.body.contains("address=sydney");
             });
-            failures += check("withAddress rewrites only the address", () -> {
+            failures += check("withSearch rewrites address and radius", () -> {
                 Req r = new Req(); r.url = "https://x/s"; r.method = "POST";
                 r.body = "directoryID=19&kms=500&address=sydney&country=Australia&filter%5B258%5D=";
-                return r.withAddress("Perth WA").body
-                        .equals("directoryID=19&kms=500&address=Perth+WA&country=Australia&filter%5B258%5D=");
+                return r.withSearch("Perth WA", 15).body
+                        .equals("directoryID=19&kms=15&address=Perth+WA&country=Australia&filter%5B258%5D=");
             });
             failures += check("parse profiledirectories HTML", () -> {
                 String html = "<div class=\"well \"><div class=\"col-md-2\"><h2>Jason Phillips</h2>"
