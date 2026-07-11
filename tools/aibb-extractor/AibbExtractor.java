@@ -177,10 +177,10 @@ public class AibbExtractor {
             for (int page = 1; page <= 500; page++) {
                 String html;
                 try {
-                    html = (tmpl != null) ? send(page == 1 ? tmpl : tmpl.withPage(page))
-                                          : get(AB_BASE + "?page=" + page);
+                    html = fetchAbPage(tmpl, page);
                 } catch (Exception e) {
-                    log.accept("  page " + page + " failed (" + e.getMessage() + ") — stopping");
+                    log.accept("  page " + page + " gave up after retries (" + e.getMessage()
+                            + ") — stopping with " + unique.size() + " brokers collected so far");
                     break;
                 }
                 if (csrf == null) csrf = firstGroup(html, "<meta name=\"csrf-token\" content=\"([^\"]+)\"");
@@ -210,6 +210,24 @@ public class AibbExtractor {
             if (filled > 0) log.accept("  filled " + filled + " extra phone numbers via show_mobile");
             log.accept("\n✔ " + unique.size() + " brokers");
             return new ArrayList<>(unique.values());
+        }
+
+        // Fetch one list page, retrying transient failures (timeouts, rate limits)
+        // with backoff so a single blip doesn't abort a long run.
+        String fetchAbPage(Req tmpl, int page) throws Exception {
+            Exception last = null;
+            for (int attempt = 1; attempt <= 5; attempt++) {
+                try {
+                    return (tmpl != null) ? send(page == 1 ? tmpl : tmpl.withPage(page)) : get(AB_BASE + "?page=" + page);
+                } catch (Exception e) {
+                    last = e;
+                    long wait = 2000L * attempt; // 2s, 4s, 6s, 8s
+                    log.accept("  page " + page + " attempt " + attempt + "/5 failed (" + e.getMessage() + ")"
+                            + (attempt < 5 ? " — retrying in " + (wait / 1000) + "s" : ""));
+                    if (attempt < 5 && !NO_PAUSE) Thread.sleep(wait);
+                }
+            }
+            throw last;
         }
 
         // When page 1 yields nothing, save what we actually received and say what it
@@ -330,14 +348,14 @@ public class AibbExtractor {
         String get(String url) throws Exception {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .header("User-Agent", UA).header("Accept", "text/html,application/xhtml+xml")
-                    .timeout(Duration.ofSeconds(45)).GET().build();
+                    .timeout(Duration.ofSeconds(60)).GET().build();
             HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() >= 400) throw new IOException("HTTP " + resp.statusCode());
             return resp.body();
         }
 
         String send(Req r) throws Exception {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(r.url)).timeout(Duration.ofSeconds(45));
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(r.url)).timeout(Duration.ofSeconds(60));
             r.headers.forEach((k, v) -> { if (isSafeHeader(k)) b.header(k, v); });
             if (!r.headers.containsKey("User-Agent")) b.header("User-Agent", UA);
             if ("GET".equalsIgnoreCase(r.method)) b.GET();
