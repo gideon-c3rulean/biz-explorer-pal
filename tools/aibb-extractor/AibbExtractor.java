@@ -186,8 +186,8 @@ public class AibbExtractor {
                 if (csrf == null) csrf = firstGroup(html, "<meta name=\"csrf-token\" content=\"([^\"]+)\"");
                 List<Map<String, Object>> cards = parseAnyBusinessHtml(html);
                 if (cards.isEmpty()) {
-                    log.accept("  page " + page + ": no brokers — "
-                            + (page == 1 ? "the list came back empty (paste the search-brokers request into the box)" : "reached the end"));
+                    if (page == 1) dumpDebug(html);
+                    log.accept("  page " + page + ": no brokers — " + (page == 1 ? "see the diagnosis above" : "reached the end"));
                     break;
                 }
                 for (Map<String, Object> c : cards) put(unique, c, "page:" + page);
@@ -210,6 +210,31 @@ public class AibbExtractor {
             if (filled > 0) log.accept("  filled " + filled + " extra phone numbers via show_mobile");
             log.accept("\n✔ " + unique.size() + " brokers");
             return new ArrayList<>(unique.values());
+        }
+
+        // When page 1 yields nothing, save what we actually received and say what it
+        // looks like — that tells us whether it's a parser issue or a blocked page.
+        void dumpDebug(String html) {
+            try {
+                Path p = Path.of("anybusiness-debug.html");
+                Files.writeString(p, html == null ? "" : html);
+                String low = (html == null ? "" : html).toLowerCase();
+                String hint;
+                if (html == null || html.length() < 1500)
+                    hint = "the response is very short — the request was probably blocked or returned an empty shell.";
+                else if (low.contains("just a moment") || low.contains("cf-chl") || low.contains("cloudflare"))
+                    hint = "it looks like a Cloudflare bot check — grab a FRESH Copy-as-cURL and try again.";
+                else if (low.contains("business-broker"))
+                    hint = "the broker cards ARE in the response — this is a parser mismatch. Send me anybusiness-debug.html and I'll fix it.";
+                else if (low.contains("sign in") || low.contains("log in") || low.contains(">login"))
+                    hint = "it looks like a login/redirect page — the session cookie may be missing or expired.";
+                else
+                    hint = "no broker cards were found in the response.";
+                log.accept("  ↳ received " + (html == null ? 0 : html.length()) + " chars — " + hint);
+                log.accept("  ↳ raw response saved to: " + p.toAbsolutePath());
+            } catch (Exception e) {
+                log.accept("  (couldn't save debug file: " + e.getMessage() + ")");
+            }
         }
 
         String showMobile(String agentId, String csrf, String cookie) throws Exception {
@@ -286,10 +311,18 @@ public class AibbExtractor {
 
         void put(LinkedHashMap<String, Map<String, Object>> out, Map<String, Object> rec, String source) {
             String key = recordKey(rec);
-            if (!out.containsKey(key)) {
+            Map<String, Object> existing = out.get(key);
+            if (existing == null) {
                 LinkedHashMap<String, Object> copy = new LinkedHashMap<>(rec);
                 copy.put("__source", source);
                 out.put(key, copy);
+            } else {
+                // Same member seen again — fill in any fields we didn't have yet.
+                for (Map.Entry<String, Object> e : rec.entrySet()) {
+                    Object cur = existing.get(e.getKey());
+                    if ((cur == null || cur.toString().isBlank()) && e.getValue() != null && !e.getValue().toString().isBlank())
+                        existing.put(e.getKey(), e.getValue());
+                }
             }
         }
 
@@ -625,8 +658,15 @@ public class AibbExtractor {
         List<Map<String, Object>> out = new ArrayList<>();
         if (html == null) return out;
         List<Integer> starts = new ArrayList<>();
-        Matcher cm = Pattern.compile("<div class=\"uk-card uk-card-default").matcher(html);
+        // Tolerate other attributes/class ordering: any <div> whose class list
+        // includes uk-card-default. Fall back to splitting on each broker profile
+        // link if the card wrapper isn't found at all.
+        Matcher cm = Pattern.compile("<div[^>]*class=\"[^\"]*\\buk-card-default\\b").matcher(html);
         while (cm.find()) starts.add(cm.start());
+        if (starts.isEmpty()) {
+            Matcher lm = Pattern.compile("<a[^>]*href=\"[^\"]*/business-broker/\\d+/").matcher(html);
+            while (lm.find()) starts.add(lm.start());
+        }
         starts.add(html.length());
 
         Pattern idP = Pattern.compile("/business-broker/(\\d+)/([a-z0-9\\-]*)");
