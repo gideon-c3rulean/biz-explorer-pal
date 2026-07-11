@@ -59,12 +59,21 @@ public class AibbExtractor {
         if (opt.containsKey("selftest")) { SelfTest.run(); return; }
         if (opt.containsKey("mocktest")) { mockTest(); return; }
         if (opt.containsKey("aibbtest")) { aibbMockTest(); return; }
+        if (opt.containsKey("abtest")) { anyBusinessMockTest(); return; }
 
         if (cli) {
-            List<String> dirs = opt.containsKey("url") ? List.of(opt.get("url")) : Arrays.asList(DIRECTORIES);
-            Path out = Path.of(opt.getOrDefault("out", "aibb-members.xlsx"));
             Extractor ex = new Extractor(opt.get("curl"), System.out::println);
-            List<Map<String, Object>> members = ex.run(dirs);
+            List<Map<String, Object>> members;
+            String defaultOut;
+            if (opt.containsKey("anybusiness")) {
+                members = ex.runAnyBusiness();
+                defaultOut = "anybusiness-brokers.xlsx";
+            } else {
+                List<String> dirs = opt.containsKey("url") ? List.of(opt.get("url")) : Arrays.asList(DIRECTORIES);
+                members = ex.run(dirs);
+                defaultOut = "aibb-members.xlsx";
+            }
+            Path out = Path.of(opt.getOrDefault("out", defaultOut));
             Xlsx.write(out, members);
             System.out.println("Wrote " + members.size() + " members to " + out.toAbsolutePath());
         } else {
@@ -150,6 +159,56 @@ public class AibbExtractor {
             }
             log.accept("\n✔ " + unique.size() + " unique members");
             return new ArrayList<>(unique.values());
+        }
+
+        // anybusiness.com.au: paginate the public broker list (?page=1,2,3…) until a
+        // page has no cards, parsing the mobile straight out of each card. Any card
+        // missing an embedded number is filled from its /agents/{id}/show_mobile call.
+        static String AB_BASE = "https://www.anybusiness.com.au/search-brokers"; // overridable for tests
+        List<Map<String, Object>> runAnyBusiness() throws Exception {
+            LinkedHashMap<String, Map<String, Object>> unique = new LinkedHashMap<>();
+            String csrf = null;
+            for (int page = 1; page <= 500; page++) {
+                String html;
+                try {
+                    html = get(AB_BASE + "?page=" + page);
+                } catch (Exception e) {
+                    log.accept("  page " + page + " failed (" + e.getMessage() + ") — stopping");
+                    break;
+                }
+                if (csrf == null) csrf = firstGroup(html, "<meta name=\"csrf-token\" content=\"([^\"]+)\"");
+                List<Map<String, Object>> cards = parseAnyBusinessHtml(html);
+                if (cards.isEmpty()) { log.accept("  page " + page + ": no brokers — reached the end"); break; }
+                for (Map<String, Object> c : cards) put(unique, c, "page:" + page);
+                log.accept("  page " + page + ": " + cards.size() + " brokers  →  " + unique.size() + " unique");
+                pause();
+            }
+
+            // Fallback for any card without an embedded number.
+            int filled = 0;
+            for (Map<String, Object> m : unique.values()) {
+                Object p = m.get("Phone");
+                if (p != null && !p.toString().isBlank()) continue;
+                try {
+                    String j = showMobile(String.valueOf(m.get("agent_id")), csrf);
+                    String num = firstGroup(j, "\"mobile_no\"\\s*:\\s*\"([0-9+ ]+)\"");
+                    if (num != null && !num.isBlank()) { m.put("Phone", formatAuPhone(num)); filled++; }
+                } catch (Exception ignore) { /* leave blank */ }
+                pause();
+            }
+            if (filled > 0) log.accept("  filled " + filled + " extra phone numbers via show_mobile");
+            log.accept("\n✔ " + unique.size() + " brokers");
+            return new ArrayList<>(unique.values());
+        }
+
+        String showMobile(String agentId, String csrf) throws Exception {
+            HttpRequest.Builder b = HttpRequest.newBuilder(
+                    URI.create("https://www.anybusiness.com.au/agents/" + agentId + "/show_mobile"))
+                    .header("User-Agent", UA).header("Accept", "application/json")
+                    .header("X-Requested-With", "XMLHttpRequest").header("Referer", AB_BASE)
+                    .timeout(Duration.ofSeconds(30)).GET();
+            if (csrf != null) b.header("X-CSRF-Token", csrf);
+            return http.send(b.build(), HttpResponse.BodyHandlers.ofString()).body();
         }
 
         // Replay a search request for every grid point, injecting lat/lng/radius.
@@ -529,6 +588,53 @@ public class AibbExtractor {
 
     static String stripTags(String s) {
         return decodeEntities(s.replaceAll("(?s)<[^>]+>", " ")).replaceAll("\\s+", " ").trim();
+    }
+
+    // ———————————————————————————— anybusiness.com.au broker-card parser ————————————————————————————
+    // Each broker is a <div class="uk-card uk-card-default"> card. The mobile is
+    // embedded in the "View mobile" button's data-react-props (defaultContactNO),
+    // so no per-broker reveal call is needed; the agent id ties it all together.
+    static List<Map<String, Object>> parseAnyBusinessHtml(String html) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (html == null) return out;
+        List<Integer> starts = new ArrayList<>();
+        Matcher cm = Pattern.compile("<div class=\"uk-card uk-card-default").matcher(html);
+        while (cm.find()) starts.add(cm.start());
+        starts.add(html.length());
+
+        Pattern idP = Pattern.compile("/business-broker/(\\d+)/([a-z0-9\\-]*)");
+        Pattern nameP = Pattern.compile("<a href=\"/business-broker/\\d+/[^\"]*\"[^>]*>\\s*([^<]+?)\\s*</a>");
+        Pattern officeP = Pattern.compile("<a href=\"/business-brokers/[^\"]*\"[^>]*>(.*?)</a>", Pattern.DOTALL);
+        // data-react-props are HTML-entity-encoded (&quot;) in the page source.
+        Pattern phoneP = Pattern.compile("defaultContactNO(?:&quot;|\")\\s*:\\s*(?:&quot;|\")([0-9+ ]+)");
+
+        for (int i = 0; i + 1 < starts.size(); i++) {
+            String card = html.substring(starts.get(i), starts.get(i + 1));
+            Matcher id = idP.matcher(card);
+            if (!id.find()) continue;
+            LinkedHashMap<String, Object> rec = new LinkedHashMap<>();
+            rec.put("agent_id", id.group(1));
+
+            Matcher nm = nameP.matcher(card);
+            while (nm.find()) { String n = stripTags(nm.group(1)); if (!n.isEmpty()) { rec.put("Name", n); break; } }
+            Matcher of = officeP.matcher(card);
+            if (of.find()) { String o = stripTags(of.group(1)); if (!o.isEmpty()) rec.put("Office", o); }
+            Matcher ph = phoneP.matcher(card);
+            if (ph.find()) rec.put("Phone", formatAuPhone(ph.group(1)));
+
+            rec.put("Profile URL", "https://www.anybusiness.com.au/business-broker/" + id.group(1) + "/" + id.group(2));
+            out.add(rec);
+        }
+        return out;
+    }
+
+    // 61421278308 → 0421 278 308 (Australian numbers arrive with a 61 country code).
+    static String formatAuPhone(String raw) {
+        String d = raw.replaceAll("[^0-9]", "");
+        if (d.startsWith("61")) d = "0" + d.substring(2);
+        if (d.length() == 10 && d.startsWith("04")) // mobile: 04xx xxx xxx
+            return d.substring(0, 4) + " " + d.substring(4, 7) + " " + d.substring(7);
+        return d;
     }
 
     static String decodeEntities(String s) {
@@ -928,23 +1034,36 @@ public class AibbExtractor {
         final JTextArea log = new JTextArea(16, 60);
         final JTextArea advanced = new JTextArea(4, 60);
         final JProgressBar progress = new JProgressBar();
-        final JButton run = new JButton("Extract members → .xlsx");
+        final JButton run = new JButton("Extract → .xlsx");
         final JCheckBox[] dirBoxes;
+        final JComboBox<String> source = new JComboBox<>(new String[]{
+            "AIBB member directories (aibb.org.au)", "AnyBusiness broker list (anybusiness.com.au)"});
 
         Gui() {
-            super("AIBB Member Extractor");
+            super("Broker Directory Extractor");
             setDefaultCloseOperation(EXIT_ON_CLOSE);
             setLayout(new BorderLayout(10, 10));
             ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
             JPanel top = new JPanel(new GridLayout(0, 1, 4, 4));
-            top.add(new JLabel("<html><b>Extract every AIBB member to a spreadsheet.</b> "
-                    + "Pick the directories, then Extract. You'll choose where to save the .xlsx.</html>"));
+            top.add(new JLabel("<html><b>Extract broker/member directories to a spreadsheet.</b> "
+                    + "Choose a source, then Extract. You'll choose where to save the .xlsx.</html>"));
+            JPanel srcRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+            srcRow.add(new JLabel("Source:"));
+            srcRow.add(source);
+            top.add(srcRow);
             JPanel dirs = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
             String[] labels = {"Brokers", "Valuers", "CPBB brokers"};
             dirBoxes = new JCheckBox[DIRECTORIES.length];
             for (int i = 0; i < DIRECTORIES.length; i++) { dirBoxes[i] = new JCheckBox(labels[i], true); dirs.add(dirBoxes[i]); }
             top.add(dirs);
+            // AIBB uses the directory checkboxes + paste box; AnyBusiness needs neither.
+            Runnable sync = () -> {
+                boolean aibb = source.getSelectedIndex() == 0;
+                for (JCheckBox b : dirBoxes) b.setVisible(aibb);
+                advanced.setEnabled(aibb);
+            };
+            source.addActionListener(e -> sync.run());
             add(top, BorderLayout.NORTH);
 
             log.setEditable(false);
@@ -976,16 +1095,18 @@ public class AibbExtractor {
         void append(String s) { SwingUtilities.invokeLater(() -> { log.append(s + "\n"); log.setCaretPosition(log.getDocument().getLength()); }); }
 
         void start() {
+            boolean anyBusiness = source.getSelectedIndex() == 1;
             List<String> dirs = new ArrayList<>();
             for (int i = 0; i < dirBoxes.length; i++) if (dirBoxes[i].isSelected()) dirs.add(DIRECTORIES[i]);
-            if (dirs.isEmpty() && advanced.getText().isBlank()) { append("Select at least one directory."); return; }
+            if (!anyBusiness && dirs.isEmpty() && advanced.getText().isBlank()) { append("Select at least one directory."); return; }
             run.setEnabled(false);
             progress.setIndeterminate(true);
             log.setText("");
 
             new SwingWorker<List<Map<String, Object>>, Void>() {
                 @Override protected List<Map<String, Object>> doInBackground() throws Exception {
-                    return new Extractor(advanced.getText(), Gui.this::append).run(dirs);
+                    Extractor ex = new Extractor(advanced.getText(), Gui.this::append);
+                    return anyBusiness ? ex.runAnyBusiness() : ex.run(dirs);
                 }
                 @Override protected void done() {
                     progress.setIndeterminate(false);
@@ -1085,6 +1206,22 @@ public class AibbExtractor {
                     && "Groves & Partners".equals(m.get(0).get("Brokerage Company"))
                     && recordKey(m.get(0)).equals("id:907434");
             });
+            failures += check("format AU phone", () ->
+                formatAuPhone("61421278308").equals("0421 278 308") && formatAuPhone("61 2 9011 5565").equals("0290115565"));
+            failures += check("parse anybusiness card", () -> {
+                String html = "<div class=\"uk-card uk-card-default uk-margin\">"
+                    + "<a href=\"/business-brokers/link-nsw-sydney\"><div>LINK NSW - Sydney</div></a>"
+                    + "<a href=\"/business-broker/7496/gerald-feickert\"><img></a>"
+                    + "<div class=\"view-agent-mobile-btn\" data-react-props=\"{&quot;agentId&quot;:7496,"
+                    + "&quot;isMobileDevice&quot;:false,&quot;defaultContactNO&quot;:&quot;61421278308&quot;}\"></div>"
+                    + "<dt><a href=\"/business-broker/7496/gerald-feickert\"> Gerald Feickert </a></dt></div>";
+                List<Map<String, Object>> m = parseAnyBusinessHtml(html);
+                return m.size() == 1 && "7496".equals(m.get(0).get("agent_id"))
+                    && "Gerald Feickert".equals(m.get(0).get("Name"))
+                    && "LINK NSW - Sydney".equals(m.get(0).get("Office"))
+                    && "0421 278 308".equals(m.get(0).get("Phone"))
+                    && recordKey(m.get(0)).equals("id:7496");
+            });
             System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " TEST(S) FAILED");
             if (failures > 0) System.exit(1);
         }
@@ -1164,6 +1301,50 @@ public class AibbExtractor {
             server.stop(0);
             NO_PAUSE = false;
         }
+    }
+
+    // End-to-end test of the AnyBusiness path: paginate a stand-in that serves
+    // broker cards on pages 1-2 then an empty page, and confirm phones are read
+    // from the embedded data-react-props and de-duplicated by agent id.
+    static void anyBusinessMockTest() throws Exception {
+        int port = 8933;
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        server.createContext("/search-brokers", ex -> {
+            String q = ex.getRequestURI().getQuery();
+            int page = q != null && q.contains("page=") ? Integer.parseInt(q.replaceAll(".*page=(\\d+).*", "$1")) : 1;
+            String body;
+            if (page == 1) body = abCard(7496, "Gerald Feickert", "LINK NSW - Sydney", "61421278308")
+                                 + abCard(7497, "Jane Broker", "ABC Brokers", "61412345678");
+            else if (page == 2) body = abCard(7496, "Gerald Feickert", "LINK NSW - Sydney", "61421278308") // dup across pages
+                                     + abCard(7498, "Sam Agent", "XYZ Sales", "61400111222");
+            else body = "<html>no results</html>";
+            byte[] b = body.getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        server.start();
+        String saved = Extractor.AB_BASE;
+        Extractor.AB_BASE = "http://127.0.0.1:" + port + "/search-brokers";
+        NO_PAUSE = true;
+        try {
+            List<Map<String, Object>> m = new Extractor(null, s -> {}).runAnyBusiness();
+            Path out = Files.createTempFile("ab-mock", ".xlsx");
+            Xlsx.write(out, m);
+            boolean ok = m.size() == 3
+                    && m.stream().anyMatch(r -> "0421 278 308".equals(r.get("Phone")))
+                    && m.stream().anyMatch(r -> "Sam Agent".equals(r.get("Name")));
+            System.out.println("ANYBUSINESS E2E: " + (ok ? "PASS" : "FAIL") + " (" + m.size() + " brokers) → " + out);
+            if (!ok) System.exit(1);
+        } finally {
+            server.stop(0); Extractor.AB_BASE = saved; NO_PAUSE = false;
+        }
+    }
+
+    static String abCard(int id, String name, String office, String phone) {
+        return "<div class=\"uk-card uk-card-default uk-margin\">"
+            + "<a href=\"/business-brokers/office-" + id + "\"><div>" + office + "</div></a>"
+            + "<div class=\"view-agent-mobile-btn\" data-react-props=\"{&quot;agentId&quot;:" + id
+            + ",&quot;isMobileDevice&quot;:false,&quot;defaultContactNO&quot;:&quot;" + phone + "&quot;}\"></div>"
+            + "<dt><a href=\"/business-broker/" + id + "/" + name.toLowerCase().replace(" ", "-") + "\"> " + name + " </a></dt></div>";
     }
 
     static String well(int id, String name, String company, String email) {

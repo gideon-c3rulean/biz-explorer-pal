@@ -1,8 +1,15 @@
-# AIBB Member Extractor
+# Broker Directory Extractor
 
-A standalone desktop tool that scrapes the public **Find an AIBB Member**
-directories on [aibb.org.au](https://www.aibb.org.au/about-us/find-an-aibb-member/find-an-aibb-broker/)
-and saves every member to an **`.xlsx`** spreadsheet.
+A standalone desktop tool that scrapes Australian business-broker directories to
+an **`.xlsx`** spreadsheet. Two sources are built in — pick one from the **Source**
+dropdown at the top:
+
+- **AIBB member directories** ([aibb.org.au](https://www.aibb.org.au/about-us/find-an-aibb-member/find-an-aibb-broker/)) —
+  brokers, valuers, CPBB. Needs a pasted search request (see below).
+- **AnyBusiness broker list** ([anybusiness.com.au](https://www.anybusiness.com.au/search-brokers)) —
+  just pick it and click Extract. It paginates the whole list and reads each
+  broker's mobile straight from the page (the "View mobile" button's number is
+  embedded in the HTML), so no clicking or pasting is needed.
 
 It is deliberately **self-contained** — one Java file, no Node, no Maven, no
 external libraries. It ships its own JSON parser and its own `.xlsx` writer and
@@ -35,8 +42,21 @@ CPBB), click **Extract**, and when it finishes you choose where to save the
 ### Command line (no window)
 
 ```sh
-java tools/aibb-extractor/AibbExtractor.java --cli --out members.xlsx
+# AIBB (needs --curl with a pasted request for the member directories)
+java tools/aibb-extractor/AibbExtractor.java --cli --out aibb.xlsx
+
+# AnyBusiness broker list (no paste needed)
+java tools/aibb-extractor/AibbExtractor.java --cli --anybusiness --out anybusiness.xlsx
 ```
+
+## AnyBusiness broker list
+
+Pick **AnyBusiness broker list** from the Source dropdown and click Extract —
+nothing to paste. The tool walks `search-brokers?page=1,2,3…` until the pages run
+out, and for each broker pulls the name, office, profile link and **mobile
+number** (decoded from the card and formatted as `04xx xxx xxx`). Results are
+de-duplicated by the broker's agent id. If a card ever lacks an embedded number
+the tool falls back to that broker's `/agents/{id}/show_mobile` call.
 
 ## The reliable way to run it: paste the search request
 
