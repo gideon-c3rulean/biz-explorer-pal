@@ -658,22 +658,22 @@ public class AibbExtractor {
         List<Map<String, Object>> out = new ArrayList<>();
         if (html == null) return out;
         List<Integer> starts = new ArrayList<>();
-        // Tolerate other attributes/class ordering: any <div> whose class list
-        // includes uk-card-default. Fall back to splitting on each broker profile
-        // link if the card wrapper isn't found at all.
-        Matcher cm = Pattern.compile("<div[^>]*class=\"[^\"]*\\buk-card-default\\b").matcher(html);
+        // Attributes use single OR double quotes on this site, so every pattern here
+        // is quote-agnostic. Split on each <div> whose class list has uk-card-default;
+        // fall back to broker profile links if the card wrapper isn't found.
+        Matcher cm = Pattern.compile("<div[^>]*class=['\"][^'\"]*\\buk-card-default\\b").matcher(html);
         while (cm.find()) starts.add(cm.start());
         if (starts.isEmpty()) {
-            Matcher lm = Pattern.compile("<a[^>]*href=\"[^\"]*/business-broker/\\d+/").matcher(html);
+            Matcher lm = Pattern.compile("<a[^>]*href=['\"][^'\"]*/business-broker/\\d+/").matcher(html);
             while (lm.find()) starts.add(lm.start());
         }
         starts.add(html.length());
 
         Pattern idP = Pattern.compile("/business-broker/(\\d+)/([a-z0-9\\-]*)");
-        Pattern nameP = Pattern.compile("<a href=\"/business-broker/\\d+/[^\"]*\"[^>]*>\\s*([^<]+?)\\s*</a>");
-        Pattern officeP = Pattern.compile("<a href=\"/business-brokers/[^\"]*\"[^>]*>(.*?)</a>", Pattern.DOTALL);
-        // data-react-props are HTML-entity-encoded (&quot;) in the page source.
-        Pattern phoneP = Pattern.compile("defaultContactNO(?:&quot;|\")\\s*:\\s*(?:&quot;|\")([0-9+ ]+)");
+        Pattern nameP = Pattern.compile("<a[^>]*href=['\"][^'\"]*/business-broker/\\d+/[^'\"]*['\"][^>]*>\\s*([^<]+?)\\s*</a>", Pattern.DOTALL);
+        Pattern officeP = Pattern.compile("<a[^>]*href=['\"][^'\"]*/business-brokers/[^'\"]*['\"][^>]*>(.*?)</a>", Pattern.DOTALL);
+        // data-react-props JSON is HTML-entity-encoded (&quot;) inside the attribute.
+        Pattern phoneP = Pattern.compile("defaultContactNO(?:&quot;|['\"])\\s*:\\s*(?:&quot;|['\"])([0-9+ ]+)");
 
         for (int i = 0; i + 1 < starts.size(); i++) {
             String card = html.substring(starts.get(i), starts.get(i + 1));
