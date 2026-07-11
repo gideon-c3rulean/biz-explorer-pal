@@ -182,9 +182,11 @@ public class AibbExtractor {
                 try {
                     found = collect(send(template.withSearch(place, kms)), out, "loc:" + place);
                 } catch (Exception e) { /* skip this location */ }
-                // A near-constant large count across searches means the server is
-                // capping result sets — flag it so we can tighten the radius.
-                if (found >= 38) log.accept("    ⚠ " + place + " returned " + found + " (radius may be too wide here)");
+                // Only meaningful on the tiny-radius pass: if a 12 km search still
+                // hits the cap, that suburb is dense enough to need an even tighter
+                // radius / more points. (Wide coverage searches are expected to cap.)
+                if (found >= 38 && kms <= 50)
+                    log.accept("    ⚠ " + place + " still capped at " + found + " even at " + kms + " km — needs finer points");
                 if (i % 10 == 0 || i == locs.size())
                     log.accept("    " + i + "/" + locs.size() + "  (" + place + ")  →  " + out.size() + " members so far");
                 pause();
@@ -589,23 +591,31 @@ public class AibbExtractor {
         }
         static double round(double d) { return Math.round(d * 100d) / 100d; }
 
-        // Two-tier coverage. METRO suburbs are searched with a tiny radius so each
-        // result set stays under any per-search cap; there are enough of them to
-        // blanket the capital cities where brokers concentrate. REGIONAL towns use a
-        // wider radius to sweep up the sparsely-populated rest of the country (few
-        // brokers each, so no cap risk). Every point returns {place, radiusKm}.
-        static final int METRO_KM = 15;
-        static final int REGIONAL_KM = 120;
+        // Two passes, unioned (de-dup by profile id):
+        //   COVERAGE — capitals + regional centres at a WIDE radius. Guarantees the
+        //     whole country is covered, so the result can never be worse than a
+        //     plain city-by-city sweep.
+        //   CAPBEAT  — dense capital-city suburbs at a TINY radius. Each search stays
+        //     under the server's ~40-result cap, so it surfaces the inner-city
+        //     brokers a single wide search leaves behind. It can only ADD members.
+        static final int COVERAGE_KM = 500;
+        static final int CAPBEAT_KM = 12;
 
         static List<Object[]> searchPoints() {
             List<Object[]> pts = new ArrayList<>();
-            for (String s : METRO) pts.add(new Object[]{s, METRO_KM});
-            for (String s : REGIONAL) pts.add(new Object[]{s, REGIONAL_KM});
+            for (String s : CAPITALS) pts.add(new Object[]{s, COVERAGE_KM});
+            for (String s : REGIONAL) pts.add(new Object[]{s, COVERAGE_KM});
+            for (String s : CAPBEAT) pts.add(new Object[]{s, CAPBEAT_KM});
             return pts;
         }
 
+        static final String[] CAPITALS = {
+            "Sydney NSW", "Melbourne VIC", "Brisbane QLD", "Perth WA", "Adelaide SA",
+            "Canberra ACT", "Hobart TAS", "Darwin NT", "Gold Coast QLD", "Newcastle NSW",
+        };
+
         // Dense suburb-level points across the eight capitals + satellite cities.
-        static final String[] METRO = {
+        static final String[] CAPBEAT = {
             // Greater Sydney
             "Sydney NSW 2000", "North Sydney NSW", "Chatswood NSW", "St Leonards NSW", "Crows Nest NSW",
             "Neutral Bay NSW", "Manly NSW", "Dee Why NSW", "Mona Vale NSW", "Hornsby NSW",
