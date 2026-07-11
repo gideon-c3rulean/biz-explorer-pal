@@ -167,18 +167,29 @@ public class AibbExtractor {
         static String AB_BASE = "https://www.anybusiness.com.au/search-brokers"; // overridable for tests
         List<Map<String, Object>> runAnyBusiness() throws Exception {
             LinkedHashMap<String, Map<String, Object>> unique = new LinkedHashMap<>();
-            String csrf = null;
+            // A pasted request (Advanced box) carries your session cookies — the list
+            // page is gated, so a plain fetch comes back empty. Page 1 is sent exactly
+            // as pasted; later pages just rewrite the page number.
+            Req tmpl = manualCurl != null ? Req.fromCurl(manualCurl) : null;
+            if (tmpl != null) log.accept("Using your pasted session to page through the list…");
+            String csrf = null, cookie = tmpl != null ? tmpl.headers.get("Cookie") : null;
+
             for (int page = 1; page <= 500; page++) {
                 String html;
                 try {
-                    html = get(AB_BASE + "?page=" + page);
+                    html = (tmpl != null) ? send(page == 1 ? tmpl : tmpl.withPage(page))
+                                          : get(AB_BASE + "?page=" + page);
                 } catch (Exception e) {
                     log.accept("  page " + page + " failed (" + e.getMessage() + ") — stopping");
                     break;
                 }
                 if (csrf == null) csrf = firstGroup(html, "<meta name=\"csrf-token\" content=\"([^\"]+)\"");
                 List<Map<String, Object>> cards = parseAnyBusinessHtml(html);
-                if (cards.isEmpty()) { log.accept("  page " + page + ": no brokers — reached the end"); break; }
+                if (cards.isEmpty()) {
+                    log.accept("  page " + page + ": no brokers — "
+                            + (page == 1 ? "the list came back empty (paste the search-brokers request into the box)" : "reached the end"));
+                    break;
+                }
                 for (Map<String, Object> c : cards) put(unique, c, "page:" + page);
                 log.accept("  page " + page + ": " + cards.size() + " brokers  →  " + unique.size() + " unique");
                 pause();
@@ -190,7 +201,7 @@ public class AibbExtractor {
                 Object p = m.get("Phone");
                 if (p != null && !p.toString().isBlank()) continue;
                 try {
-                    String j = showMobile(String.valueOf(m.get("agent_id")), csrf);
+                    String j = showMobile(String.valueOf(m.get("agent_id")), csrf, cookie);
                     String num = firstGroup(j, "\"mobile_no\"\\s*:\\s*\"([0-9+ ]+)\"");
                     if (num != null && !num.isBlank()) { m.put("Phone", formatAuPhone(num)); filled++; }
                 } catch (Exception ignore) { /* leave blank */ }
@@ -201,13 +212,14 @@ public class AibbExtractor {
             return new ArrayList<>(unique.values());
         }
 
-        String showMobile(String agentId, String csrf) throws Exception {
+        String showMobile(String agentId, String csrf, String cookie) throws Exception {
             HttpRequest.Builder b = HttpRequest.newBuilder(
                     URI.create("https://www.anybusiness.com.au/agents/" + agentId + "/show_mobile"))
                     .header("User-Agent", UA).header("Accept", "application/json")
                     .header("X-Requested-With", "XMLHttpRequest").header("Referer", AB_BASE)
                     .timeout(Duration.ofSeconds(30)).GET();
             if (csrf != null) b.header("X-CSRF-Token", csrf);
+            if (cookie != null) b.header("Cookie", cookie);
             return http.send(b.build(), HttpResponse.BodyHandlers.ofString()).body();
         }
 
@@ -388,6 +400,21 @@ public class AibbExtractor {
             String out = rewrite(s, "((?:^|[?&])address=)[^&#]*", encAddress);
             out = rewrite(out, "((?:^|[?&])kms=)[^&#]*", String.valueOf(kms));
             return out;
+        }
+
+        // Same request, different page number (for paginated lists like AnyBusiness).
+        Req withPage(int n) {
+            Req r = new Req();
+            r.url = setPage(url, n);
+            r.method = method; r.body = body; r.headers = headers;
+            return r;
+        }
+
+        static String setPage(String url, int n) {
+            if (Pattern.compile("[?&]page=\\d+").matcher(url).find())
+                return url.replaceAll("([?&]page=)\\d+", "$1" + n);
+            String sep = url.endsWith("?") ? "" : (url.contains("?") ? "&" : "?");
+            return url + sep + "page=" + n;
         }
     }
 
@@ -1057,11 +1084,10 @@ public class AibbExtractor {
             dirBoxes = new JCheckBox[DIRECTORIES.length];
             for (int i = 0; i < DIRECTORIES.length; i++) { dirBoxes[i] = new JCheckBox(labels[i], true); dirs.add(dirBoxes[i]); }
             top.add(dirs);
-            // AIBB uses the directory checkboxes + paste box; AnyBusiness needs neither.
+            // Only AIBB uses the directory checkboxes; both sources use the paste box.
             Runnable sync = () -> {
                 boolean aibb = source.getSelectedIndex() == 0;
                 for (JCheckBox b : dirBoxes) b.setVisible(aibb);
-                advanced.setEnabled(aibb);
             };
             source.addActionListener(e -> sync.run());
             add(top, BorderLayout.NORTH);
@@ -1072,10 +1098,10 @@ public class AibbExtractor {
 
             JPanel south = new JPanel(new BorderLayout(6, 6));
             JPanel adv = new JPanel(new BorderLayout(4, 4));
-            adv.add(new JLabel("<html><small><b>Paste the search request here</b> (recommended for AIBB): open the "
-                    + "directory in your browser, do one search, then in DevTools → Network right-click the "
-                    + "<i>search</i> request → <i>Copy as cURL</i> and paste it below. The tool reuses your session "
-                    + "and sweeps every location across Australia.</small></html>"), BorderLayout.NORTH);
+            adv.add(new JLabel("<html><small><b>Paste a request here (Copy as cURL).</b> "
+                    + "AIBB: the <i>search</i> request after one search. AnyBusiness: the "
+                    + "<i>search-brokers</i> page (Doc) request. The tool reuses your session "
+                    + "cookies — needed because both lists are gated.</small></html>"), BorderLayout.NORTH);
             advanced.setLineWrap(true);
             adv.add(new JScrollPane(advanced), BorderLayout.CENTER);
             south.add(adv, BorderLayout.NORTH);
@@ -1206,6 +1232,11 @@ public class AibbExtractor {
                     && "Groves & Partners".equals(m.get(0).get("Brokerage Company"))
                     && recordKey(m.get(0)).equals("id:907434");
             });
+            failures += check("setPage handles all url shapes", () ->
+                Req.setPage("https://x/search-brokers", 3).equals("https://x/search-brokers?page=3")
+                && Req.setPage("https://x/search-brokers?", 3).equals("https://x/search-brokers?page=3")
+                && Req.setPage("https://x/search-brokers?page=1", 3).equals("https://x/search-brokers?page=3")
+                && Req.setPage("https://x/s?q=a&page=1", 3).equals("https://x/s?q=a&page=3"));
             failures += check("format AU phone", () ->
                 formatAuPhone("61421278308").equals("0421 278 308") && formatAuPhone("61 2 9011 5565").equals("0290115565"));
             failures += check("parse anybusiness card", () -> {
