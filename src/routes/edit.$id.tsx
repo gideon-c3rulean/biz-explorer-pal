@@ -161,7 +161,7 @@ function EditListing() {
     const optional = { is_confidential: form.is_confidential, country: form.country };
 
     let optionalPending = false;
-    let { error } = await supabase.from("listings").update({ ...base, ...optional }).eq("id", listing.id);
+    let { error } = await (supabase as any).from("listings").update({ ...base, ...optional }).eq("id", listing.id);
     if (error && isSchemaCacheError(error)) {
       optionalPending = true;
       ({ error } = await supabase.from("listings").update(base).eq("id", listing.id));
