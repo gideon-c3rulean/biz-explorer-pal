@@ -80,7 +80,7 @@ function ListingsPage() {
       if (term) query = query.or(`title.ilike.%${term}%,summary.ilike.%${term}%,description.ilike.%${term}%`);
     }
     if (search.industry) query = query.eq("industry", search.industry);
-    if (search.country) query = query.eq("country", search.country);
+    if (search.country) query = (query as any).eq("country", search.country);
     if (search.state) query = query.eq("location_state", search.state);
     if (search.franchise) query = query.eq("is_franchise", true);
     if (search.price_min != null) query = query.gte("price_cents", search.price_min);

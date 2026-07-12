@@ -159,8 +159,8 @@ function SellPage() {
     // The RPC defaults new listings to AU; persist a different market separately.
     // Swallow schema-cache errors so it still works before the country migration.
     if (form.country !== DEFAULT_COUNTRY_CODE && newId) {
-      await supabase.from("listings").update({ country: form.country }).eq("id", newId as unknown as string)
-        .then((r) => r, () => ({}));
+      await (supabase as any).from("listings").update({ country: form.country }).eq("id", newId as unknown as string)
+        .then((r: unknown) => r, () => ({}));
     }
     if (form.is_confidential && newId) {
       // Flag the listing and store the gated payload; RLS restricts both to the owner.

@@ -94,6 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       { name: "twitter:site", content: "@utopiabroker" },
       { name: "theme-color", content: "#0f172a" },
+      { name: "google-site-verification", content: "F1DpZSVY8qgugpSJ3Q6sh5X18Y3-TrM1pmRQhk9m6OU" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
