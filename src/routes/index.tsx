@@ -111,6 +111,7 @@ function Index() {
       ]} />
       <SiteHeader />
 
+      <main>
       {/* Search hero */}
       <section className="relative bg-navy text-navy-foreground overflow-hidden">
         <div className="absolute inset-0 opacity-[0.08] pointer-events-none" aria-hidden
@@ -272,6 +273,7 @@ function Index() {
           </div>
         </div>
       </section>
+      </main>
 
       <SiteFooter />
     </div>

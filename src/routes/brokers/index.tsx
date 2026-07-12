@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { BadgeCheck, Globe, MapPinned } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/")({
@@ -68,6 +69,18 @@ function BrokersPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {brokers.length > 0 && (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          itemListElement: brokers.slice(0, 24).map((b, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: `${siteOrigin()}/brokers/${b.user_id}`,
+            name: b.company_name || b.full_name || "Business broker",
+          })),
+        }} />
+      )}
       <SiteHeader />
 
       <section className="bg-navy text-navy-foreground">
@@ -81,7 +94,7 @@ function BrokersPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 w-full flex-1">
+      <main className="mx-auto max-w-7xl px-4 py-10 w-full flex-1">
         {loading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -102,7 +115,7 @@ function BrokersPage() {
                   className="group rounded-2xl border border-border bg-card p-5 card-lift flex flex-col">
                   <div className="flex items-center gap-3">
                     {b.logo_url ? (
-                      <img src={b.logo_url} alt="" className="size-12 rounded-full object-cover border border-border" />
+                      <img src={b.logo_url} alt={`${name} logo`} className="size-12 rounded-full object-cover border border-border" />
                     ) : (
                       <div className="size-12 rounded-full bg-navy text-white grid place-items-center font-bold text-lg">
                         {name.charAt(0).toUpperCase()}
@@ -147,7 +160,7 @@ function BrokersPage() {
             </div>
           </div>
         </div>
-      </section>
+      </main>
 
       <SiteFooter />
     </div>

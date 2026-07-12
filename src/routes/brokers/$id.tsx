@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { BadgeCheck, Globe, Phone } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/$id")({
@@ -50,9 +51,20 @@ export const Route = createFileRoute("/brokers/$id")({
 function BrokerProfile() {
   const { broker, listings } = Route.useLoaderData();
   const name = broker.company_name || broker.full_name || "Broker";
+  const origin = siteOrigin();
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: origin || undefined },
+      { "@type": "ListItem", position: 2, name: "Brokers", item: `${origin}/brokers` },
+      { "@type": "ListItem", position: 3, name, item: `${origin}/brokers/${broker.user_id}` },
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <JsonLd data={breadcrumb} />
       <SiteHeader />
 
       <section className="bg-navy text-navy-foreground">
@@ -66,7 +78,7 @@ function BrokerProfile() {
           </nav>
           <div className="flex items-center gap-5 flex-wrap">
             {broker.logo_url ? (
-              <img src={broker.logo_url} alt="" className="size-20 rounded-full object-cover border-2 border-white/20" />
+              <img src={broker.logo_url} alt={`${name} logo`} className="size-20 rounded-full object-cover border-2 border-white/20" />
             ) : (
               <div className="size-20 rounded-full bg-brand text-brand-foreground grid place-items-center font-bold text-3xl">
                 {name.charAt(0).toUpperCase()}
@@ -95,7 +107,7 @@ function BrokerProfile() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 w-full flex-1">
+      <main className="mx-auto max-w-7xl px-4 py-10 w-full flex-1">
         <h2 className="text-xl font-bold mb-5">Current listings</h2>
         {listings.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
@@ -106,7 +118,7 @@ function BrokerProfile() {
             {listings.map((l: any) => <ListingCard key={l.id} listing={l} />)}
           </div>
         )}
-      </section>
+      </main>
 
       <SiteFooter />
     </div>

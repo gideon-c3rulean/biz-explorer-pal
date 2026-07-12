@@ -11,7 +11,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { DEFAULT_LOCALE, ogLocaleMeta } from "../lib/i18n";
+import { DEFAULT_LOCALE, SITE_URL, ogLocaleMeta } from "../lib/i18n";
+import { ENABLED_COUNTRIES } from "../lib/geo";
 
 function NotFoundComponent() {
   return (
@@ -83,7 +84,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Utopia.Broker" },
       { property: "og:type", content: "website" },
       ...ogLocaleMeta(),
+      // Default social share image; page-specific og:image (listings, brokers)
+      // overrides this when present.
+      { property: "og:image", content: `${SITE_URL}/og-image.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Utopia.Broker — buy and sell a business the smarter way" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       { name: "twitter:site", content: "@utopiabroker" },
       { name: "theme-color", content: "#0f172a" },
     ],
@@ -102,8 +110,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "Organization",
           name: "Utopia.Broker",
           url: "https://utopia.broker",
-          description: "Australia's marketplace for buying and selling businesses and franchises.",
-          areaServed: "AU",
+          logo: `${SITE_URL}/og-image.png`,
+          description: "A marketplace for buying and selling businesses and franchises, with broker tools, live valuations and confidential deals.",
+          areaServed: ENABLED_COUNTRIES.map((c) => c.code),
         }),
       },
       {
