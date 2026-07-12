@@ -56,8 +56,8 @@ export const Route = createFileRoute("/listings/$slug")({
         image: image || undefined,
         offers: {
           "@type": "Offer",
-          priceCurrency: getCountry(l.country).currency,
-          price: l.price_cents ? Math.round(l.price_cents / getCountry(l.country).currencyDivisor) : undefined,
+          priceCurrency: getCountry((l as any).country).currency,
+          price: l.price_cents ? Math.round(l.price_cents / getCountry((l as any).country).currencyDivisor) : undefined,
           availability: "https://schema.org/InStock",
           url,
         },
