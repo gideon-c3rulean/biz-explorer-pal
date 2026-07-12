@@ -160,7 +160,7 @@ function SellPage() {
     // Swallow schema-cache errors so it still works before the country migration.
     if (form.country !== DEFAULT_COUNTRY_CODE && newId) {
       await (supabase as any).from("listings").update({ country: form.country }).eq("id", newId as unknown as string)
-        .then((r) => r, () => ({}));
+        .then((r: unknown) => r, () => ({}));
     }
     if (form.is_confidential && newId) {
       // Flag the listing and store the gated payload; RLS restricts both to the owner.
