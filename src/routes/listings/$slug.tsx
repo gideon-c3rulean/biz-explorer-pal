@@ -153,7 +153,7 @@ function ListingDetail() {
       <JsonLd data={breadcrumbSchema} />
       <SiteHeader />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 w-full flex-1">
+      <main className="mx-auto max-w-6xl px-4 py-8 w-full flex-1">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5 flex-wrap">
           <Link to="/" className="hover:text-foreground">Home</Link>
@@ -206,7 +206,7 @@ function ListingDetail() {
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                       {gallery.slice(1).map((src, i) => (
                         <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
-                          <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
+                          <img src={src} alt={`${listing.title} — photo ${i + 2}`} loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
                         </a>
                       ))}
                     </div>
@@ -235,7 +235,7 @@ function ListingDetail() {
               <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center gap-3">
                   {seller?.logo_url ? (
-                    <img src={seller.logo_url} alt="" className="size-12 rounded-full object-cover border border-border" />
+                    <img src={seller.logo_url} alt={`${sellerName} logo`} className="size-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="size-12 rounded-full bg-navy text-white grid place-items-center font-bold text-lg">
                       {sellerName.charAt(0).toUpperCase()}
@@ -300,7 +300,7 @@ function ListingDetail() {
             </div>
           </section>
         )}
-      </div>
+      </main>
 
       <SiteFooter />
     </div>

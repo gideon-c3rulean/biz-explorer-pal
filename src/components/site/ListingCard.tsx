@@ -27,7 +27,7 @@ export function ListingCard({ listing: l }: { listing: ListingCardData }) {
     <>
       {l.image_url ? (
         <div className="relative aspect-[16/10] overflow-hidden bg-muted rounded-t-xl">
-          <img src={l.image_url} alt="" loading="lazy"
+          <img src={l.image_url} alt={`${l.title}${[l.location_city, l.location_state].filter(Boolean).length ? " — " + [l.location_city, l.location_state].filter(Boolean).join(", ") : ""}`} loading="lazy"
             className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition duration-500" />
           {l.boosted && (
             <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider bg-brand text-brand-foreground px-2 py-1 rounded-full font-semibold shadow-sm">Boosted</span>

@@ -7,6 +7,7 @@ import { Search, ChevronDown, X, BellPlus, Check } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard";
+import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -141,6 +142,18 @@ function ListingsPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {items.length > 0 && (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          itemListElement: items.slice(0, 24).map((l, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: l.slug ? `${siteOrigin()}/listings/${l.slug}` : undefined,
+            name: l.title,
+          })),
+        }} />
+      )}
       <SiteHeader />
 
       {/* Search bar */}
@@ -207,7 +220,7 @@ function ListingsPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-8 w-full flex-1">
+      <main className="mx-auto max-w-7xl px-4 py-8 w-full flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-1">
           <h1 className="text-2xl font-bold">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
           {!loading && <span className="text-sm text-muted-foreground">{items.length} result{items.length === 1 ? "" : "s"}</span>}
@@ -242,7 +255,7 @@ function ListingsPage() {
             {items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
         )}
-      </section>
+      </main>
 
       <SiteFooter />
     </div>
