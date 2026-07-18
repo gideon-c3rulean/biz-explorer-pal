@@ -1,8 +1,26 @@
 # Broker Directory Extractor
 
-A standalone desktop tool that scrapes Australian business-broker directories to
-an **`.xlsx`** spreadsheet. Two sources are built in — pick one from the **Source**
-dropdown at the top:
+A standalone desktop tool that scrapes business-broker directories into a single
+**`.xlsx`** with **one worksheet per country**. It's built to grow into a global
+dataset: run each source in turn, and every broker is tagged with its country and
+source and accumulated into one workbook.
+
+## Building a global workbook
+
+1. Pick a **Source** from the dropdown and click **Extract → add to workbook**.
+2. Repeat for other sources — each run adds its brokers (deduplicated) to the
+   in-progress workbook. The status line shows the running total and which
+   countries are covered.
+3. Click **Save workbook…** to write the `.xlsx`: one tab per country, with
+   `Country` and `Source` columns on every row.
+
+Sources are added over time; the two below are live today (both Australia). More
+(global franchise directories, marketplaces, national associations) plug in the
+same way — each needs one *Copy as cURL* to wire up.
+
+## Sources
+
+Pick one from the **Source** dropdown at the top:
 
 - **AIBB member directories** ([aibb.org.au](https://www.aibb.org.au/about-us/find-an-aibb-member/find-an-aibb-broker/)) —
   brokers, valuers, CPBB. Needs a pasted search request (see below).

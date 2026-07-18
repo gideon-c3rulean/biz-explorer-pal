@@ -74,7 +74,7 @@ public class AibbExtractor {
                 defaultOut = "aibb-members.xlsx";
             }
             Path out = Path.of(opt.getOrDefault("out", defaultOut));
-            Xlsx.write(out, members);
+            Xlsx.writeByCountry(out, members);
             System.out.println("Wrote " + members.size() + " members to " + out.toAbsolutePath());
         } else {
             SwingUtilities.invokeLater(Gui::new);
@@ -126,6 +126,7 @@ public class AibbExtractor {
                     sweepGrid(template, unique);
                 }
                 log.accept("\n✔ " + unique.size() + " unique members");
+                tagAll(unique.values(), "Australia", "AIBB");
                 return new ArrayList<>(unique.values());
             }
 
@@ -158,6 +159,7 @@ public class AibbExtractor {
                 }
             }
             log.accept("\n✔ " + unique.size() + " unique members");
+            tagAll(unique.values(), "Australia", "AIBB");
             return new ArrayList<>(unique.values());
         }
 
@@ -209,6 +211,7 @@ public class AibbExtractor {
             }
             if (filled > 0) log.accept("  filled " + filled + " extra phone numbers via show_mobile");
             log.accept("\n✔ " + unique.size() + " brokers");
+            tagAll(unique.values(), "Australia", "AnyBusiness");
             return new ArrayList<>(unique.values());
         }
 
@@ -367,6 +370,11 @@ public class AibbExtractor {
 
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+    // Every record carries a Country (→ its worksheet) and a Source (which directory).
+    static void tagAll(Collection<Map<String, Object>> records, String country, String source) {
+        for (Map<String, Object> m : records) { m.putIfAbsent("Country", country); m.putIfAbsent("Source", source); }
+    }
 
     static volatile boolean NO_PAUSE = false; // tests set this to skip inter-request delays
 
@@ -998,24 +1006,68 @@ public class AibbExtractor {
 
     static class Xlsx {
         static final String[] PREFERRED = {
-            "full_name", "name", "first_name", "last_name", "company", "business", "office",
+            "country", "source", "full_name", "name", "first_name", "last_name", "company", "business", "office",
             "email", "phone", "mobile", "telephone", "website", "url",
             "address", "suburb", "city", "state", "postcode", "region", "lat", "lng",
         };
 
+        // Single-sheet workbook (kept for simple/legacy callers and tests).
         static void write(Path path, List<Map<String, Object>> members) throws IOException {
-            List<String> cols = columns(members);
-            String sheet = sheetXml(cols, members);
+            LinkedHashMap<String, List<Map<String, Object>>> one = new LinkedHashMap<>();
+            one.put("Members", members);
+            writeSheets(path, one);
+        }
+
+        // One worksheet per country (records grouped by their "Country" field).
+        static void writeByCountry(Path path, List<Map<String, Object>> records) throws IOException {
+            LinkedHashMap<String, List<Map<String, Object>>> byCountry = new LinkedHashMap<>();
+            for (Map<String, Object> r : records) {
+                String c = r.get("Country") == null ? "" : r.get("Country").toString().trim();
+                byCountry.computeIfAbsent(c.isEmpty() ? "Unknown" : c, k -> new ArrayList<>()).add(r);
+            }
+            // Alphabetical sheets, with "Unknown" pushed to the end.
+            LinkedHashMap<String, List<Map<String, Object>>> sorted = new LinkedHashMap<>();
+            byCountry.keySet().stream().filter(k -> !k.equals("Unknown")).sorted()
+                    .forEach(k -> sorted.put(k, byCountry.get(k)));
+            if (byCountry.containsKey("Unknown")) sorted.put("Unknown", byCountry.get("Unknown"));
+            writeSheets(path, sorted.isEmpty() ? byCountry : sorted);
+        }
+
+        static void writeSheets(Path path, LinkedHashMap<String, List<Map<String, Object>>> sheets) throws IOException {
+            if (sheets.isEmpty()) sheets.put("Sheet1", new ArrayList<>());
+            List<String> names = new ArrayList<>();
+            List<List<Map<String, Object>>> datas = new ArrayList<>();
+            Set<String> used = new HashSet<>();
+            for (Map.Entry<String, List<Map<String, Object>>> e : sheets.entrySet()) {
+                names.add(sanitizeSheetName(e.getKey(), used));
+                datas.add(e.getValue());
+            }
+
+            StringBuilder types = new StringBuilder(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+                + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+                + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>");
+            StringBuilder sheetTags = new StringBuilder();
+            StringBuilder rels = new StringBuilder(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+            for (int i = 0; i < names.size(); i++) {
+                int n = i + 1;
+                types.append("<Override PartName=\"/xl/worksheets/sheet").append(n)
+                     .append(".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
+                sheetTags.append("<sheet name=\"").append(xml(names.get(i))).append("\" sheetId=\"").append(n)
+                         .append("\" r:id=\"rId").append(n).append("\"/>");
+                rels.append("<Relationship Id=\"rId").append(n)
+                    .append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet")
+                    .append(n).append(".xml\"/>");
+            }
+            types.append("</Types>");
+            rels.append("</Relationships>");
 
             try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(path))) {
-                put(z, "[Content_Types].xml",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                    + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
-                    + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
-                    + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                    + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
-                    + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
-                    + "</Types>");
+                put(z, "[Content_Types].xml", types.toString());
                 put(z, "_rels/.rels",
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
                     + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
@@ -1025,14 +1077,25 @@ public class AibbExtractor {
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
                     + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
                     + " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
-                    + "<sheets><sheet name=\"Members\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
-                put(z, "xl/_rels/workbook.xml.rels",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                    + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                    + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
-                    + "</Relationships>");
-                put(z, "xl/worksheets/sheet1.xml", sheet);
+                    + "<sheets>" + sheetTags + "</sheets></workbook>");
+                put(z, "xl/_rels/workbook.xml.rels", rels.toString());
+                for (int i = 0; i < names.size(); i++)
+                    put(z, "xl/worksheets/sheet" + (i + 1) + ".xml", sheetXml(columns(datas.get(i)), datas.get(i)));
             }
+        }
+
+        // Excel sheet names: ≤31 chars, none of []:*?/\, unique, non-empty.
+        static String sanitizeSheetName(String raw, Set<String> used) {
+            String s = (raw == null ? "" : raw).replaceAll("[\\[\\]:*?/\\\\]", " ").trim();
+            if (s.isEmpty()) s = "Sheet";
+            if (s.length() > 31) s = s.substring(0, 31);
+            String base = s;
+            int n = 2;
+            while (!used.add(s.toLowerCase())) {
+                String suffix = " (" + n++ + ")";
+                s = (base.length() + suffix.length() > 31 ? base.substring(0, 31 - suffix.length()) : base) + suffix;
+            }
+            return s;
         }
 
         static List<String> columns(List<Map<String, Object>> members) {
@@ -1119,10 +1182,14 @@ public class AibbExtractor {
         final JTextArea log = new JTextArea(16, 60);
         final JTextArea advanced = new JTextArea(4, 60);
         final JProgressBar progress = new JProgressBar();
-        final JButton run = new JButton("Extract → .xlsx");
+        final JButton run = new JButton("Extract → add to workbook");
+        final JButton save = new JButton("Save workbook…");
+        final JLabel status = new JLabel("Workbook empty.");
         final JCheckBox[] dirBoxes;
         final JComboBox<String> source = new JComboBox<>(new String[]{
             "AIBB member directories (aibb.org.au)", "AnyBusiness broker list (anybusiness.com.au)"});
+        // Accumulates across sources this session, keyed by country + record identity.
+        final LinkedHashMap<String, Map<String, Object>> combined = new LinkedHashMap<>();
 
         Gui() {
             super("Broker Directory Extractor");
@@ -1166,11 +1233,17 @@ public class AibbExtractor {
 
             JPanel bar = new JPanel(new BorderLayout(8, 0));
             bar.add(progress, BorderLayout.CENTER);
-            bar.add(run, BorderLayout.EAST);
-            south.add(bar, BorderLayout.SOUTH);
+            JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+            btns.add(run); btns.add(save);
+            bar.add(btns, BorderLayout.EAST);
+            JPanel southWrap = new JPanel(new BorderLayout(0, 6));
+            southWrap.add(status, BorderLayout.NORTH);
+            southWrap.add(bar, BorderLayout.SOUTH);
+            south.add(southWrap, BorderLayout.SOUTH);
             add(south, BorderLayout.SOUTH);
 
             run.addActionListener(e -> start());
+            save.addActionListener(e -> saveWorkbook());
             pack();
             setLocationRelativeTo(null);
             setVisible(true);
@@ -1197,23 +1270,46 @@ public class AibbExtractor {
                     run.setEnabled(true);
                     try {
                         List<Map<String, Object>> members = get();
-                        if (members.isEmpty()) { append("\nNo members extracted. Try the Advanced box (paste the search request)."); return; }
-                        JFileChooser fc = new JFileChooser();
-                        fc.setSelectedFile(new File("aibb-members.xlsx"));
-                        if (fc.showSaveDialog(Gui.this) == JFileChooser.APPROVE_OPTION) {
-                            Path out = fc.getSelectedFile().toPath();
-                            if (!out.toString().toLowerCase().endsWith(".xlsx")) out = Path.of(out + ".xlsx");
-                            Xlsx.write(out, members);
-                            append("\n✔ Saved " + members.size() + " members to " + out.toAbsolutePath());
-                            JOptionPane.showMessageDialog(Gui.this, "Saved " + members.size() + " members to\n" + out.toAbsolutePath(),
-                                    "Done", JOptionPane.INFORMATION_MESSAGE);
+                        if (members.isEmpty()) { append("\nNothing extracted. If it's AIBB/AnyBusiness, paste the request into the box."); return; }
+                        int added = 0;
+                        for (Map<String, Object> r : members) {
+                            String country = r.get("Country") == null ? "Unknown" : r.get("Country").toString();
+                            if (combined.putIfAbsent(country + "|" + recordKey(r), r) == null) added++;
                         }
+                        append("\nAdded " + added + " new brokers to the workbook.");
+                        refreshStatus();
+                        append("Run another source, or click 'Save workbook…' to write the per-country .xlsx.");
                     } catch (Exception ex) {
                         append("\nError: " + ex.getMessage());
                         JOptionPane.showMessageDialog(Gui.this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                     }
                 }
             }.execute();
+        }
+
+        void refreshStatus() {
+            Set<String> countries = new TreeSet<>();
+            for (Map<String, Object> r : combined.values())
+                countries.add(r.get("Country") == null ? "Unknown" : r.get("Country").toString());
+            status.setText(combined.isEmpty() ? "Workbook empty."
+                    : combined.size() + " brokers across " + countries.size() + " countries: " + String.join(", ", countries));
+        }
+
+        void saveWorkbook() {
+            if (combined.isEmpty()) { append("Nothing to save yet — run a source first."); return; }
+            JFileChooser fc = new JFileChooser();
+            fc.setSelectedFile(new File("global-brokers.xlsx"));
+            if (fc.showSaveDialog(Gui.this) != JFileChooser.APPROVE_OPTION) return;
+            try {
+                Path out = fc.getSelectedFile().toPath();
+                if (!out.toString().toLowerCase().endsWith(".xlsx")) out = Path.of(out + ".xlsx");
+                Xlsx.writeByCountry(out, new ArrayList<>(combined.values()));
+                append("\n✔ Saved " + combined.size() + " brokers to " + out.toAbsolutePath());
+                JOptionPane.showMessageDialog(Gui.this, "Saved " + combined.size() + " brokers (one tab per country) to\n" + out.toAbsolutePath(),
+                        "Saved", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(Gui.this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
@@ -1310,6 +1406,27 @@ public class AibbExtractor {
                     && "LINK NSW - Sydney".equals(m.get(0).get("Office"))
                     && "0421 278 308".equals(m.get(0).get("Phone"))
                     && recordKey(m.get(0)).equals("id:7496");
+            });
+            failures += check("sheet-name sanitize", () -> {
+                Set<String> used = new HashSet<>();
+                return Xlsx.sanitizeSheetName("A/B:C*?", used).equals("A B C")
+                    && Xlsx.sanitizeSheetName("A/B:C*?", used).equals("A B C (2)");
+            });
+            failures += check("one worksheet per country", () -> {
+                List<Map<String, Object>> recs = new ArrayList<>();
+                for (String[] nc : new String[][]{{"A", "Australia"}, {"B", "United States"}, {"C", null}}) {
+                    Map<String, Object> m = new LinkedHashMap<>(); m.put("Name", nc[0]);
+                    if (nc[1] != null) m.put("Country", nc[1]); recs.add(m);
+                }
+                Path tmp = Files.createTempFile("multi", ".xlsx");
+                Xlsx.writeByCountry(tmp, recs);
+                try (ZipFile zf = new ZipFile(tmp.toFile())) {
+                    String wb = new String(zf.getInputStream(zf.getEntry("xl/workbook.xml")).readAllBytes(), StandardCharsets.UTF_8);
+                    boolean ok = zf.getEntry("xl/worksheets/sheet3.xml") != null
+                        && wb.contains("Australia") && wb.contains("United States") && wb.contains("Unknown");
+                    Files.deleteIfExists(tmp);
+                    return ok;
+                }
             });
             System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " TEST(S) FAILED");
             if (failures > 0) System.exit(1);
