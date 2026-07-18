@@ -6,8 +6,8 @@ import { INDUSTRIES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
-import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
-import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { MarketHint } from "@/components/site/MarketHint";
+import { DEFAULT_LOCALE, hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
-        ...ogLocaleMeta(),
+        ...ogLocaleMeta(DEFAULT_LOCALE, "/"),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
@@ -84,32 +84,11 @@ function Index() {
     });
   }
 
-  const origin = siteOrigin();
-
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <JsonLd data={[
-        {
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Utopia.Broker",
-          url: origin || undefined,
-          description: "Australia's marketplace for buying and selling businesses and franchises.",
-          areaServed: "AU",
-        },
-        {
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "Utopia.Broker",
-          url: origin || undefined,
-          potentialAction: {
-            "@type": "SearchAction",
-            target: { "@type": "EntryPoint", urlTemplate: `${origin}/listings?q={search_term_string}` },
-            "query-input": "required name=search_term_string",
-          },
-        },
-      ]} />
+      {/* Organization + WebSite JSON-LD come from the root route — sitewide, once. */}
       <SiteHeader />
+      <MarketHint />
 
       <main>
       {/* Search hero */}

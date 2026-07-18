@@ -70,6 +70,16 @@ SSR output was spot-checked against a local dev server:
 the client from live data; the `<script type="application/ld+json">` payloads
 were confirmed to be valid JSON.
 
+## Global rollout (follow-up pass)
+
+The international layer went from staged to live in the pass after this
+audit: nine markets (AU root + `/nz /us /uk /ca /ie /sg /za /id`) with real
+SSR market pages, an en/id message catalog (the `/id` pages are in Bahasa
+Indonesia), hreflang/sitemap fan-out gated to the paths that actually resolve
+per market, per-path `<html lang>`, a footer market switcher and a
+browser-language market hint. Full detail in
+[`INTERNATIONALIZATION.md`](./INTERNATIONALIZATION.md).
+
 ## Backlog / next opportunities
 
 - Per-listing OG images generated from the listing (title + price + hero) for
@@ -77,4 +87,4 @@ were confirmed to be valid JSON.
 - `LocalBusiness` markup on broker profiles once address data is captured.
 - Programmatic industry × region landing pages (`/businesses/{industry}/{region}`)
   to capture long-tail search once inventory supports it.
-- Localised `og-image` variants per live locale (e.g. `id-ID`) at ID launch.
+- Localised `og-image` variants per market (e.g. `id-ID`).

@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
-import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { DEFAULT_LOCALE, hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 
 type Sort = "newest" | "price_asc" | "price_desc";
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/listings/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
-        ...ogLocaleMeta(),
+        ...ogLocaleMeta(DEFAULT_LOCALE, "/listings"),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { LIVE_LOCALES, SITE_URL, localizedPath } from "@/lib/i18n";
+import { DEFAULT_LOCALE, SITE_URL, localesForPath, localizedPath } from "@/lib/i18n";
 
 interface SitemapEntry {
   path: string; // canonical, unprefixed (e.g. "/listings")
@@ -70,20 +70,21 @@ export const Route = createFileRoute("/sitemap.xml")({
           console.error("sitemap dynamic fetch failed", e);
         }
 
-        // One <url> per (entry × live locale), each carrying xhtml:link
-        // hreflang alternates for every live locale + x-default. With one live
-        // locale this is a standard single-locale sitemap; adding a market to
-        // the registry fans every URL out automatically.
-        const defaultLocale = LIVE_LOCALES[0];
+        // One <url> per (entry × locale the path resolves in). Paths on the
+        // market surface ("/", "/listings") fan out across every live market
+        // with a full xhtml:link hreflang cluster; single-URL pages (listing
+        // details, broker profiles, content pages) stay single so the sitemap
+        // never advertises URLs that would 404.
         const urls: string[] = [];
         for (const e of entries) {
+          const locales = localesForPath(e.path);
           const alternates = [
-            ...LIVE_LOCALES.map(
+            ...locales.map(
               (l) => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${xmlEscape(SITE_URL + localizedPath(l, e.path))}"/>`,
             ),
-            `    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(SITE_URL + localizedPath(defaultLocale, e.path))}"/>`,
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(SITE_URL + localizedPath(DEFAULT_LOCALE, e.path))}"/>`,
           ];
-          for (const l of LIVE_LOCALES) {
+          for (const l of locales) {
             urls.push(
               [
                 `  <url>`,

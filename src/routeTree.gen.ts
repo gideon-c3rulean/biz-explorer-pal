@@ -21,14 +21,17 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdviceRouteImport } from './routes/advice'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as LocaleRouteRouteImport } from './routes/$locale/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
+import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 import { Route as EditIdRouteImport } from './routes/edit.$id'
 import { Route as DealsIdRouteImport } from './routes/deals.$id'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
+import { Route as LocaleListingsRouteImport } from './routes/$locale/listings'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 
 const ValuationRoute = ValuationRouteImport.update({
@@ -91,6 +94,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleRouteRoute = LocaleRouteRouteImport.update({
+  id: '/$locale',
+  path: '/$locale',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -105,6 +113,11 @@ const BrokersIndexRoute = BrokersIndexRouteImport.update({
   id: '/brokers/',
   path: '/brokers/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleIndexRoute = LocaleIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LocaleRouteRoute,
 } as any)
 const ReportTokenRoute = ReportTokenRouteImport.update({
   id: '/report/$token',
@@ -131,6 +144,11 @@ const BrokersIdRoute = BrokersIdRouteImport.update({
   path: '/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleListingsRoute = LocaleListingsRouteImport.update({
+  id: '/listings',
+  path: '/listings',
+  getParentRoute: () => LocaleRouteRoute,
+} as any)
 const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
   id: '/embed/brokers/$id',
   path: '/embed/brokers/$id',
@@ -139,6 +157,7 @@ const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$locale': typeof LocaleRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
@@ -151,11 +170,13 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/$locale/listings': typeof LocaleListingsRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
+  '/$locale/': typeof LocaleIndexRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
@@ -174,11 +195,13 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/$locale/listings': typeof LocaleListingsRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
+  '/$locale': typeof LocaleIndexRoute
   '/brokers': typeof BrokersIndexRoute
   '/listings': typeof ListingsIndexRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
@@ -186,6 +209,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$locale': typeof LocaleRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
@@ -198,11 +222,13 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/$locale/listings': typeof LocaleListingsRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
+  '/$locale/': typeof LocaleIndexRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
@@ -211,6 +237,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$locale'
     | '/about'
     | '/account'
     | '/advice'
@@ -223,11 +250,13 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/$locale/listings'
     | '/brokers/$id'
     | '/deals/$id'
     | '/edit/$id'
     | '/listings/$slug'
     | '/report/$token'
+    | '/$locale/'
     | '/brokers/'
     | '/listings/'
     | '/embed/brokers/$id'
@@ -246,17 +275,20 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/$locale/listings'
     | '/brokers/$id'
     | '/deals/$id'
     | '/edit/$id'
     | '/listings/$slug'
     | '/report/$token'
+    | '/$locale'
     | '/brokers'
     | '/listings'
     | '/embed/brokers/$id'
   id:
     | '__root__'
     | '/'
+    | '/$locale'
     | '/about'
     | '/account'
     | '/advice'
@@ -269,11 +301,13 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/$locale/listings'
     | '/brokers/$id'
     | '/deals/$id'
     | '/edit/$id'
     | '/listings/$slug'
     | '/report/$token'
+    | '/$locale/'
     | '/brokers/'
     | '/listings/'
     | '/embed/brokers/$id'
@@ -281,6 +315,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LocaleRouteRoute: typeof LocaleRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   AdviceRoute: typeof AdviceRoute
@@ -389,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale': {
+      id: '/$locale'
+      path: '/$locale'
+      fullPath: '/$locale'
+      preLoaderRoute: typeof LocaleRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -409,6 +451,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/brokers/'
       preLoaderRoute: typeof BrokersIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$locale/': {
+      id: '/$locale/'
+      path: '/'
+      fullPath: '/$locale/'
+      preLoaderRoute: typeof LocaleIndexRouteImport
+      parentRoute: typeof LocaleRouteRoute
     }
     '/report/$token': {
       id: '/report/$token'
@@ -445,6 +494,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/listings': {
+      id: '/$locale/listings'
+      path: '/listings'
+      fullPath: '/$locale/listings'
+      preLoaderRoute: typeof LocaleListingsRouteImport
+      parentRoute: typeof LocaleRouteRoute
+    }
     '/embed/brokers/$id': {
       id: '/embed/brokers/$id'
       path: '/embed/brokers/$id'
@@ -455,8 +511,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LocaleRouteRouteChildren {
+  LocaleListingsRoute: typeof LocaleListingsRoute
+  LocaleIndexRoute: typeof LocaleIndexRoute
+}
+
+const LocaleRouteRouteChildren: LocaleRouteRouteChildren = {
+  LocaleListingsRoute: LocaleListingsRoute,
+  LocaleIndexRoute: LocaleIndexRoute,
+}
+
+const LocaleRouteRouteWithChildren = LocaleRouteRoute._addFileChildren(
+  LocaleRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LocaleRouteRoute: LocaleRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   AdviceRoute: AdviceRoute,

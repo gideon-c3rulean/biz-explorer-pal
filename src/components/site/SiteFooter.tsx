@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { Globe2 } from "lucide-react";
+import { DEFAULT_LOCALE, MARKET_LOCALES } from "@/lib/i18n";
 
 export function SiteFooter() {
   return (
@@ -40,10 +42,24 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
+      {/* Market switcher — crawlable entry points into every live market. */}
+      <div className="border-t border-white/10">
+        <nav aria-label="Markets" className="mx-auto max-w-7xl px-4 py-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/70">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-white/85">
+            <Globe2 className="size-3.5" aria-hidden /> Markets
+          </span>
+          <Link to="/" className="hover:text-white">{DEFAULT_LOCALE.label}</Link>
+          {MARKET_LOCALES.map((l) => (
+            <Link key={l.code} to="/$locale" params={{ locale: l.code }} className="hover:text-white">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
       <div className="border-t border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
           <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
-          <p>The smarter way to buy and sell a business in Australia.</p>
+          <p>The smarter way to buy and sell a business — wherever you are.</p>
         </div>
       </div>
     </footer>

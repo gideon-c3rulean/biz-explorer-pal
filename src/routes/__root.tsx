@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { DEFAULT_LOCALE, SITE_URL, ogLocaleMeta } from "../lib/i18n";
+import { SITE_URL, localeFromPath, ogLocaleMeta } from "../lib/i18n";
 import { ENABLED_COUNTRIES } from "../lib/geo";
 
 function NotFoundComponent() {
@@ -138,8 +139,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // <html lang> follows the market: id-ID under /id, en-* elsewhere.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <html lang={DEFAULT_LOCALE.hreflang}>
+    <html lang={localeFromPath(pathname).hreflang}>
       <head>
         <HeadContent />
       </head>
