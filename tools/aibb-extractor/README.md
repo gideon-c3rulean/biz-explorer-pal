@@ -25,9 +25,13 @@ Pick one from the **Source** dropdown at the top:
 - **AIBB member directories** ([aibb.org.au](https://www.aibb.org.au/about-us/find-an-aibb-member/find-an-aibb-broker/)) —
   brokers, valuers, CPBB. Needs a pasted search request (see below).
 - **AnyBusiness broker list** ([anybusiness.com.au](https://www.anybusiness.com.au/search-brokers)) —
-  just pick it and click Extract. It paginates the whole list and reads each
-  broker's mobile straight from the page (the "View mobile" button's number is
-  embedded in the HTML), so no clicking or pasting is needed.
+  paginates the whole list and reads each broker's mobile from the page. Needs a
+  pasted page request (the list is session-gated).
+- **Transworld — global** ([tworld.com](https://www.tworld.com/about/our-team)) —
+  a franchise with offices worldwide. Its `/api/employees?country=NAME` endpoint
+  is swept across ~75 countries in one run; every broker lands on its country's
+  tab. Paste the `api/employees` request (it's behind Cloudflare + an XSRF token,
+  so grab a **fresh** Copy-as-cURL just before running).
 
 It is deliberately **self-contained** — one Java file, no Node, no Maven, no
 external libraries. It ships its own JSON parser and its own `.xlsx` writer and

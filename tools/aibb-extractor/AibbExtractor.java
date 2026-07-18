@@ -60,12 +60,16 @@ public class AibbExtractor {
         if (opt.containsKey("mocktest")) { mockTest(); return; }
         if (opt.containsKey("aibbtest")) { aibbMockTest(); return; }
         if (opt.containsKey("abtest")) { anyBusinessMockTest(); return; }
+        if (opt.containsKey("twtest")) { transworldMockTest(); return; }
 
         if (cli) {
             Extractor ex = new Extractor(opt.get("curl"), System.out::println);
             List<Map<String, Object>> members;
             String defaultOut;
-            if (opt.containsKey("anybusiness")) {
+            if (opt.containsKey("transworld")) {
+                members = ex.runTransworld();
+                defaultOut = "transworld-brokers.xlsx";
+            } else if (opt.containsKey("anybusiness")) {
                 members = ex.runAnyBusiness();
                 defaultOut = "anybusiness-brokers.xlsx";
             } else {
@@ -269,6 +273,52 @@ public class AibbExtractor {
             return http.send(b.build(), HttpResponse.BodyHandlers.ofString()).body();
         }
 
+        // Transworld: one API call per country (the endpoint returns a country's whole
+        // team; the site's "infinite scroll" is only client-side rendering).
+        List<Map<String, Object>> runTransworld() throws Exception {
+            if (manualCurl == null || manualCurl.isBlank()) {
+                log.accept("Paste the tworld.com /api/employees request into the box first, then Extract.");
+                return new ArrayList<>();
+            }
+            Req tmpl = Req.fromCurl(manualCurl);
+            LinkedHashMap<String, Map<String, Object>> unique = new LinkedHashMap<>();
+            String[] countries = WORLD_COUNTRIES;
+            log.accept("Querying Transworld across " + countries.length + " countries (empty ones are skipped)…");
+            int i = 0, withData = 0;
+            for (String country : countries) {
+                i++;
+                String body;
+                try {
+                    body = fetchTwCountry(tmpl, country);
+                } catch (Exception e) {
+                    log.accept("  " + country + ": failed after retries (" + e.getMessage() + ")");
+                    continue;
+                }
+                List<Map<String, Object>> recs = parseTransworldJson(body);
+                for (Map<String, Object> r : recs) {
+                    r.put("Country", country);
+                    r.putIfAbsent("Source", "Transworld");
+                    put(unique, r, "tw:" + country);
+                }
+                if (!recs.isEmpty()) { withData++; log.accept("  " + country + ": " + recs.size() + " brokers  →  " + unique.size() + " total"); }
+                pause();
+            }
+            log.accept("\n✔ " + unique.size() + " Transworld brokers across " + withData + " countries");
+            return new ArrayList<>(unique.values());
+        }
+
+        String fetchTwCountry(Req tmpl, String country) throws Exception {
+            Req r = new Req();
+            r.url = rewrite(tmpl.url, "((?:^|[?&])country=)[^&#]*", URLEncoder.encode(country, StandardCharsets.UTF_8));
+            r.method = tmpl.method; r.body = tmpl.body; r.headers = tmpl.headers;
+            Exception last = null;
+            for (int a = 1; a <= 3; a++) {
+                try { return send(r); }
+                catch (Exception e) { last = e; if (a < 3 && !NO_PAUSE) Thread.sleep(1500L * a); }
+            }
+            throw last;
+        }
+
         // Replay a search request for every grid point, injecting lat/lng/radius.
         void sweepGrid(Req template, LinkedHashMap<String, Map<String, Object>> out) throws Exception {
             List<double[]> grid = Grid.australia();
@@ -374,6 +424,53 @@ public class AibbExtractor {
     // Every record carries a Country (→ its worksheet) and a Source (which directory).
     static void tagAll(Collection<Map<String, Object>> records, String country, String source) {
         for (Map<String, Object> m : records) { m.putIfAbsent("Country", country); m.putIfAbsent("Source", source); }
+    }
+
+    // Countries to probe for franchise APIs that filter by country name. Empty ones
+    // just return nothing. Overridable so tests can use a short list.
+    static String[] WORLD_COUNTRIES = {
+        "United States", "Canada", "Mexico", "Guatemala", "Costa Rica", "Panama", "Dominican Republic",
+        "Colombia", "Brazil", "Argentina", "Chile", "Peru", "Ecuador", "Uruguay",
+        "United Kingdom", "Ireland", "France", "Germany", "Netherlands", "Belgium", "Spain", "Portugal",
+        "Italy", "Switzerland", "Austria", "Poland", "Czech Republic", "Sweden", "Norway", "Denmark",
+        "Finland", "Greece", "Romania", "Hungary", "Ukraine", "Turkey", "Cyprus", "Malta", "Luxembourg",
+        "South Africa", "Nigeria", "Kenya", "Ghana", "Egypt", "Morocco", "Mauritius", "Tanzania",
+        "United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman", "Jordan", "Lebanon", "Israel",
+        "India", "Pakistan", "Bangladesh", "Sri Lanka", "Nepal",
+        "Singapore", "Malaysia", "Indonesia", "Thailand", "Vietnam", "Philippines", "Cambodia",
+        "China", "Hong Kong", "Taiwan", "Japan", "South Korea",
+        "Australia", "New Zealand", "Fiji",
+    };
+
+    // Transworld Business Advisors (tworld.com) exposes /api/employees?country=NAME as
+    // JSON: {"data":[{name, phone, office:{name}, role, license, state, slug}, …]}.
+    @SuppressWarnings("unchecked")
+    static List<Map<String, Object>> parseTransworldJson(String body) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        Object root = Json.tryParse(body);
+        if (!(root instanceof Map)) return out;
+        Object data = ((Map<String, Object>) root).get("data");
+        if (!(data instanceof List)) return out;
+        for (Object o : (List<Object>) data) {
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> e = (Map<String, Object>) o;
+            LinkedHashMap<String, Object> r = new LinkedHashMap<>();
+            putIf(r, "Name", e.get("name"));
+            putIf(r, "Phone", e.get("phone") == null ? null : e.get("phone").toString().trim());
+            putIf(r, "Role", e.get("role"));
+            putIf(r, "License", e.get("license"));
+            putIf(r, "State", e.get("state"));
+            Object office = e.get("office");
+            if (office instanceof Map) putIf(r, "Office", ((Map<String, Object>) office).get("name"));
+            Object slug = e.get("slug");
+            if (slug != null && !slug.toString().isBlank()) r.put("slug", slug.toString());
+            if (!r.isEmpty()) out.add(r);
+        }
+        return out;
+    }
+
+    static void putIf(Map<String, Object> m, String k, Object v) {
+        if (v != null && !v.toString().isBlank()) m.put(k, v.toString().trim());
     }
 
     static volatile boolean NO_PAUSE = false; // tests set this to skip inter-request delays
@@ -1187,7 +1284,8 @@ public class AibbExtractor {
         final JLabel status = new JLabel("Workbook empty.");
         final JCheckBox[] dirBoxes;
         final JComboBox<String> source = new JComboBox<>(new String[]{
-            "AIBB member directories (aibb.org.au)", "AnyBusiness broker list (anybusiness.com.au)"});
+            "AIBB member directories (aibb.org.au)", "AnyBusiness broker list (anybusiness.com.au)",
+            "Transworld — global (tworld.com)"});
         // Accumulates across sources this session, keyed by country + record identity.
         final LinkedHashMap<String, Map<String, Object>> combined = new LinkedHashMap<>();
 
@@ -1252,10 +1350,11 @@ public class AibbExtractor {
         void append(String s) { SwingUtilities.invokeLater(() -> { log.append(s + "\n"); log.setCaretPosition(log.getDocument().getLength()); }); }
 
         void start() {
-            boolean anyBusiness = source.getSelectedIndex() == 1;
+            int src = source.getSelectedIndex();
+            boolean anyBusiness = src == 1, transworld = src == 2;
             List<String> dirs = new ArrayList<>();
             for (int i = 0; i < dirBoxes.length; i++) if (dirBoxes[i].isSelected()) dirs.add(DIRECTORIES[i]);
-            if (!anyBusiness && dirs.isEmpty() && advanced.getText().isBlank()) { append("Select at least one directory."); return; }
+            if (src == 0 && dirs.isEmpty() && advanced.getText().isBlank()) { append("Select at least one directory."); return; }
             run.setEnabled(false);
             progress.setIndeterminate(true);
             log.setText("");
@@ -1263,7 +1362,7 @@ public class AibbExtractor {
             new SwingWorker<List<Map<String, Object>>, Void>() {
                 @Override protected List<Map<String, Object>> doInBackground() throws Exception {
                     Extractor ex = new Extractor(advanced.getText(), Gui.this::append);
-                    return anyBusiness ? ex.runAnyBusiness() : ex.run(dirs);
+                    return transworld ? ex.runTransworld() : anyBusiness ? ex.runAnyBusiness() : ex.run(dirs);
                 }
                 @Override protected void done() {
                     progress.setIndeterminate(false);
@@ -1407,6 +1506,15 @@ public class AibbExtractor {
                     && "0421 278 308".equals(m.get(0).get("Phone"))
                     && recordKey(m.get(0)).equals("id:7496");
             });
+            failures += check("parse transworld json", () -> {
+                String body = "{\"status\":201,\"success\":true,\"data\":[{\"name\":\"Seow Yang Kwek\","
+                    + "\"last_name\":\"Kwek\",\"phone\":\" (65) 90170847\",\"office\":{\"office_id\":\"singapore_383\","
+                    + "\"name\":\"Singapore\",\"slug\":\"singapore\"},\"license\":\"\",\"role\":\"Franchisee\",\"slug\":\"seowyangkwek\"}]}";
+                List<Map<String, Object>> m = parseTransworldJson(body);
+                return m.size() == 1 && "Seow Yang Kwek".equals(m.get(0).get("Name"))
+                    && "(65) 90170847".equals(m.get(0).get("Phone")) && "Singapore".equals(m.get(0).get("Office"))
+                    && "Franchisee".equals(m.get(0).get("Role")) && !m.get(0).containsKey("License");
+            });
             failures += check("sheet-name sanitize", () -> {
                 Set<String> used = new HashSet<>();
                 return Xlsx.sanitizeSheetName("A/B:C*?", used).equals("A B C")
@@ -1543,6 +1651,49 @@ public class AibbExtractor {
         } finally {
             server.stop(0); Extractor.AB_BASE = saved; NO_PAUSE = false;
         }
+    }
+
+    // End-to-end test of the Transworld path against a stand-in /api/employees.
+    static void transworldMockTest() throws Exception {
+        int port = 8934;
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        server.createContext("/api/employees", ex -> {
+            String q = ex.getRequestURI().getQuery();
+            String country = "";
+            if (q != null && q.contains("country=")) {
+                try { country = java.net.URLDecoder.decode(q.replaceAll(".*country=([^&]*).*", "$1"), StandardCharsets.UTF_8); }
+                catch (Exception ignore) {}
+            }
+            String data = "";
+            if (country.equals("Singapore")) data = twEmp("Seow Yang Kwek", " (65) 90170847", "Singapore", "Franchisee");
+            else if (country.equals("United States")) data = twEmp("John Smith", "+1 305 555 0100", "Miami", "Broker");
+            byte[] b = ("{\"status\":201,\"success\":true,\"data\":[" + data + "]}").getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        server.start();
+        String[] saved = WORLD_COUNTRIES;
+        WORLD_COUNTRIES = new String[]{"Singapore", "United States", "Nowhere"};
+        NO_PAUSE = true;
+        try {
+            String curl = "curl 'http://127.0.0.1:" + port + "/api/employees?country=Singapore' -X POST "
+                    + "-H 'x-xsrf-token: t' -b 'cf_clearance=x'";
+            List<Map<String, Object>> m = new Extractor(curl, s -> {}).runTransworld();
+            Path out = Files.createTempFile("tw-mock", ".xlsx");
+            Xlsx.writeByCountry(out, m);
+            boolean ok = m.size() == 2
+                    && m.stream().anyMatch(r -> "Singapore".equals(r.get("Country")) && "Seow Yang Kwek".equals(r.get("Name")))
+                    && m.stream().anyMatch(r -> "United States".equals(r.get("Country")) && "Miami".equals(r.get("Office")));
+            System.out.println("TRANSWORLD E2E: " + (ok ? "PASS" : "FAIL") + " (" + m.size() + " brokers) → " + out);
+            if (!ok) System.exit(1);
+        } finally {
+            server.stop(0); WORLD_COUNTRIES = saved; NO_PAUSE = false;
+        }
+    }
+
+    static String twEmp(String name, String phone, String office, String role) {
+        return "{\"name\":\"" + name + "\",\"phone\":\"" + phone + "\",\"office\":{\"name\":\"" + office
+                + "\"},\"role\":\"" + role + "\",\"slug\":\"x\",\"state\":\"" + office + "\"}";
     }
 
     static String abCard(int id, String name, String office, String phone) {
