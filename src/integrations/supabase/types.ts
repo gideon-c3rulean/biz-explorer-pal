@@ -149,6 +149,7 @@ export type Database = {
       listings: {
         Row: {
           boosted: boolean
+          country: string
           created_at: string
           description: string | null
           ebitda_cents: number | null
@@ -179,6 +180,7 @@ export type Database = {
         }
         Insert: {
           boosted?: boolean
+          country?: string
           created_at?: string
           description?: string | null
           ebitda_cents?: number | null
@@ -209,6 +211,7 @@ export type Database = {
         }
         Update: {
           boosted?: boolean
+          country?: string
           created_at?: string
           description?: string | null
           ebitda_cents?: number | null
@@ -335,6 +338,7 @@ export type Database = {
           account_type: Database["public"]["Enums"]["account_type"]
           bio: string | null
           company_name: string | null
+          country: string
           created_at: string
           full_name: string | null
           id: string
@@ -348,6 +352,7 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"]
           bio?: string | null
           company_name?: string | null
+          country?: string
           created_at?: string
           full_name?: string | null
           id?: string
@@ -361,6 +366,7 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"]
           bio?: string | null
           company_name?: string | null
+          country?: string
           created_at?: string
           full_name?: string | null
           id?: string
