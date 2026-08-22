@@ -11,22 +11,22 @@ const corsHeaders = {
 type PlanKind = "pack" | "sub" | "single";
 
 const AD_PACKS: Record<string, { name: string; cents: number; standard: number; boosted: number }> = {
-  "casual-6": { name: "Casual 6 Pack", cents: 84000, standard: 6, boosted: 0 },
-  "casual-12": { name: "Casual 12 Pack", cents: 136500, standard: 12, boosted: 0 },
-  "casual-25": { name: "Casual 25 Pack", cents: 150500, standard: 25, boosted: 0 },
-  "casual-50": { name: "Casual 50 Pack", cents: 227500, standard: 50, boosted: 0 },
-  "boost-6": { name: "Boosted 6 Pack", cents: 105000, standard: 6, boosted: 6 },
-  "boost-12": { name: "Boosted 12 Pack", cents: 178500, standard: 12, boosted: 12 },
-  "boost-25": { name: "Boosted 25 Pack", cents: 227500, standard: 25, boosted: 25 },
-  "boost-50": { name: "Boosted 50 Pack", cents: 402500, standard: 50, boosted: 50 },
+  "casual-6": { name: "Casual 6 Pack", cents: 12000, standard: 6, boosted: 0 },
+  "casual-12": { name: "Casual 12 Pack", cents: 24000, standard: 12, boosted: 0 },
+  "casual-25": { name: "Casual 25 Pack", cents: 50000, standard: 25, boosted: 0 },
+  "casual-50": { name: "Casual 50 Pack", cents: 100000, standard: 50, boosted: 0 },
+  "boost-6": { name: "Boosted 6 Pack", cents: 18000, standard: 6, boosted: 6 },
+  "boost-12": { name: "Boosted 12 Pack", cents: 36000, standard: 12, boosted: 12 },
+  "boost-25": { name: "Boosted 25 Pack", cents: 75000, standard: 25, boosted: 25 },
+  "boost-50": { name: "Boosted 50 Pack", cents: 150000, standard: 50, boosted: 50 },
 };
 const SUB_PLANS: Record<string, { name: string; cents: number; standard: number; boosted: number }> = {
-  "sub-base": { name: "Base Subscription", cents: 32200, standard: 10, boosted: 0 },
-  "sub-standard": { name: "Standard Subscription", cents: 64400, standard: 25, boosted: 0 },
-  "sub-pro": { name: "Pro Subscription", cents: 117600, standard: 50, boosted: 10 },
-  "sub-boosted": { name: "Boosted Subscription", cents: 176400, standard: 100, boosted: 50 },
+  "sub-base": { name: "Base Subscription", cents: 20000, standard: 10, boosted: 0 },
+  "sub-standard": { name: "Standard Subscription", cents: 50000, standard: 25, boosted: 0 },
+  "sub-pro": { name: "Pro Subscription", cents: 110000, standard: 50, boosted: 10 },
+  "sub-boosted": { name: "Boosted Subscription", cents: 250000, standard: 100, boosted: 50 },
 };
-const SINGLE_CENTS = 15400;
+const SINGLE_CENTS = 20000;
 
 function withGst(c: number) { return Math.round(c * 1.1); }
 
