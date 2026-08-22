@@ -109,6 +109,7 @@ function PricingPage() {
         </div>
 
         <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">Flat $20 per listing per month, ex GST. Boosted upgrades included on higher tiers.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {SUB_PLANS.map((p) => (
             <PlanCard
