@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
-import { ENABLED_COUNTRIES } from "@/lib/geo";
 
 export function SiteFooter() {
   return (
