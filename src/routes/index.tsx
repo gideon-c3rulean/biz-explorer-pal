@@ -40,11 +40,11 @@ const fallbackListings = [
   { title: "Jamaica Blue Cafe — Noosa Civic Shopping Centre", price_label: "P.O.A", summary: "An existing Jamaica Blue cafe in a prime Noosa shopping centre.", image_url: "https://images.seekbusiness.com.au/client/original/1270/260x195/dfc9e947-140f-442f-89d2-04b6dd7690f8.jpg", location_state: "QLD", location_city: "Noosa Heads", is_franchise: true, boosted: true, slug: null },
 ];
 
-const cities = [
-  { name: "MELBOURNE", img: "https://www.seekbusiness.com.au/images/melbourne.png" },
-  { name: "SYDNEY", img: "https://www.seekbusiness.com.au/images/sydney.png" },
-  { name: "BRISBANE", img: "https://www.seekbusiness.com.au/images/brisbane.png" },
-  { name: "PERTH", img: "https://www.seekbusiness.com.au/images/perth.png" },
+const globalStats = [
+  { value: "9", label: "markets live" },
+  { value: "6", label: "currencies supported" },
+  { value: "24/7", label: "cross-border enquiries" },
+  { value: "180+", label: "verified brokers" },
 ];
 
 const subIndustries = [
