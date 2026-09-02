@@ -99,3 +99,22 @@ export function toStoredAmount(major: number, countryCode: string): number {
 export function toMajorAmount(stored: number, countryCode: string): number {
   return stored / getCountry(countryCode).currencyDivisor;
 }
+
+/** URL slug for a market landing page (e.g. "united-kingdom"). */
+export function countrySlug(c: Country): string {
+  return c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+/** Resolves a market landing slug ("new-zealand") or ISO code ("NZ") to a country. */
+export function getCountryBySlug(slug: string | null | undefined): Country | null {
+  if (!slug) return null;
+  const s = slug.toLowerCase();
+  return (
+    COUNTRIES.find((c) => countrySlug(c) === s) ??
+    COUNTRIES.find((c) => c.code.toLowerCase() === s) ??
+    null
+  );
+}
+
+/** Every market landing path, for navigation and the sitemap. */
+export const MARKET_PATHS = ENABLED_COUNTRIES.map((c) => `/businesses-for-sale/${countrySlug(c)}`);
