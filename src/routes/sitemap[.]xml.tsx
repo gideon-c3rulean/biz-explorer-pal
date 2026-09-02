@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { LIVE_LOCALES, SITE_URL, localizedPath } from "@/lib/i18n";
+import { MARKET_PATHS } from "@/lib/geo";
 
 interface SitemapEntry {
   path: string; // canonical, unprefixed (e.g. "/listings")
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/sell", changefreq: "monthly", priority: "0.6" },
           { path: "/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/terms", changefreq: "yearly", priority: "0.3" },
+          ...MARKET_PATHS.map((path) => ({ path, changefreq: "daily" as const, priority: "0.9" })),
         ];
 
         try {
@@ -37,12 +39,22 @@ export const Route = createFileRoute("/sitemap.xml")({
             const supa = createClient(url, key, {
               auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
             });
-            const { data: listings } = await supa
-              .from("listings")
-              .select("slug, updated_at")
-              .eq("status", "active")
-              .order("updated_at", { ascending: false })
-              .limit(5000);
+            // PostgREST caps a response at 1000 rows, so page through the
+            // catalogue up to the sitemap ceiling.
+            const PAGE = 1000;
+            const MAX_LISTING_URLS = 40000;
+            const listings: Array<{ slug: string | null; updated_at: string | null }> = [];
+            for (let from = 0; from < MAX_LISTING_URLS; from += PAGE) {
+              const { data: page } = await supa
+                .from("listings")
+                .select("slug, updated_at")
+                .eq("status", "active")
+                .order("updated_at", { ascending: false })
+                .range(from, from + PAGE - 1);
+              if (!page || page.length === 0) break;
+              listings.push(...page);
+              if (page.length < PAGE) break;
+            }
             for (const l of listings ?? []) {
               if (!l.slug) continue;
               entries.push({
@@ -110,7 +122,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml",
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "public, max-age=21600",
           },
         });
       },
