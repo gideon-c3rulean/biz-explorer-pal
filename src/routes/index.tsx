@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, MapPin, ChevronDown, Briefcase, Calculator, Users } from "lucide-react";
+import { Search, ChevronDown, Briefcase, Calculator, Users, Globe } from "lucide-react";
+import { ENABLED_COUNTRIES } from "@/lib/geo";
+import { useMarket } from "@/components/site/MarketSwitcher";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES } from "@/lib/plans";
