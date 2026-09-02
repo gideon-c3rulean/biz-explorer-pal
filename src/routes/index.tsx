@@ -230,23 +230,35 @@ function Index() {
         </div>
       </section>
 
-      {/* Cities */}
+      {/* Markets */}
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">View businesses close to you</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-            {cities.map((c) => {
-              const stateMap: Record<string, string> = { MELBOURNE: "VIC", SYDNEY: "NSW", BRISBANE: "QLD", PERTH: "WA" };
-              return (
-                <Link key={c.name} to="/listings" search={{ state: stateMap[c.name] }} className="group relative block overflow-hidden rounded-xl aspect-[4/3] bg-navy">
-                  <img src={c.img} alt={`Businesses for sale in ${c.name}`} loading="lazy"
-                    className="absolute inset-0 size-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/30 to-transparent" />
-                  <span className="absolute bottom-3 left-4 right-4 text-white font-bold tracking-wider text-lg">{c.name}</span>
-                </Link>
-              );
-            })}
+          <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Worldwide</span>
+          <div className="flex items-end justify-between gap-4 mb-6">
+            <h2 className="text-2xl md:text-3xl font-semibold mt-1">Browse by market</h2>
+            <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">All markets ›</Link>
           </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link
+                key={c.code}
+                to="/listings"
+                search={{ country: c.code }}
+                className="group rounded-2xl border border-border bg-card p-4 card-lift"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground">{c.code}</span>
+                  <Globe className="size-4 text-brand opacity-70 group-hover:opacity-100 transition" />
+                </div>
+                <p className="mt-3 font-semibold leading-tight">{c.name}</p>
+                <p className="text-xs text-muted-foreground mt-1">Priced in {c.currency}</p>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground max-w-2xl text-pretty">
+            Every listing shows in its own currency, with the right region labels — states, provinces, nations
+            or regions — so buyers anywhere read prices and places the way they do at home.
+          </p>
         </div>
       </section>
 
