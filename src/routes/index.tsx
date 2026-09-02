@@ -57,7 +57,7 @@ const subIndustries = [
   "Aged Care & Retirement", "Education, Coaching & Training", "Real Estate & Property", "Cleaning",
 ];
 
-const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Canberra", "Hobart", "Darwin", "Sunshine Coast", "Gold Coast"];
+const majorCities = ["Sydney", "Melbourne", "Auckland", "London", "New York", "Los Angeles", "Toronto", "Vancouver", "Dublin", "Singapore", "Cape Town", "Johannesburg", "Jakarta", "Bali"];
 
 function Index() {
   const nav = useNavigate();
