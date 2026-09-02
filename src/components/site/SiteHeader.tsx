@@ -78,6 +78,9 @@ export function SiteHeader() {
                 {n.label}
               </Link>
             ))}
+            <div className="border-t border-border pt-3 mt-1 md:hidden">
+              <MarketSwitcher />
+            </div>
             <div className="border-t border-border pt-2 mt-1 flex flex-col gap-2">
               {user ? (
                 <>
