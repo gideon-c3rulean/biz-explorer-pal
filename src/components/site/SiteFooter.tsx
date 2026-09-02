@@ -54,18 +54,6 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto max-w-7xl px-4 py-6">
-          <h4 className="micro-label mb-4">Markets</h4>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {ENABLED_COUNTRIES.map((c) => (
-              <Link key={c.code} to="/listings" search={{ country: c.code }} className="hover:text-foreground transition-colors">
-                {c.name} <span className="text-foreground/40">{c.currency}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
           <p>The world's marketplace for buying and selling businesses.</p>

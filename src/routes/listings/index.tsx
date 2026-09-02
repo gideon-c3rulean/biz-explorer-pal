@@ -157,14 +157,14 @@ function ListingsPage() {
       <SiteHeader />
 
       {/* Search bar */}
-      <section className="bg-navy text-navy-foreground">
+      <section className="bg-background border-b border-border">
         <div className="mx-auto max-w-7xl px-4 py-6">
           <form onSubmit={submit} className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_auto] gap-3">
             <div className="relative">
               <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, summary, description…"
                 aria-label="Keywords"
-                className="w-full h-11 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand" />
+                className="w-full h-11 border border-border bg-card text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:border-foreground/30 transition" />
             </div>
             <SelectBox value={search.industry ?? ""} onChange={(v) => update({ industry: v || undefined })} ariaLabel="Industry">
               <option value="">All industries</option>
@@ -174,8 +174,8 @@ function ListingsPage() {
               <option value="">All countries</option>
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </SelectBox>
-            <button className="h-11 rounded-full bg-brand px-7 font-bold text-brand-foreground shadow-md shadow-brand/20 hover:opacity-90">
-              FIND
+            <button className="h-11 bg-foreground px-8 text-xs font-medium uppercase tracking-[0.1em] text-background hover:bg-foreground/90 transition">
+              Search
             </button>
           </form>
 
@@ -199,7 +199,7 @@ function ListingsPage() {
                 {PRICE_STEP_MAJORS.map((m) => { const v = toStoredAmount(m, selectedCountry.code); return <option key={m} value={v}>Up to {formatListingPrice(v, selectedCountry.code)}</option>; })}
               </SelectBox>
             )}
-            <label className="inline-flex items-center gap-2 rounded-lg bg-white/10 ring-1 ring-white/15 px-3 h-9 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 border border-border bg-card px-3 h-9 cursor-pointer select-none">
               <input type="checkbox" checked={!!search.franchise} onChange={(e) => update({ franchise: e.target.checked || undefined })}
                 className="accent-[var(--brand)]" />
               Franchises only
@@ -210,26 +210,26 @@ function ListingsPage() {
               <option value="price_desc">Price: high to low</option>
             </SelectBox>
             <button type="button" onClick={saveSearch} disabled={saveState === "saving" || saveState === "saved"}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-4 h-9 hover:bg-white/15 disabled:opacity-80">
+              className="ml-auto inline-flex items-center gap-1.5 border border-border bg-card px-4 h-9 hover:border-foreground/30 transition disabled:opacity-60">
               {saveState === "saved" ? <><Check className="size-4" /> Search saved</> : <><BellPlus className="size-4" /> Save this search</>}
             </button>
           </div>
           {saveState === "error" && (
-            <p className="mt-2 text-xs text-red-300">Couldn't save this search right now — please try again shortly.</p>
+            <p className="mt-2 text-xs text-red-600">Couldn't save this search right now — please try again shortly.</p>
           )}
         </div>
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-8 w-full flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-1">
-          <h1 className="text-2xl font-bold">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
+          <h1 className="text-2xl md:text-3xl font-medium tracking-tight">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
           {!loading && <span className="text-sm text-muted-foreground">{items.length} result{items.length === 1 ? "" : "s"}</span>}
         </div>
         {(chips.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 mt-2 mb-4">
             {chips.map((c) => (
               <button key={c.label} onClick={() => update(c.clear)}
-                className="inline-flex items-center gap-1 rounded-full bg-brand/10 text-brand text-xs font-semibold px-3 py-1.5 hover:bg-brand/20">
+                className="inline-flex items-center gap-1 border border-border bg-card text-xs font-medium px-3 py-1.5 hover:border-foreground/30 transition">
                 {c.label} <X className="size-3" />
               </button>
             ))}
@@ -245,10 +245,10 @@ function ListingsPage() {
             {Array.from({ length: 6 }).map((_, i) => <ListingCardSkeleton key={i} />)}
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground mt-4">
+          <div className="border border-dashed border-border bg-card p-12 text-center text-sm text-muted-foreground mt-4">
             No listings match your search yet.{" "}
-            <button onClick={saveSearch} className="text-brand hover:underline">Save this search</button> and we'll keep an eye out, or{" "}
-            <Link to="/sell" className="text-brand hover:underline">list a business</Link> to be one of the first.
+            <button onClick={saveSearch} className="text-foreground underline underline-offset-4">Save this search</button> and we'll keep an eye out, or{" "}
+            <Link to="/sell" className="text-foreground underline underline-offset-4">list a business</Link> to be one of the first.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
@@ -269,11 +269,11 @@ function SelectBox({ value, onChange, children, ariaLabel, small }: {
     <div className="relative">
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}
         className={small
-          ? "h-9 rounded-lg bg-white/10 ring-1 ring-white/15 text-white px-3 pr-8 appearance-none outline-none focus:ring-2 focus:ring-brand [&>option]:text-foreground"
-          : "w-full h-11 rounded-lg bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand"}>
+          ? "h-9 border border-border bg-card text-foreground px-3 pr-8 appearance-none outline-none focus:border-foreground/30 transition"
+          : "w-full h-11 border border-border bg-card text-foreground px-3 pr-9 appearance-none outline-none focus:border-foreground/30 transition"}>
         {children}
       </select>
-      <ChevronDown className={`size-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${small ? "text-white/70" : "text-muted-foreground"}`} />
+      <ChevronDown className={`size-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground`} />
     </div>
   );
 }
