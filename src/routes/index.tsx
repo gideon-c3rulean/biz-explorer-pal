@@ -153,13 +153,16 @@ function Index() {
                 <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <div className="relative">
-                <MapPin className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
-                  type="text" placeholder="State (NSW, VIC…)"
-                  aria-label="State"
-                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
-                />
+                <Globe className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+                <select
+                  value={country} onChange={(e) => { setCountry(e.target.value); if (e.target.value) choose(e.target.value); }}
+                  aria-label="Market"
+                  className="w-full h-12 rounded-lg bg-white text-foreground pl-10 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand"
+                >
+                  <option value="">Anywhere in the world</option>
+                  {ENABLED_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <button type="submit" className="h-12 rounded-full bg-brand px-8 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition shadow-md shadow-brand/20">
                 FIND
