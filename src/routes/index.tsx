@@ -11,8 +11,8 @@ import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => {
-    const title = "Utopia.Broker — Businesses & franchises for sale in Australia";
-    const description = "Browse thousands of Australian businesses and franchises for sale. Filter by industry, state and price to find your next opportunity — or list your business in minutes.";
+    const title = "Utopia.Broker — Buy & sell businesses worldwide";
+    const description = "The global marketplace for businesses and franchises for sale. Search across 9 markets in local currency, connect with verified brokers, and list your business in minutes.";
     const url = "https://utopia.broker/";
     return {
       meta: [
