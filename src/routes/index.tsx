@@ -118,96 +118,87 @@ function Index() {
 
       <main>
       {/* Search hero */}
-      <section className="relative bg-navy text-navy-foreground overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.08] pointer-events-none" aria-hidden
-          style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute inset-0 bg-gradient-to-br from-brand/15 via-transparent to-accent/20 pointer-events-none" aria-hidden />
-        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-brand/30 blur-3xl pointer-events-none" aria-hidden />
-        <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">
-              <Globe className="size-3.5" /> Global marketplace · 9 markets
-            </span>
-            <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-semibold text-balance leading-[1.05]">
-              Buy a business anywhere.<br className="hidden sm:block" />
-              <span className="text-brand">Sell yours to the world.</span>
-            </h1>
-            <p className="mt-4 text-[15px] md:text-base text-white/75 max-w-xl text-pretty">
-              One marketplace for buyers, private sellers and brokers across Australia, New Zealand, the US, UK,
-              Canada, Ireland, Singapore, South Africa and Indonesia — every listing in its local currency.
-            </p>
-          </div>
+      <section className="relative bg-background">
+        <div className="mx-auto max-w-6xl px-4 pt-16 pb-12 md:pt-24 md:pb-16">
+          <span className="micro-label inline-flex items-center gap-2">
+            <Globe className="size-3.5" /> Global marketplace · 9 markets
+          </span>
+          <h1 className="mt-5 max-w-3xl text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-balance leading-[1.03]">
+            Buy a business anywhere.<br className="hidden sm:block" />
+            <span className="text-muted-foreground">Sell yours to the world.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-[15px] md:text-base text-muted-foreground text-pretty">
+            One marketplace for buyers, private sellers and brokers across nine markets —
+            every listing priced and located the way buyers read it at home.
+          </p>
 
-          <form onSubmit={search} className="mt-8 rounded-2xl bg-white/[0.07] backdrop-blur-xl ring-1 ring-white/10 p-3 md:p-4 shadow-lg shadow-black/10">
-            <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 md:gap-3">
+          <form onSubmit={search} className="mt-10 border-y border-border bg-card">
+            <div className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr_1fr_auto] md:divide-x divide-border divide-y md:divide-y-0">
               <div className="relative">
-                <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="size-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   value={q} onChange={(e) => setQ(e.target.value)}
                   type="text" placeholder="Keywords — e.g. cafe, agency"
                   aria-label="Keywords"
-                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-14 bg-transparent text-foreground placeholder:text-muted-foreground pl-11 pr-3 outline-none focus:bg-secondary/60 transition"
                 />
               </div>
               <div className="relative">
                 <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="Industry"
-                  className="w-full h-12 rounded-lg bg-white text-foreground px-3 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand">
+                  className="w-full h-14 bg-transparent text-foreground px-4 pr-9 appearance-none outline-none focus:bg-secondary/60 transition">
                   <option value="">All industries</option>
                   {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
                 </select>
-                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="size-4 text-muted-foreground absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <div className="relative">
-                <Globe className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+                <Globe className="size-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 z-10" />
                 <select
                   value={country} onChange={(e) => { setCountry(e.target.value); if (e.target.value) choose(e.target.value); }}
                   aria-label="Market"
-                  className="w-full h-12 rounded-lg bg-white text-foreground pl-10 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full h-14 bg-transparent text-foreground pl-11 pr-9 appearance-none outline-none focus:bg-secondary/60 transition"
                 >
                   <option value="">Anywhere in the world</option>
                   {ENABLED_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                 </select>
-                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="size-4 text-muted-foreground absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
-              <button type="submit" className="h-12 rounded-full bg-brand px-8 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition shadow-md shadow-brand/20">
-                FIND
+              <button type="submit" className="h-14 bg-foreground px-10 text-sm font-medium tracking-[0.08em] uppercase text-background hover:bg-foreground/90 transition">
+                Search
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/70">
-              <span className="uppercase tracking-wider text-white/50">Popular:</span>
-              {["Cafe", "Cleaning", "Franchise", "Online"].map((p) => (
-                <Link key={p} to="/listings" search={{ q: p }} className="hover:text-white underline-offset-4 hover:underline">{p}</Link>
-              ))}
-              <span className="ml-auto"><Link to="/listings" className="text-white/85 hover:text-white">Browse all ›</Link></span>
-            </div>
           </form>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            <span className="micro-label">Popular</span>
+            {["Cafe", "Cleaning", "Franchise", "Online"].map((p) => (
+              <Link key={p} to="/listings" search={{ q: p }} className="hover:text-foreground underline-offset-4 hover:underline">{p}</Link>
+            ))}
+            <span className="ml-auto"><Link to="/listings" className="hover:text-foreground">Browse all ›</Link></span>
+          </div>
         </div>
       </section>
 
       {/* Global trust bar */}
-      <section className="bg-navy/95 text-navy-foreground border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
+      <section className="border-y border-border bg-secondary/40">
+        <div className="mx-auto max-w-6xl px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
           {globalStats.map((s) => (
             <div key={s.label}>
-              <p className="text-2xl font-semibold text-brand">{s.value}</p>
-              <p className="text-xs uppercase tracking-[0.14em] text-white/60 mt-1">{s.label}</p>
+              <p className="text-3xl font-medium tracking-tight">{s.value}</p>
+              <p className="micro-label mt-2">{s.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-
       {/* Recommended listings */}
-      <section className="bg-background relative overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none warm-gradient opacity-60" aria-hidden />
-        <div className="relative mx-auto max-w-7xl px-4 py-14">
+      <section className="bg-background">
+        <div className="mx-auto max-w-6xl px-4 py-20">
           <div className="flex items-end justify-between mb-6 gap-4">
             <div>
-              <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Marketplace</span>
-              <h2 className="text-2xl md:text-3xl font-semibold mt-1">{items.length ? "Latest listings" : "Recommended for you"}</h2>
+              <span className="micro-label">Marketplace</span>
+              <h2 className="text-2xl md:text-3xl font-medium tracking-tight mt-2">{items.length ? "Latest listings" : "Recommended for you"}</h2>
             </div>
-            <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">View all ›</Link>
+            <Link to="/listings" className="hidden sm:inline text-sm text-muted-foreground hover:text-foreground shrink-0">View all ›</Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {display.map((l: any, idx: number) => (
@@ -215,7 +206,7 @@ function Index() {
             ))}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/listings" className="inline-flex items-center rounded-full border border-foreground/15 bg-white px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition">
+            <Link to="/listings" className="inline-flex items-center border border-foreground/20 px-8 py-3.5 text-sm font-medium hover:bg-foreground hover:text-background transition">
               View all listings →
             </Link>
           </div>
@@ -224,29 +215,29 @@ function Index() {
 
 
       {/* Smart tools */}
-      <section className="bg-muted/40 border-y border-border">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Tools, not just listings</span>
-          <h2 className="text-2xl font-bold mt-1 mb-6">Smarter than a classifieds board</h2>
+      <section className="bg-secondary/40 border-y border-border">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <span className="micro-label">Tools, not just listings</span>
+          <h2 className="text-2xl md:text-3xl font-medium tracking-tight mt-2 mb-8">Smarter than a classifieds board</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <Link to="/valuation" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
-              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Calculator className="size-6" /></div>
+            <Link to="/valuation" className="flex items-start gap-4 bg-card border border-border p-6 card-lift">
+              <div className="size-10 border border-border text-foreground grid place-items-center shrink-0"><Calculator className="size-5" /></div>
               <div>
-                <h3 className="font-bold text-lg">Value a business instantly</h3>
+                <h3 className="font-medium text-base tracking-tight">Value a business instantly</h3>
                 <p className="text-sm text-muted-foreground mt-1">Free valuation calculator built on real industry multiples. Know a fair price before you buy or sell.</p>
               </div>
             </Link>
-            <Link to="/brokers" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
-              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Users className="size-6" /></div>
+            <Link to="/brokers" className="flex items-start gap-4 bg-card border border-border p-6 card-lift">
+              <div className="size-10 border border-border text-foreground grid place-items-center shrink-0"><Users className="size-5" /></div>
               <div>
-                <h3 className="font-bold text-lg">Meet the brokers</h3>
+                <h3 className="font-medium text-base tracking-tight">Meet the brokers</h3>
                 <p className="text-sm text-muted-foreground mt-1">Every broker gets a free branded profile with live performance analytics — not just an invoice.</p>
               </div>
             </Link>
-            <Link to="/advice" className="flex items-start gap-4 rounded-2xl bg-card border border-border p-5 shadow-sm hover:shadow-lg transition">
-              <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
+            <Link to="/advice" className="flex items-start gap-4 bg-card border border-border p-6 card-lift">
+              <div className="size-10 border border-border text-foreground grid place-items-center shrink-0"><Briefcase className="size-5" /></div>
               <div>
-                <h3 className="font-bold text-lg">Buying & selling guides</h3>
+                <h3 className="font-medium text-base tracking-tight">Buying & selling guides</h3>
                 <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, localised for every market we operate in.</p>
               </div>
             </Link>
@@ -255,12 +246,12 @@ function Index() {
       </section>
 
       {/* Markets */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Worldwide</span>
-          <div className="flex items-end justify-between gap-4 mb-6">
-            <h2 className="text-2xl md:text-3xl font-semibold mt-1">Browse by market</h2>
-            <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">All markets ›</Link>
+      <section className="bg-background">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <span className="micro-label">Worldwide</span>
+          <div className="flex items-end justify-between gap-4 mb-8">
+            <h2 className="text-2xl md:text-3xl font-medium tracking-tight mt-2">Browse by market</h2>
+            <Link to="/listings" className="hidden sm:inline text-sm text-muted-foreground hover:text-foreground shrink-0">All markets ›</Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {ENABLED_COUNTRIES.map((c) => (
@@ -268,13 +259,13 @@ function Index() {
                 key={c.code}
                 to="/businesses-for-sale/$country"
                 params={{ country: countrySlug(c) }}
-                className="group rounded-2xl border border-border bg-card p-4 card-lift"
+                className="group border border-border bg-card p-5 card-lift"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground">{c.code}</span>
-                  <Globe className="size-4 text-brand opacity-70 group-hover:opacity-100 transition" />
+                  <span className="micro-label">{c.code}</span>
+                  <Globe className="size-4 text-muted-foreground group-hover:text-foreground transition" />
                 </div>
-                <p className="mt-3 font-semibold leading-tight">{c.name}</p>
+                <p className="mt-4 font-medium leading-tight tracking-tight">{c.name}</p>
                 <p className="text-xs text-muted-foreground mt-1">Priced in {c.currency}</p>
               </Link>
             ))}
@@ -287,32 +278,32 @@ function Index() {
       </section>
 
       {/* Quick links */}
-      <section className="bg-muted/40 border-y border-border">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-bold mb-2">Quick links</h2>
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-6 mb-3">Browse by industry</h3>
+      <section className="bg-secondary/40 border-t border-border">
+        <div className="mx-auto max-w-6xl px-4 py-16">
+          <h2 className="text-2xl font-medium tracking-tight mb-2">Quick links</h2>
+          <h3 className="micro-label mt-6 mb-3">Browse by industry</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm mb-4">
             {INDUSTRIES.map((i) => (
-              <Link key={i} to="/listings" search={{ industry: i }} className="text-brand hover:underline">{i}</Link>
+              <Link key={i} to="/listings" search={{ industry: i }} className="text-foreground/75 hover:text-foreground hover:underline underline-offset-4">{i}</Link>
             ))}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground border-t border-border pt-4">
             {subIndustries.map((i) => (
-              <Link key={i} to="/listings" search={{ q: i }} className="hover:text-brand hover:underline">{i}</Link>
+              <Link key={i} to="/listings" search={{ q: i }} className="hover:text-foreground hover:underline underline-offset-4">{i}</Link>
             ))}
           </div>
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Browse by market</h3>
+          <h3 className="micro-label mt-8 mb-3">Browse by market</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {ENABLED_COUNTRIES.map((c) => (
-              <Link key={c.code} to="/businesses-for-sale/$country" params={{ country: countrySlug(c) }} className="text-brand hover:underline">
+              <Link key={c.code} to="/businesses-for-sale/$country" params={{ country: countrySlug(c) }} className="text-foreground/75 hover:text-foreground hover:underline underline-offset-4">
                 Businesses for sale in {c.name}
               </Link>
             ))}
           </div>
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Major cities</h3>
+          <h3 className="micro-label mt-8 mb-3">Major cities</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {majorCities.map((c) => (
-              <Link key={c} to="/listings" search={{ q: c }} className="text-brand hover:underline">{c}</Link>
+              <Link key={c} to="/listings" search={{ q: c }} className="text-foreground/75 hover:text-foreground hover:underline underline-offset-4">{c}</Link>
             ))}
           </div>
         </div>
