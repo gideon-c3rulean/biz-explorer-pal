@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, ChevronDown, Briefcase, Calculator, Users, Globe } from "lucide-react";
-import { ENABLED_COUNTRIES } from "@/lib/geo";
+import { ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
 import { useMarket } from "@/components/site/MarketSwitcher";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -266,8 +266,8 @@ function Index() {
             {ENABLED_COUNTRIES.map((c) => (
               <Link
                 key={c.code}
-                to="/listings"
-                search={{ country: c.code }}
+                to="/businesses-for-sale/$country"
+                params={{ country: countrySlug(c) }}
                 className="group rounded-2xl border border-border bg-card p-4 card-lift"
               >
                 <div className="flex items-center justify-between">
@@ -304,7 +304,7 @@ function Index() {
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Browse by market</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {ENABLED_COUNTRIES.map((c) => (
-              <Link key={c.code} to="/listings" search={{ country: c.code }} className="text-brand hover:underline">
+              <Link key={c.code} to="/businesses-for-sale/$country" params={{ country: countrySlug(c) }} className="text-brand hover:underline">
                 Businesses for sale in {c.name}
               </Link>
             ))}

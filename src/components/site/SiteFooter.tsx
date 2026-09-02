@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ENABLED_COUNTRIES } from "@/lib/geo";
+import { ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
 
 export function SiteFooter() {
   return (
@@ -39,6 +39,18 @@ export function SiteFooter() {
             <li><Link to="/privacy" className="hover:text-white">Privacy</Link></li>
             <li><Link to="/terms" className="hover:text-white">Terms of use</Link></li>
           </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-6">
+          <h4 className="font-bold mb-3 text-sm">Markets</h4>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link key={c.code} to="/businesses-for-sale/$country" params={{ country: countrySlug(c) }} className="hover:text-white">
+                Businesses for sale in {c.name}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
       <div className="border-t border-white/10">
