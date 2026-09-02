@@ -17,9 +17,9 @@ const NAV = [
 export function Logo() {
   return (
     <Link to="/" className="flex items-center select-none">
-      <span className="text-[18px] font-semibold tracking-tight">
-        <span className="text-navy">Utopia</span>
-        <span className="text-brand">.Broker</span>
+      <span className="text-[17px] font-medium tracking-tight">
+        <span className="text-foreground">Utopia</span>
+        <span className="text-muted-foreground">.Broker</span>
       </span>
     </Link>
   );
@@ -30,17 +30,17 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="border-b border-border bg-white sticky top-0 z-40">
-      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
+    <header className="border-b border-border bg-background/85 backdrop-blur-md sticky top-0 z-40">
+      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-6">
         <Logo />
-        <nav className="hidden lg:flex items-center gap-7 text-[15px] text-foreground/80">
+        <nav className="hidden lg:flex items-center gap-7 text-[14px] text-muted-foreground">
           {NAV.map((n) => (
             <Link
               key={n.label}
               to={n.to}
               search={n.search as never}
-              className="hover:text-foreground"
-              activeProps={{ className: "font-semibold text-foreground" }}
+              className="hover:text-foreground transition-colors"
+              activeProps={{ className: "text-foreground" }}
               activeOptions={{ exact: n.to === "/listings", includeSearch: n.label === "Franchise" }}
             >
               {n.label}
@@ -51,18 +51,18 @@ export function SiteHeader() {
           <MarketSwitcher className="hidden md:block" />
           {user ? (
             <>
-              <Link to="/dashboard" className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Dashboard</Link>
+              <Link to="/dashboard" className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
               <span className="hidden sm:inline h-5 w-px bg-border" />
-              <button onClick={() => signOut()} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Sign out</button>
+              <button onClick={() => signOut()} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
             </>
           ) : (
             <>
-              <Link to="/auth" search={{ mode: "signin" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Sign in</Link>
+              <Link to="/auth" search={{ mode: "signin" }} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Sign in</Link>
               <span className="hidden sm:inline h-5 w-px bg-border" />
-              <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Register</Link>
+              <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Register</Link>
             </>
           )}
-          <Link to="/sell" className="hidden sm:inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-brand-foreground hover:opacity-90">
+          <Link to="/sell" className="hidden sm:inline-flex items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition">
             Sell a business
           </Link>
           <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
@@ -71,7 +71,7 @@ export function SiteHeader() {
         </div>
       </div>
       {menuOpen && (
-        <div className="lg:hidden border-t border-border bg-white">
+        <div className="lg:hidden border-t border-border bg-background">
           <nav className="mx-auto max-w-7xl px-4 py-3 flex flex-col gap-2 text-[15px]">
             {NAV.map((n) => (
               <Link key={n.label} to={n.to} search={n.search as never} onClick={() => setMenuOpen(false)} className="py-2">
@@ -93,7 +93,7 @@ export function SiteHeader() {
                   <Link to="/auth" search={{ mode: "signup" }} onClick={() => setMenuOpen(false)} className="py-2">Register</Link>
                 </>
               )}
-              <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2 rounded-full bg-brand text-brand-foreground text-center font-semibold">Sell a business</Link>
+              <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2.5 bg-foreground text-background text-center font-medium">Sell a business</Link>
             </div>
           </nav>
         </div>
