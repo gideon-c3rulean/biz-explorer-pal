@@ -64,13 +64,16 @@ function Index() {
   const [items, setItems] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
-  const [location, setLocation] = useState("");
+  const { code: market, choose } = useMarket();
+  const [country, setCountry] = useState("");
 
   useEffect(() => {
     supabase.from("listings").select("*").eq("status", "active")
       .order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(8)
       .then(({ data }) => setItems(data ?? []));
   }, []);
+
+  useEffect(() => { setCountry(market); }, [market]);
 
   const display = items.length > 0 ? items : fallbackListings;
 
@@ -81,7 +84,7 @@ function Index() {
       search: {
         q: q || undefined,
         industry: industry || undefined,
-        state: location || undefined,
+        country: country || undefined,
       },
     });
   }
