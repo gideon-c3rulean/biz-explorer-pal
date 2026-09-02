@@ -288,6 +288,14 @@ function Index() {
               <Link key={i} to="/listings" search={{ q: i }} className="hover:text-brand hover:underline">{i}</Link>
             ))}
           </div>
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Browse by market</h3>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link key={c.code} to="/listings" search={{ country: c.code }} className="text-brand hover:underline">
+                Businesses for sale in {c.name}
+              </Link>
+            ))}
+          </div>
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Major cities</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {majorCities.map((c) => (
