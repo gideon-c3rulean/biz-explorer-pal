@@ -185,6 +185,19 @@ function Index() {
         </div>
       </section>
 
+      {/* Global trust bar */}
+      <section className="bg-navy/95 text-navy-foreground border-t border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
+          {globalStats.map((s) => (
+            <div key={s.label}>
+              <p className="text-2xl font-semibold text-brand">{s.value}</p>
+              <p className="text-xs uppercase tracking-[0.14em] text-white/60 mt-1">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+
       {/* Recommended listings */}
       <section className="bg-background relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none warm-gradient opacity-60" aria-hidden />
