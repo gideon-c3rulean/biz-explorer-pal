@@ -41,9 +41,21 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-6">
+          <h4 className="text-xs uppercase tracking-[0.16em] text-white/50 mb-3">Markets</h4>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link key={c.code} to="/listings" search={{ country: c.code }} className="hover:text-white">
+                {c.name} <span className="text-white/45">{c.currency}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
           <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
-          <p>The smarter way to buy and sell a business in Australia.</p>
+          <p>The world's marketplace for buying and selling businesses.</p>
         </div>
       </div>
     </footer>
