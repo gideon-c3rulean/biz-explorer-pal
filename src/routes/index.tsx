@@ -120,7 +120,7 @@ function Index() {
       {/* Search hero */}
       <section className="relative bg-background">
         <div className="mx-auto max-w-6xl px-4 pt-16 pb-12 md:pt-24 md:pb-16">
-          <span className="micro-label inline-flex items-center gap-2">
+          <span className="micro-label inline-flex items-center gap-2 text-[color:var(--brand)]">
             <Globe className="size-3.5" /> Global marketplace · 9 markets
           </span>
           <h1 className="mt-5 max-w-3xl text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-balance leading-[1.03]">
