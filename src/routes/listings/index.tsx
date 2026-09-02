@@ -40,8 +40,8 @@ export const Route = createFileRoute("/listings/")({
     sort: s.sort === "price_asc" || s.sort === "price_desc" ? s.sort : undefined,
   }),
   head: () => {
-    const title = "Businesses for sale in Australia — Utopia.Broker";
-    const description = "Browse Australian businesses and franchises for sale. Filter by industry, state, price and franchise to find your next opportunity.";
+    const title = "Businesses for sale worldwide — Utopia.Broker";
+    const description = "Browse businesses and franchises for sale across 9 markets. Filter by country, industry, region, price and franchise — every listing priced in its local currency.";
     const url = "https://utopia.broker/listings";
     return {
       meta: [

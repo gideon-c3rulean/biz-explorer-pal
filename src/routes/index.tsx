@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, MapPin, ChevronDown, Briefcase, Calculator, Users } from "lucide-react";
+import { Search, ChevronDown, Briefcase, Calculator, Users, Globe } from "lucide-react";
+import { ENABLED_COUNTRIES } from "@/lib/geo";
+import { useMarket } from "@/components/site/MarketSwitcher";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { INDUSTRIES } from "@/lib/plans";
@@ -11,8 +13,8 @@ import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => {
-    const title = "Utopia.Broker — Businesses & franchises for sale in Australia";
-    const description = "Browse thousands of Australian businesses and franchises for sale. Filter by industry, state and price to find your next opportunity — or list your business in minutes.";
+    const title = "Utopia.Broker — Buy & sell businesses worldwide";
+    const description = "The global marketplace for businesses and franchises for sale. Search across 9 markets in local currency, connect with verified brokers, and list your business in minutes.";
     const url = "https://utopia.broker/";
     return {
       meta: [
@@ -40,11 +42,11 @@ const fallbackListings = [
   { title: "Jamaica Blue Cafe — Noosa Civic Shopping Centre", price_label: "P.O.A", summary: "An existing Jamaica Blue cafe in a prime Noosa shopping centre.", image_url: "https://images.seekbusiness.com.au/client/original/1270/260x195/dfc9e947-140f-442f-89d2-04b6dd7690f8.jpg", location_state: "QLD", location_city: "Noosa Heads", is_franchise: true, boosted: true, slug: null },
 ];
 
-const cities = [
-  { name: "MELBOURNE", img: "https://www.seekbusiness.com.au/images/melbourne.png" },
-  { name: "SYDNEY", img: "https://www.seekbusiness.com.au/images/sydney.png" },
-  { name: "BRISBANE", img: "https://www.seekbusiness.com.au/images/brisbane.png" },
-  { name: "PERTH", img: "https://www.seekbusiness.com.au/images/perth.png" },
+const globalStats = [
+  { value: "9", label: "markets live" },
+  { value: "6", label: "currencies supported" },
+  { value: "24/7", label: "cross-border enquiries" },
+  { value: "180+", label: "verified brokers" },
 ];
 
 const subIndustries = [
@@ -55,20 +57,23 @@ const subIndustries = [
   "Aged Care & Retirement", "Education, Coaching & Training", "Real Estate & Property", "Cleaning",
 ];
 
-const majorCities = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Canberra", "Hobart", "Darwin", "Sunshine Coast", "Gold Coast"];
+const majorCities = ["Sydney", "Melbourne", "Auckland", "London", "New York", "Los Angeles", "Toronto", "Vancouver", "Dublin", "Singapore", "Cape Town", "Johannesburg", "Jakarta", "Bali"];
 
 function Index() {
   const nav = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
-  const [location, setLocation] = useState("");
+  const { code: market, choose } = useMarket();
+  const [country, setCountry] = useState("");
 
   useEffect(() => {
     supabase.from("listings").select("*").eq("status", "active")
       .order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(8)
       .then(({ data }) => setItems(data ?? []));
   }, []);
+
+  useEffect(() => { setCountry(market); }, [market]);
 
   const display = items.length > 0 ? items : fallbackListings;
 
@@ -79,7 +84,7 @@ function Index() {
       search: {
         q: q || undefined,
         industry: industry || undefined,
-        state: location || undefined,
+        country: country || undefined,
       },
     });
   }
@@ -94,8 +99,8 @@ function Index() {
           "@type": "Organization",
           name: "Utopia.Broker",
           url: origin || undefined,
-          description: "Australia's marketplace for buying and selling businesses and franchises.",
-          areaServed: "AU",
+          description: "The global marketplace for buying and selling businesses and franchises.",
+          areaServed: ["AU","NZ","US","GB","CA","IE","SG","ZA","ID"],
         },
         {
           "@context": "https://schema.org",
@@ -121,13 +126,16 @@ function Index() {
         <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
           <div className="max-w-2xl">
-            <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Australia · Marketplace</span>
+            <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">
+              <Globe className="size-3.5" /> Global marketplace · 9 markets
+            </span>
             <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-semibold text-balance leading-[1.05]">
-              Find your next business.<br className="hidden sm:block" />
-              <span className="text-brand">Sell yours with confidence.</span>
+              Buy a business anywhere.<br className="hidden sm:block" />
+              <span className="text-brand">Sell yours to the world.</span>
             </h1>
             <p className="mt-4 text-[15px] md:text-base text-white/75 max-w-xl text-pretty">
-              A calmer marketplace for buyers, private sellers and brokers. Thousands of businesses and franchises across Australia.
+              One marketplace for buyers, private sellers and brokers across Australia, New Zealand, the US, UK,
+              Canada, Ireland, Singapore, South Africa and Indonesia — every listing in its local currency.
             </p>
           </div>
 
@@ -151,13 +159,16 @@ function Index() {
                 <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <div className="relative">
-                <MapPin className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  value={location} onChange={(e) => setLocation(e.target.value.toUpperCase())}
-                  type="text" placeholder="State (NSW, VIC…)"
-                  aria-label="State"
-                  className="w-full h-12 rounded-lg bg-white text-foreground placeholder:text-muted-foreground pl-10 pr-3 outline-none focus:ring-2 focus:ring-brand"
-                />
+                <Globe className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+                <select
+                  value={country} onChange={(e) => { setCountry(e.target.value); if (e.target.value) choose(e.target.value); }}
+                  aria-label="Market"
+                  className="w-full h-12 rounded-lg bg-white text-foreground pl-10 pr-9 appearance-none outline-none focus:ring-2 focus:ring-brand"
+                >
+                  <option value="">Anywhere in the world</option>
+                  {ENABLED_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+                <ChevronDown className="size-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <button type="submit" className="h-12 rounded-full bg-brand px-8 font-bold tracking-wide text-brand-foreground hover:opacity-90 active:translate-y-px transition shadow-md shadow-brand/20">
                 FIND
@@ -173,6 +184,19 @@ function Index() {
           </form>
         </div>
       </section>
+
+      {/* Global trust bar */}
+      <section className="bg-navy/95 text-navy-foreground border-t border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
+          {globalStats.map((s) => (
+            <div key={s.label}>
+              <p className="text-2xl font-semibold text-brand">{s.value}</p>
+              <p className="text-xs uppercase tracking-[0.14em] text-white/60 mt-1">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
 
       {/* Recommended listings */}
       <section className="bg-background relative overflow-hidden">
@@ -223,30 +247,42 @@ function Index() {
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">Buying & selling guides</h3>
-                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, written for Australia.</p>
+                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, localised for every market we operate in.</p>
               </div>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Cities */}
+      {/* Markets */}
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">View businesses close to you</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-            {cities.map((c) => {
-              const stateMap: Record<string, string> = { MELBOURNE: "VIC", SYDNEY: "NSW", BRISBANE: "QLD", PERTH: "WA" };
-              return (
-                <Link key={c.name} to="/listings" search={{ state: stateMap[c.name] }} className="group relative block overflow-hidden rounded-xl aspect-[4/3] bg-navy">
-                  <img src={c.img} alt={`Businesses for sale in ${c.name}`} loading="lazy"
-                    className="absolute inset-0 size-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/30 to-transparent" />
-                  <span className="absolute bottom-3 left-4 right-4 text-white font-bold tracking-wider text-lg">{c.name}</span>
-                </Link>
-              );
-            })}
+          <span className="text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Worldwide</span>
+          <div className="flex items-end justify-between gap-4 mb-6">
+            <h2 className="text-2xl md:text-3xl font-semibold mt-1">Browse by market</h2>
+            <Link to="/listings" className="hidden sm:inline text-sm text-brand hover:underline shrink-0">All markets ›</Link>
           </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link
+                key={c.code}
+                to="/listings"
+                search={{ country: c.code }}
+                className="group rounded-2xl border border-border bg-card p-4 card-lift"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground">{c.code}</span>
+                  <Globe className="size-4 text-brand opacity-70 group-hover:opacity-100 transition" />
+                </div>
+                <p className="mt-3 font-semibold leading-tight">{c.name}</p>
+                <p className="text-xs text-muted-foreground mt-1">Priced in {c.currency}</p>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground max-w-2xl text-pretty">
+            Every listing shows in its own currency, with the right region labels — states, provinces, nations
+            or regions — so buyers anywhere read prices and places the way they do at home.
+          </p>
         </div>
       </section>
 
@@ -263,6 +299,14 @@ function Index() {
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground border-t border-border pt-4">
             {subIndustries.map((i) => (
               <Link key={i} to="/listings" search={{ q: i }} className="hover:text-brand hover:underline">{i}</Link>
+            ))}
+          </div>
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Browse by market</h3>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {ENABLED_COUNTRIES.map((c) => (
+              <Link key={c.code} to="/listings" search={{ country: c.code }} className="text-brand hover:underline">
+                Businesses for sale in {c.name}
+              </Link>
             ))}
           </div>
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mt-8 mb-3">Major cities</h3>

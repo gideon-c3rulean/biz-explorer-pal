@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { MarketSwitcher } from "@/components/site/MarketSwitcher";
 
 const NAV = [
   { to: "/listings", label: "Buy a business", search: undefined as Record<string, unknown> | undefined },
@@ -47,6 +48,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          <MarketSwitcher className="hidden md:block" />
           {user ? (
             <>
               <Link to="/dashboard" className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Dashboard</Link>
@@ -76,6 +78,9 @@ export function SiteHeader() {
                 {n.label}
               </Link>
             ))}
+            <div className="border-t border-border pt-3 mt-1 md:hidden">
+              <MarketSwitcher />
+            </div>
             <div className="border-t border-border pt-2 mt-1 flex flex-col gap-2">
               {user ? (
                 <>
