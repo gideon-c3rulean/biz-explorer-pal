@@ -79,8 +79,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Utopia.Broker — Businesses & franchises for sale in Australia" },
-      { name: "description", content: "Australia's marketplace for buying and selling businesses. Browse thousands of businesses and franchises for sale by industry, state and price." },
+      { title: "Utopia.Broker — Buy & sell businesses worldwide" },
+      { name: "description", content: "The global marketplace for buying and selling businesses. Browse businesses and franchises for sale across 9 markets by country, industry, region and price." },
       { property: "og:site_name", content: "Utopia.Broker" },
       { property: "og:type", content: "website" },
       ...ogLocaleMeta(),

@@ -99,8 +99,8 @@ function Index() {
           "@type": "Organization",
           name: "Utopia.Broker",
           url: origin || undefined,
-          description: "Australia's marketplace for buying and selling businesses and franchises.",
-          areaServed: "AU",
+          description: "The global marketplace for buying and selling businesses and franchises.",
+          areaServed: ["AU","NZ","US","GB","CA","IE","SG","ZA","ID"],
         },
         {
           "@context": "https://schema.org",
@@ -247,7 +247,7 @@ function Index() {
               <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center shrink-0"><Briefcase className="size-6" /></div>
               <div>
                 <h3 className="font-bold text-lg">Buying & selling guides</h3>
-                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, written for Australia.</p>
+                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, localised for every market we operate in.</p>
               </div>
             </Link>
           </div>
