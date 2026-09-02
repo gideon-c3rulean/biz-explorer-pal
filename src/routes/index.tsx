@@ -126,13 +126,16 @@ function Index() {
         <div className="absolute -bottom-32 -left-32 size-[520px] rounded-full bg-accent/20 blur-3xl pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-14">
           <div className="max-w-2xl">
-            <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">Australia · Marketplace</span>
+            <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-brand font-semibold">
+              <Globe className="size-3.5" /> Global marketplace · 9 markets
+            </span>
             <h1 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-semibold text-balance leading-[1.05]">
-              Find your next business.<br className="hidden sm:block" />
-              <span className="text-brand">Sell yours with confidence.</span>
+              Buy a business anywhere.<br className="hidden sm:block" />
+              <span className="text-brand">Sell yours to the world.</span>
             </h1>
             <p className="mt-4 text-[15px] md:text-base text-white/75 max-w-xl text-pretty">
-              A calmer marketplace for buyers, private sellers and brokers. Thousands of businesses and franchises across Australia.
+              One marketplace for buyers, private sellers and brokers across Australia, New Zealand, the US, UK,
+              Canada, Ireland, Singapore, South Africa and Indonesia — every listing in its local currency.
             </p>
           </div>
 
