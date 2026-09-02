@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { MarketSwitcher } from "@/components/site/MarketSwitcher";
 
 const NAV = [
   { to: "/listings", label: "Buy a business", search: undefined as Record<string, unknown> | undefined },
