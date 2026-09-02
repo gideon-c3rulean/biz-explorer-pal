@@ -48,6 +48,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          <MarketSwitcher className="hidden md:block" />
           {user ? (
             <>
               <Link to="/dashboard" className="hidden sm:inline text-[15px] text-foreground/80 hover:text-foreground">Dashboard</Link>
