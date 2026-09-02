@@ -50,7 +50,7 @@ export function MarketSwitcher({ className = "" }: { className?: string }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Market: ${country.name} (${country.currency})`}
-        className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[13px] text-foreground/80 hover:text-foreground hover:border-brand transition"
+        className="inline-flex items-center gap-1.5 border border-border px-3 py-1.5 text-[13px] text-muted-foreground hover:text-foreground hover:border-foreground/30 transition"
       >
         <Globe className="size-4" />
         <span className="font-medium">{code}</span>
@@ -61,7 +61,7 @@ export function MarketSwitcher({ className = "" }: { className?: string }) {
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 z-50 mt-2 w-64 max-h-80 overflow-auto rounded-2xl border border-border bg-card p-1.5 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-64 max-h-80 overflow-auto border border-border bg-card p-1.5 shadow-lg"
         >
           <p className="px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Choose your market</p>
           {ENABLED_COUNTRIES.map((c) => (
@@ -74,7 +74,7 @@ export function MarketSwitcher({ className = "" }: { className?: string }) {
                 setOpen(false);
                 nav({ to: "/listings", search: { country: c.code } });
               }}
-              className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted"
+              className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
             >
               <span>{c.name}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
