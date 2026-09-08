@@ -13,8 +13,8 @@ import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => {
-    const title = "Utopia.Broker — Buy & sell businesses worldwide";
-    const description = "The global marketplace for businesses and franchises for sale. Search across 9 markets in local currency, connect with verified brokers, and list your business in minutes.";
+    const title = "Utopia.Broker — The AI Deal Distribution Platform for Business Brokers";
+    const description = "Upload a deal once. Utopia turns the financials into buyer-ready content, builds the listing and information memorandum, and matches it with relevant buyers across 9 markets.";
     const url = "https://utopia.broker/";
     return {
       meta: [
@@ -121,15 +121,15 @@ function Index() {
       <section className="relative bg-background">
         <div className="mx-auto max-w-6xl px-4 pt-16 pb-12 md:pt-24 md:pb-16">
           <span className="micro-label inline-flex items-center gap-2 text-[color:var(--brand)]">
-            <Globe className="size-3.5" /> Global marketplace · 9 markets
+            <Globe className="size-3.5" /> The AI deal distribution platform · 9 markets
           </span>
           <h1 className="mt-5 max-w-3xl text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-balance leading-[1.03]">
-            Buy a business anywhere.<br className="hidden sm:block" />
-            <span className="text-muted-foreground">Sell yours to the world.</span>
+            From financials to qualified buyers.<br className="hidden sm:block" />
+            <span className="text-muted-foreground">Automatically.</span>
           </h1>
           <p className="mt-6 max-w-xl text-[15px] md:text-base text-muted-foreground text-pretty">
-            One marketplace for buyers, private sellers and brokers across nine markets —
-            every listing priced and located the way buyers read it at home.
+            Brokers upload a deal once — Utopia turns it into a buyer-ready listing, teaser and
+            information memorandum, then matches it with buyers searching across nine markets.
           </p>
 
           <form onSubmit={search} className="mt-10 border-y border-border bg-card">
