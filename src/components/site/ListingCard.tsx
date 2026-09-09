@@ -35,9 +35,16 @@ function compactMoney(cents: number | null | undefined, country: string | null |
       .find((p) => p.type === "currency")?.value ?? "";
   const major = cents / (c.currencyDivisor ?? 100);
   const abs = Math.abs(major);
-  const unit = abs >= 1_000_000 ? "M" : abs >= 1_000 ? "K" : "";
-  const value = abs >= 1_000_000 ? major / 1_000_000 : abs >= 1_000 ? major / 1_000 : major;
-  return `${symbol}${value.toFixed(value < 10 && unit ? 1 : 0)}${unit}`;
+  const tiers: Array<[number, string]> = [
+    [1_000_000_000_000, "T"],
+    [1_000_000_000, "B"],
+    [1_000_000, "M"],
+    [1_000, "K"],
+  ];
+  const tier = tiers.find(([n]) => abs >= n);
+  const value = tier ? major / tier[0] : major;
+  const unit = tier?.[1] ?? "";
+  return `${symbol}${value.toFixed(Math.abs(value) < 10 && unit ? 1 : 0)}${unit}`;
 }
 
 /** Deal reference — stable, derived from the id, so each card reads like a file. */
