@@ -26,7 +26,7 @@ export function listingPriceText(l: ListingCardData) {
 }
 
 /** Compact money for the metric strip: 1.2M / 480K, in the deal's own currency. */
-function compactMoney(cents: number | null | undefined, country: string | null | undefined) {
+export function compactMoney(cents: number | null | undefined, country: string | null | undefined) {
   if (!cents) return "—";
   const c = getCountry(country);
   const symbol =
