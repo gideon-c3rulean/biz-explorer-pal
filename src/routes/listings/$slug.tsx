@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { ListingCard } from "@/components/site/ListingCard";
+import { ListingCard, compactMoney } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { getCountry } from "@/lib/geo";
@@ -229,8 +229,8 @@ function ListingDetail() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-l border-t border-border">
                     {[
                       { k: "Asking", v: listing.price_label || (listing.price_cents ? formatListingPrice(listing.price_cents, listing.country) : "P.O.A") },
-                      { k: "Revenue", v: listing.revenue_cents ? formatListingPrice(listing.revenue_cents, listing.country) : "—" },
-                      { k: "EBITDA", v: listing.ebitda_cents ? formatListingPrice(listing.ebitda_cents, listing.country) : "—" },
+                      { k: "Revenue", v: compactMoney(listing.revenue_cents, listing.country) },
+                      { k: "EBITDA", v: compactMoney(listing.ebitda_cents, listing.country) },
                       { k: "Multiple", v: listing.price_cents && listing.ebitda_cents ? `${(listing.price_cents / listing.ebitda_cents).toFixed(1)}×` : "—" },
                       { k: "Employees", v: listing.employees ?? "—" },
                       { k: "Established", v: listing.established_year ?? "—" },
