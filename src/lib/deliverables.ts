@@ -316,19 +316,33 @@ export async function exportDocx(md: string, meta: DocMeta, filename: string) {
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = d;
 
   const children: unknown[] = [];
+  const accentHex = hexOf(rgb(meta.brand?.color, BRAND));
+  const preparer = meta.brand?.name ?? meta.preparedBy;
+  const contact = [meta.brand?.email, meta.brand?.phone, meta.brand?.website].filter(Boolean).join("  ·  ");
 
   children.push(
     new Paragraph({
-      children: [new TextRun({ text: "UTOPIA.BROKER", size: 18, characterSpacing: 40, color: "787E84" })],
+      children: [
+        new TextRun({ text: (meta.brand?.name ?? "UTOPIA.BROKER").toUpperCase(), size: 18, characterSpacing: 40, color: "787E84" }),
+      ],
     }),
     new Paragraph({ text: meta.docTitle, heading: HeadingLevel.TITLE, spacing: { before: 300, after: 80 } }),
     new Paragraph({ children: [new TextRun({ text: meta.dealName, size: 28 })] }),
     new Paragraph({
-      children: [new TextRun({ text: [meta.dealMeta, meta.preparedBy ? `Prepared by ${meta.preparedBy}` : ""].filter(Boolean).join("  ·  "), size: 20, color: "48BBED" })],
-      spacing: { after: 400 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } },
+      children: [new TextRun({ text: [meta.dealMeta, preparer ? `Prepared by ${preparer}` : ""].filter(Boolean).join("  ·  "), size: 20, color: accentHex })],
+      spacing: { after: contact ? 80 : 400 },
+      ...(contact ? {} : { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } } }),
     }),
   );
+  if (contact) {
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: contact, size: 18, color: "787E84" })],
+        spacing: { after: 400 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } },
+      }),
+    );
+  }
 
   for (const b of parseMarkdown(md)) {
     if (b.type === "table") {
