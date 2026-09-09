@@ -15,6 +15,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DealDeskRouteImport } from './routes/deal-desk'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -62,6 +63,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DealDeskRoute = DealDeskRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/deal-desk': typeof DealDeskRoute
+  '/demo': typeof DemoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/deal-desk': typeof DealDeskRoute
+  '/demo': typeof DemoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/deal-desk': typeof DealDeskRoute
+  '/demo': typeof DemoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/sell': typeof SellRoute
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/deal-desk'
+    | '/demo'
     | '/pricing'
     | '/privacy'
     | '/sell'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/deal-desk'
+    | '/demo'
     | '/pricing'
     | '/privacy'
     | '/sell'
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/dashboard'
     | '/deal-desk'
+    | '/demo'
     | '/pricing'
     | '/privacy'
     | '/sell'
@@ -326,6 +338,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
   DealDeskRoute: typeof DealDeskRoute
+  DemoRoute: typeof DemoRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   SellRoute: typeof SellRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deal-desk': {
@@ -526,6 +546,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
   DealDeskRoute: DealDeskRoute,
+  DemoRoute: DemoRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   SellRoute: SellRoute,

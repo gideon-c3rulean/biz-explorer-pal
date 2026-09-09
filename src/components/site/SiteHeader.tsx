@@ -10,6 +10,7 @@ const NAV = [
   { to: "/listings", label: "Franchise", search: { franchise: true } },
   { to: "/brokers", label: "Brokers", search: undefined },
   { to: "/valuation", label: "Valuation", search: undefined },
+  { to: "/demo", label: "Demo", search: undefined },
   { to: "/pricing", label: "Pricing", search: undefined },
   { to: "/advice", label: "Advice", search: undefined },
 ] as const;
