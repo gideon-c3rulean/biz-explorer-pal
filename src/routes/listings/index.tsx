@@ -171,7 +171,7 @@ function ListingsPage() {
               {INDUSTRIES.map((i) => <option key={i}>{i}</option>)}
             </SelectBox>
             <SelectBox value={search.country ?? ""} onChange={(v) => update({ country: v || undefined, state: undefined, price_min: undefined, price_max: undefined })} ariaLabel="Country">
-              <option value="">All countries</option>
+              <option value="">Anywhere</option>
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </SelectBox>
             <button className="h-11 bg-foreground px-8 text-xs font-medium uppercase tracking-[0.1em] text-background hover:bg-foreground/90 transition">
