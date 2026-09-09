@@ -246,7 +246,18 @@ function DealDesk() {
     docTitle: "",
     dealName: listing?.title ?? "Deal",
     dealMeta: listing ? [listing.industry, [listing.location_city, listing.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : "",
-    preparedBy: "Utopia.Broker",
+    preparedBy: brand?.firm_name ?? profile?.company_name ?? "",
+    brand: brand
+      ? {
+          name: brand.firm_name,
+          color: brand.primary_color,
+          logo: brand.logo_url,
+          website: brand.website,
+          email: brand.contact_email,
+          phone: brand.phone,
+          disclaimer: brand.disclaimer,
+        }
+      : null,
   };
 
   async function download(kind: AssetKind, format: Format) {
