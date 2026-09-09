@@ -86,6 +86,61 @@ const STEPS = [
   "Scoring buyer mandates",
 ];
 
+/* ---------------------- deliverable builders ---------------------- */
+
+type Fmt = "pdf" | "docx" | "xlsx" | "eml";
+
+function financialsMd(r: DemoResult) {
+  const rows = [
+    "| Line | Value |",
+    "| --- | --- |",
+    `| Normalised EBITDA | ${r.financials.normalised_ebitda} |`,
+    `| Valuation low | ${r.financials.valuation_low} |`,
+    `| Valuation high | ${r.financials.valuation_high} |`,
+    `| Multiple | ${r.financials.multiple} |`,
+    ...(r.financials.metrics ?? []).map((m) => `| ${m.label} | ${m.value} |`),
+  ].join("\n");
+  const addbacks = [
+    "| Add-back | Amount |",
+    "| --- | --- |",
+    ...(r.financials.addbacks ?? []).map((a) => `| ${a.label} | ${a.amount} |`),
+  ].join("\n");
+  return `## Financial overview\n\n${rows}\n\n## Add-backs applied\n\n${addbacks}\n\n## Commentary\n\n${r.financials.commentary}`;
+}
+
+function imMd(r: DemoResult) {
+  return [
+    `## Executive summary\n\n${r.summary}`,
+    ...(r.im_sections ?? []).map((s) => `## ${s.heading}\n\n${s.body}`),
+    financialsMd(r),
+  ].join("\n\n");
+}
+
+function buyersMd(r: DemoResult) {
+  const rows = [
+    "| Buyer mandate | Type | Fit | Rationale |",
+    "| --- | --- | --- | --- |",
+    ...r.buyers.map((b) => `| ${b.name} | ${b.type} | ${Math.round(b.score)}% | ${b.rationale} |`),
+  ].join("\n");
+  return `## Matched buyer mandates\n\n${rows}\n\n## Outreach email\n\n${r.outreach_email}`;
+}
+
+function demoDocs(r: DemoResult) {
+  return [
+    { id: "financials", title: "Buyer-ready financial model", hint: "Normalised earnings, add-backs, valuation range", md: financialsMd(r), formats: ["xlsx", "pdf", "docx"] as Fmt[] },
+    { id: "teaser", title: "Anonymous teaser", hint: "Blind one-pager for pre-NDA buyers", md: `## Confidential opportunity\n\n${r.teaser}`, formats: ["pdf", "docx"] as Fmt[] },
+    { id: "im", title: "Information Memorandum", hint: "Full IM with cover page and disclaimer", md: imMd(r), formats: ["pdf", "docx"] as Fmt[] },
+    { id: "buyers", title: "Buyer shortlist & outreach", hint: "Scored mandates plus the ready-to-send email", md: buyersMd(r), formats: ["xlsx", "pdf", "eml"] as Fmt[] },
+  ];
+}
+
+const FMT: Record<Fmt, { label: string; icon: typeof FileText }> = {
+  pdf: { label: "PDF", icon: FileText },
+  docx: { label: "Word", icon: FileType2 },
+  xlsx: { label: "Excel", icon: FileSpreadsheet },
+  eml: { label: "Email", icon: Mail },
+};
+
 function Demo() {
   const run = useServerFn(runDemoDeal);
   const [form, setForm] = useState<DemoInput>(PRESETS[0].value);
