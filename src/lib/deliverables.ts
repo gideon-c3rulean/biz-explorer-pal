@@ -119,6 +119,19 @@ function saveBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+/** White-label identity applied to every exported document. */
+export type DocBrand = {
+  name: string;
+  /** Hex colour, e.g. #48bbed */
+  color?: string | null;
+  /** Data URL (png/jpeg) — embedded on the cover */
+  logo?: string | null;
+  website?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  disclaimer?: string | null;
+};
+
 export type DocMeta = {
   /** Document title, e.g. "Information Memorandum" */
   docTitle: string;
@@ -129,7 +142,18 @@ export type DocMeta = {
   /** Preparer / brokerage name */
   preparedBy?: string;
   confidential?: boolean;
+  /** Firm branding — when set, no platform marks appear anywhere */
+  brand?: DocBrand | null;
 };
+
+function rgb(hex: string | null | undefined, fallback: [number, number, number]): [number, number, number] {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec((hex ?? "").trim());
+  if (!m || !m[1]) return fallback;
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+const hexOf = (c: [number, number, number]) => c.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
 
 /* ------------------------------- PDF ---------------------------------- */
 
