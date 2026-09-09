@@ -391,11 +391,20 @@ export async function exportDocx(md: string, meta: DocMeta, filename: string) {
     );
   }
 
+  if (meta.brand?.disclaimer) {
+    children.push(
+      new Paragraph({
+        spacing: { before: 500 },
+        children: [new TextRun({ text: meta.brand.disclaimer, size: 15, color: "787E84" })],
+      }),
+    );
+  }
+
   if (meta.confidential !== false) {
     children.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 500 },
+        spacing: { before: 300 },
         children: [new TextRun({ text: "Strictly private and confidential", size: 16, color: "787E84" })],
       }),
     );
