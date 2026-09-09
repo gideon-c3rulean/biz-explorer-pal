@@ -53,6 +53,7 @@ export function SiteHeader() {
           {user ? (
             <>
               <Link to="/deal-desk" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
+              <Link to="/buyer-book" className="hidden xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Buyer Book</Link>
               <Link to="/dashboard" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
               <span className="hidden lg:inline h-5 w-px bg-border" />
               <button onClick={() => signOut()} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
