@@ -151,6 +151,66 @@ function Demo() {
   const [revealed, setRevealed] = useState(0);
   const [copied, setCopied] = useState(false);
   const outRef = useRef<HTMLDivElement>(null);
+  const [files, setFiles] = useState<string[]>([]);
+  const [reading, setReading] = useState(false);
+  const [dl, setDl] = useState<string | null>(null);
+
+  async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!picked.length) return;
+    setReading(true);
+    setErr(null);
+    try {
+      for (const f of picked.slice(0, 3)) {
+        const ex = await extractFinancialFile(f);
+        if (!ex.text.trim()) {
+          setErr(`${f.name} has no readable text — it may be a scan. Type the key numbers instead.`);
+          continue;
+        }
+        setFiles((p) => [...p, ex.name]);
+        setForm((prev) => ({
+          ...prev,
+          notes: `${prev.notes ? `${prev.notes}\n\n` : ""}--- ${ex.name} ---\n${ex.text}`.slice(0, 20000),
+        }));
+      }
+    } catch {
+      setErr("That file could not be read. Try a PDF with selectable text, or an Excel/CSV export.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function download(docId: string, fmt: Fmt) {
+    if (!result) return;
+    const doc = demoDocs(result).find((d) => d.id === docId);
+    if (!doc) return;
+    setDl(`${docId}-${fmt}`);
+    try {
+      const meta: DocMeta = {
+        docTitle: doc.title,
+        dealName: form.name || "Confidential business",
+        dealMeta: [form.industry, form.location, form.country].filter(Boolean).join(" · "),
+        preparedBy: "Utopia.Broker",
+        confidential: docId !== "teaser",
+      };
+      const file = `${slugify(form.name || "deal")}-${doc.id}`;
+      if (fmt === "pdf") await exportPdf(doc.md, meta, `${file}.pdf`);
+      else if (fmt === "docx") await exportDocx(doc.md, meta, `${file}.docx`);
+      else if (fmt === "xlsx") await exportXlsx(doc.md, meta, `${file}.xlsx`);
+      else await exportEml(`Confidential opportunity — ${form.industry}`, result.outreach_email, `${file}.eml`);
+    } finally {
+      setDl(null);
+    }
+  }
+
+  async function downloadPack() {
+    if (!result) return;
+    for (const d of demoDocs(result)) {
+      // eslint-disable-next-line no-await-in-loop
+      await download(d.id, d.formats[0]!);
+    }
+  }
 
   // Pipeline ticker — gives the wait a visible shape rather than one spinner.
   useEffect(() => {
