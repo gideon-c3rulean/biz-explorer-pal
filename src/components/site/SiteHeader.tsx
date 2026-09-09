@@ -40,7 +40,7 @@ export function SiteHeader() {
               key={n.label}
               to={n.to}
               search={n.search as never}
-              className="hover:text-foreground transition-colors"
+              className="whitespace-nowrap hover:text-foreground transition-colors"
               activeProps={{ className: "text-foreground" }}
               activeOptions={{ exact: n.to === "/listings", includeSearch: n.label === "Franchise" }}
             >
