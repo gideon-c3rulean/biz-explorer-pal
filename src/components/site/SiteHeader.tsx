@@ -32,15 +32,15 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-border bg-background/85 backdrop-blur-md sticky top-0 z-40">
-      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-6">
+      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
         <Logo />
-        <nav className="hidden lg:flex items-center gap-7 text-[14px] text-muted-foreground">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14px] text-muted-foreground">
           {NAV.map((n) => (
             <Link
               key={n.label}
               to={n.to}
               search={n.search as never}
-              className="hover:text-foreground transition-colors"
+              className="whitespace-nowrap hover:text-foreground transition-colors"
               activeProps={{ className: "text-foreground" }}
               activeOptions={{ exact: n.to === "/listings", includeSearch: n.label === "Franchise" }}
             >
@@ -52,19 +52,19 @@ export function SiteHeader() {
           <MarketSwitcher className="hidden md:block" />
           {user ? (
             <>
-              <Link to="/deal-desk" className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
-              <Link to="/dashboard" className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
-              <span className="hidden sm:inline h-5 w-px bg-border" />
-              <button onClick={() => signOut()} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
+              <Link to="/deal-desk" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
+              <Link to="/dashboard" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
+              <span className="hidden lg:inline h-5 w-px bg-border" />
+              <button onClick={() => signOut()} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
             </>
           ) : (
             <>
-              <Link to="/auth" search={{ mode: "signin" }} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Sign in</Link>
-              <span className="hidden sm:inline h-5 w-px bg-border" />
-              <Link to="/auth" search={{ mode: "signup" }} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Register</Link>
+              <Link to="/auth" search={{ mode: "signin" }} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Sign in</Link>
+              <span className="hidden lg:inline h-5 w-px bg-border" />
+              <Link to="/auth" search={{ mode: "signup" }} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Register</Link>
             </>
           )}
-          <Link to="/sell" className="hidden sm:inline-flex items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition">
+          <Link to="/sell" className={`${user ? "hidden sm:inline-flex lg:hidden 2xl:inline-flex" : "hidden sm:inline-flex"} whitespace-nowrap items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition`}>
             Sell a business
           </Link>
           <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">

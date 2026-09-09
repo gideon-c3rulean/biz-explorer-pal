@@ -7,9 +7,25 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Sparkles, BarChart3, FileText, Target, Send, Copy, Check, Loader2 } from "lucide-react";
+import {
+  Sparkles,
+  BarChart3,
+  FileText,
+  FileSpreadsheet,
+  FileType2,
+  Mail,
+  Target,
+  Send,
+  Copy,
+  Check,
+  Loader2,
+  Download,
+  RefreshCw,
+  Lock,
+} from "lucide-react";
 import { generateDealAsset, findBuyers, launchOutreach, type AssetKind } from "@/lib/deal-desk.functions";
 import { formatListingPrice } from "@/lib/geo";
+import { parseMarkdown, slugify, exportPdf, exportDocx, exportXlsx, exportText, exportEml, type DocMeta } from "@/lib/deliverables";
 
 export const Route = createFileRoute("/deal-desk")({
   head: () => ({
@@ -29,15 +45,10 @@ type Listing = {
   status: string;
   price_cents: number | null;
   price_label: string | null;
+  location_city: string | null;
 };
 
-type Asset = {
-  id: string;
-  kind: string;
-  title: string | null;
-  content: string;
-  created_at: string;
-};
+type Asset = { id: string; kind: string; title: string | null; content: string; created_at: string };
 
 type Match = {
   criteria_id: string;
@@ -52,13 +63,119 @@ type Match = {
   score: number;
 };
 
-const ACTIONS: { kind: AssetKind; label: string; icon: typeof Sparkles; hint: string }[] = [
-  { kind: "listing_copy", label: "Generate listing", icon: Sparkles, hint: "Headline, summary and full description" },
-  { kind: "financials", label: "Analyse financials", icon: BarChart3, hint: "Normalised P&L, EBITDA/SDE, valuation range" },
-  { kind: "teaser", label: "Generate teaser", icon: FileText, hint: "Anonymous one-pager for buyers" },
-  { kind: "im", label: "Generate IM", icon: FileText, hint: "Full information memorandum" },
-  { kind: "outreach", label: "Draft outreach", icon: Send, hint: "Buyer emails, LinkedIn and social copy" },
+type Format = "pdf" | "docx" | "xlsx" | "md" | "eml";
+
+const STAGES: {
+  kind: AssetKind;
+  label: string;
+  doc: string;
+  icon: typeof Sparkles;
+  hint: string;
+  formats: Format[];
+}[] = [
+  {
+    kind: "listing_copy",
+    label: "Listing",
+    doc: "Marketplace listing copy",
+    icon: Sparkles,
+    hint: "Headline, summary and full description",
+    formats: ["pdf", "docx", "md"],
+  },
+  {
+    kind: "financials",
+    label: "Financials",
+    doc: "Buyer-ready financials",
+    icon: BarChart3,
+    hint: "Normalised P&L, EBITDA/SDE, valuation range",
+    formats: ["xlsx", "pdf", "docx"],
+  },
+  {
+    kind: "teaser",
+    label: "Teaser",
+    doc: "Anonymous teaser",
+    icon: Lock,
+    hint: "Blind one-pager buyers can be sent pre-NDA",
+    formats: ["pdf", "docx"],
+  },
+  {
+    kind: "im",
+    label: "Memorandum",
+    doc: "Information Memorandum",
+    icon: FileText,
+    hint: "Full IM, cover page and disclaimer included",
+    formats: ["pdf", "docx"],
+  },
+  {
+    kind: "outreach",
+    label: "Outreach",
+    doc: "Buyer outreach campaign",
+    icon: Mail,
+    hint: "Cold emails, LinkedIn and social copy",
+    formats: ["eml", "docx", "md"],
+  },
 ];
+
+const FORMAT_META: Record<Format, { label: string; icon: typeof FileText }> = {
+  pdf: { label: "PDF", icon: FileText },
+  docx: { label: "Word", icon: FileType2 },
+  xlsx: { label: "Excel", icon: FileSpreadsheet },
+  md: { label: "Markdown", icon: FileType2 },
+  eml: { label: "Email draft", icon: Mail },
+};
+
+/** Render an AI markdown asset as clean, presentable document blocks. */
+function DocView({ md }: { md: string }) {
+  const blocks = useMemo(() => parseMarkdown(md), [md]);
+  return (
+    <div className="space-y-4">
+      {blocks.map((b, i) => {
+        if (b.type === "table")
+          return (
+            <div key={i} className="overflow-x-auto border border-border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-foreground text-background">
+                    {b.head.map((h, j) => (
+                      <th key={j} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((r, j) => (
+                    <tr key={j} className="border-t border-border odd:bg-muted/30">
+                      {b.head.map((_, k) => (
+                        <td key={k} className="px-3 py-2 tabular-nums">{r[k] ?? ""}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        if (b.type === "ul")
+          return (
+            <ul key={i} className="space-y-1.5">
+              {b.items.map((it, j) => (
+                <li key={j} className="flex gap-3 text-[14.5px] leading-relaxed">
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[color:var(--brand)]" />
+                  <span>{it}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        if (b.type === "h1" || b.type === "h2")
+          return (
+            <h3 key={i} className="pt-3 text-[17px] font-medium tracking-tight border-t border-border first:border-0 first:pt-0">
+              {b.text}
+            </h3>
+          );
+        if (b.type === "h3")
+          return <h4 key={i} className="text-[14px] font-medium">{b.text}</h4>;
+        return <p key={i} className="text-[14.5px] leading-relaxed text-muted-foreground">{b.text}</p>;
+      })}
+    </div>
+  );
+}
 
 function DealDesk() {
   const { user, loading } = useAuth();
@@ -79,6 +196,7 @@ function DealDesk() {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [sentMsg, setSentMsg] = useState<string | null>(null);
+  const [open, setOpen] = useState<AssetKind | null>(null);
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth", search: { mode: "signin", redirect: "/deal-desk" } });
@@ -88,7 +206,7 @@ function DealDesk() {
     if (!user) return;
     supabase
       .from("listings")
-      .select("id, title, industry, country, status, price_cents, price_label")
+      .select("id, title, industry, country, status, price_cents, price_label, location_city")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
@@ -103,6 +221,7 @@ function DealDesk() {
     setMatches(null);
     setSelected({});
     setSentMsg(null);
+    setOpen(null);
     (supabase as any)
       .from("deal_assets")
       .select("id, kind, title, content, created_at")
@@ -113,6 +232,59 @@ function DealDesk() {
 
   const listing = useMemo(() => listings.find((l) => l.id === listingId) ?? null, [listings, listingId]);
 
+  /** Latest asset per kind. */
+  const latest = useMemo(() => {
+    const map: Record<string, Asset> = {};
+    for (const a of assets) if (!map[a.kind]) map[a.kind] = a;
+    return map;
+  }, [assets]);
+
+  const ready = STAGES.filter((s) => latest[s.kind]).length;
+  const pct = Math.round((ready / STAGES.length) * 100);
+
+  const meta: DocMeta = {
+    docTitle: "",
+    dealName: listing?.title ?? "Deal",
+    dealMeta: listing ? [listing.industry, [listing.location_city, listing.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : "",
+    preparedBy: "Utopia.Broker",
+  };
+
+  async function download(kind: AssetKind, format: Format) {
+    const asset = latest[kind];
+    if (!asset) return;
+    const stage = STAGES.find((s) => s.kind === kind)!;
+    const base = `${slugify(listing?.title ?? "deal")}-${kind.replace("_", "-")}`;
+    const docMeta: DocMeta = { ...meta, docTitle: stage.doc, confidential: kind !== "listing_copy" };
+    setBusy(`${kind}:${format}`);
+    try {
+      if (format === "pdf") await exportPdf(asset.content, docMeta, `${base}.pdf`);
+      else if (format === "docx") await exportDocx(asset.content, docMeta, `${base}.docx`);
+      else if (format === "xlsx") await exportXlsx(asset.content, docMeta, `${base}.xlsx`);
+      else if (format === "eml")
+        exportEml(subject || `Acquisition opportunity — ${listing?.industry ?? "business"}`, asset.content, `${base}.eml`);
+      else exportText(asset.content, `${base}.md`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not build that file.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function downloadPack() {
+    setBusy("pack");
+    try {
+      for (const s of STAGES) {
+        const a = latest[s.kind];
+        if (!a) continue;
+        const fmt = s.formats[0] as Format;
+        // eslint-disable-next-line no-await-in-loop
+        await download(s.kind, fmt);
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function run(kind: AssetKind) {
     if (!listingId) return;
     setErr(null);
@@ -120,6 +292,7 @@ function DealDesk() {
     try {
       const asset = (await generate({ data: { listingId, kind, extra } })) as Asset;
       setAssets((a) => [asset, ...a]);
+      setOpen(kind);
       if (kind === "outreach" && !subject) {
         setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
         setBody(asset.content);
@@ -142,10 +315,7 @@ function DealDesk() {
       if (rows.length) {
         if (!subject.trim()) setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
         if (!body.trim()) {
-          const source =
-            assets.find((a) => a.kind === "outreach") ??
-            assets.find((a) => a.kind === "teaser") ??
-            assets.find((a) => a.kind === "listing_copy");
+          const source = latest["outreach"] ?? latest["teaser"] ?? latest["listing_copy"];
           setBody(
             source
               ? source.content
@@ -196,7 +366,7 @@ function DealDesk() {
         <span className="micro-label text-[color:var(--brand)]">Deal Desk</span>
         <h1 className="mt-3 text-3xl md:text-4xl font-medium tracking-tight">From financials to qualified buyers</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground text-[15px]">
-          Pick a deal, let the AI build the listing, financials and information memorandum, then match and contact buyers.
+          One deal in. A complete, downloadable deal pack out — listing, financial model, teaser, memorandum and buyer campaign.
         </p>
 
         {!listings.length ? (
@@ -208,70 +378,192 @@ function DealDesk() {
           </div>
         ) : (
           <>
-            <div className="mt-8 border border-border bg-card p-5">
-              <label className="micro-label" htmlFor="deal-select">Deal</label>
-              <select
-                id="deal-select"
-                value={listingId}
-                onChange={(e) => setListingId(e.target.value)}
-                className="mt-2 w-full h-12 border border-border bg-background px-3 text-[15px] outline-none"
-              >
-                {listings.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.title} — {l.industry} · {l.status}
-                  </option>
-                ))}
-              </select>
-              {listing && (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Asking {listing.price_label ?? formatListingPrice(listing.price_cents ?? 0, listing.country)} · {listing.country}
-                </p>
-              )}
-              <label className="micro-label mt-5 block" htmlFor="extra">Financials / notes to feed the AI (optional)</label>
-              <Textarea
-                id="extra"
-                value={extra}
-                onChange={(e) => setExtra(e.target.value)}
-                rows={5}
-                placeholder="Paste P&L lines, add-backs, owner salary, revenue by year, customer concentration…"
-                className="mt-2"
-              />
+            {/* Cockpit */}
+            <div className="mt-8 grid gap-px bg-border border border-border md:grid-cols-[1.6fr_1fr]">
+              <div className="bg-card p-5">
+                <label className="micro-label" htmlFor="deal-select">Deal</label>
+                <select
+                  id="deal-select"
+                  value={listingId}
+                  onChange={(e) => setListingId(e.target.value)}
+                  className="mt-2 w-full h-12 border border-border bg-background px-3 text-[15px] outline-none"
+                >
+                  {listings.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.title} — {l.industry} · {l.status}
+                    </option>
+                  ))}
+                </select>
+                {listing && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Asking {listing.price_label ?? formatListingPrice(listing.price_cents ?? 0, listing.country)} ·{" "}
+                    {[listing.location_city, listing.country].filter(Boolean).join(", ")}
+                  </p>
+                )}
+                <label className="micro-label mt-5 block" htmlFor="extra">Financials / notes to feed the AI (optional)</label>
+                <Textarea
+                  id="extra"
+                  value={extra}
+                  onChange={(e) => setExtra(e.target.value)}
+                  rows={4}
+                  placeholder="Paste P&L lines, add-backs, owner salary, revenue by year, customer concentration…"
+                  className="mt-2"
+                />
+              </div>
+
+              <div className="bg-card p-5 flex flex-col justify-between">
+                <div>
+                  <p className="micro-label">Deal pack readiness</p>
+                  <p className="mt-3 text-4xl font-medium tabular-nums">{pct}%</p>
+                  <div className="mt-3 h-1.5 w-full bg-muted">
+                    <div className="h-full bg-[color:var(--brand)] transition-all duration-500" style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {ready} of {STAGES.length} deliverables built{matches?.length ? ` · ${matches.length} buyer matches` : ""}
+                  </p>
+                </div>
+                <Button onClick={downloadPack} disabled={!ready || busy !== null} className="mt-5 w-full">
+                  {busy === "pack" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                  Download deal pack
+                </Button>
+              </div>
             </div>
 
             {err && <p className="mt-4 border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{err}</p>}
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {ACTIONS.map((a) => (
-                <button
-                  key={a.kind}
-                  onClick={() => run(a.kind)}
-                  disabled={busy !== null}
-                  className="text-left border border-border bg-card p-5 hover:border-foreground/40 transition disabled:opacity-50"
-                >
-                  <span className="flex items-center gap-2 text-[15px] font-medium">
-                    {busy === a.kind ? <Loader2 className="size-4 animate-spin" /> : <a.icon className="size-4 text-[color:var(--brand)]" />}
-                    {a.label}
-                  </span>
-                  <span className="mt-1 block text-sm text-muted-foreground">{a.hint}</span>
-                </button>
-              ))}
-              <button
-                onClick={runMatch}
-                disabled={busy !== null}
-                className="text-left border border-border bg-card p-5 hover:border-foreground/40 transition disabled:opacity-50"
-              >
-                <span className="flex items-center gap-2 text-[15px] font-medium">
-                  {busy === "match" ? <Loader2 className="size-4 animate-spin" /> : <Target className="size-4 text-[color:var(--brand)]" />}
-                  Find buyers
-                </span>
-                <span className="mt-1 block text-sm text-muted-foreground">Score this deal against buyer criteria</span>
-              </button>
-            </div>
+            {/* Pipeline */}
+            <section className="mt-10">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-lg font-medium">Deliverables</h2>
+                <span className="micro-label">Downloadable in their working format</span>
+              </div>
+
+              <div className="mt-4 space-y-px bg-border border border-border">
+                {STAGES.map((s, i) => {
+                  const asset = latest[s.kind];
+                  const isOpen = open === s.kind;
+                  return (
+                    <div key={s.kind} className="bg-card">
+                      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+                        <div className="flex min-w-0 flex-1 items-center gap-4">
+                          <span
+                            className={`grid size-10 shrink-0 place-items-center border text-sm tabular-nums ${
+                              asset ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-border text-muted-foreground"
+                            }`}
+                          >
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 text-[15px] font-medium">
+                              <s.icon className="size-4 text-[color:var(--brand)]" />
+                              {s.doc}
+                            </p>
+                            <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                              {asset ? `Built ${new Date(asset.created_at).toLocaleString()}` : s.hint}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {asset &&
+                            s.formats.map((f) => {
+                              const F = FORMAT_META[f];
+                              return (
+                                <button
+                                  key={f}
+                                  onClick={() => download(s.kind, f)}
+                                  disabled={busy !== null}
+                                  className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm hover:border-foreground/40 hover:bg-muted/40 transition disabled:opacity-50"
+                                >
+                                  {busy === `${s.kind}:${f}` ? <Loader2 className="size-3.5 animate-spin" /> : <F.icon className="size-3.5" />}
+                                  {F.label}
+                                </button>
+                              );
+                            })}
+                          {asset && (
+                            <button
+                              onClick={() => setOpen(isOpen ? null : s.kind)}
+                              className="inline-flex h-9 items-center px-3 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                              {isOpen ? "Hide" : "Preview"}
+                            </button>
+                          )}
+                          <button
+                            onClick={() => run(s.kind)}
+                            disabled={busy !== null}
+                            className={`inline-flex h-9 items-center gap-1.5 px-4 text-sm font-medium transition disabled:opacity-50 ${
+                              asset ? "border border-border hover:border-foreground/40" : "bg-foreground text-background hover:bg-foreground/90"
+                            }`}
+                          >
+                            {busy === s.kind ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : asset ? (
+                              <RefreshCw className="size-3.5" />
+                            ) : (
+                              <Sparkles className="size-3.5" />
+                            )}
+                            {asset ? "Rebuild" : "Generate"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isOpen && asset && (
+                        <div className="border-t border-border bg-muted/20 px-5 py-6">
+                          <div className="mb-4 flex justify-end">
+                            <button onClick={() => copy(asset)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                              {copied === asset.id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                              {copied === asset.id ? "Copied" : "Copy text"}
+                            </button>
+                          </div>
+                          <div className="mx-auto max-w-3xl bg-background border border-border p-6 sm:p-10 shadow-sm">
+                            <p className="micro-label text-[color:var(--brand)]">{s.doc}</p>
+                            <p className="mt-1 mb-6 text-sm text-muted-foreground">{listing?.title}</p>
+                            <DocView md={asset.content} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Buyer matching stage */}
+                <div className="bg-card">
+                  <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                      <span
+                        className={`grid size-10 shrink-0 place-items-center border text-sm tabular-nums ${
+                          matches?.length ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-border text-muted-foreground"
+                        }`}
+                      >
+                        06
+                      </span>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 text-[15px] font-medium">
+                          <Target className="size-4 text-[color:var(--brand)]" />
+                          Qualified buyer matches
+                        </p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">Score this deal against live buyer mandates</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={runMatch}
+                      disabled={busy !== null}
+                      className="inline-flex h-9 items-center gap-1.5 bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/90 transition disabled:opacity-50"
+                    >
+                      {busy === "match" ? <Loader2 className="size-3.5 animate-spin" /> : <Target className="size-3.5" />}
+                      Find buyers
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
 
             {matches && (
               <section className="mt-10 border border-border bg-card">
                 <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                  <h2 className="text-lg font-medium">{matches.length} qualified buyer {matches.length === 1 ? "match" : "matches"}</h2>
+                  <h2 className="text-lg font-medium">
+                    {matches.length} qualified buyer {matches.length === 1 ? "match" : "matches"}
+                  </h2>
                   <span className="text-sm text-muted-foreground">{selectedCount} selected</span>
                 </div>
                 {matches.length === 0 ? (
@@ -307,12 +599,25 @@ function DealDesk() {
                 {matches.length > 0 && (
                   <div className="border-t border-border p-5 space-y-3">
                     <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject line" />
-                    <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} placeholder="Your message to matched buyers — use ‘Draft outreach’ above to generate one." />
+                    <Textarea
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      rows={7}
+                      placeholder="Your message to matched buyers — generate the outreach deliverable above for a drafted campaign."
+                    />
                     <div className="flex items-center gap-3">
                       <Button onClick={runOutreach} disabled={busy !== null || !selectedCount}>
                         {busy === "send" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                         Send to {selectedCount} {selectedCount === 1 ? "buyer" : "buyers"}
                       </Button>
+                      <button
+                        onClick={() => exportEml(subject, body, `${slugify(listing?.title ?? "deal")}-outreach.eml`)}
+                        disabled={!subject.trim() || !body.trim()}
+                        className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm hover:border-foreground/40 transition disabled:opacity-50"
+                      >
+                        <Mail className="size-3.5" />
+                        Download email draft
+                      </button>
                       {sentMsg && <span className="text-sm text-[color:var(--brand)]">{sentMsg}</span>}
                     </div>
                   </div>
@@ -320,30 +625,25 @@ function DealDesk() {
               </section>
             )}
 
-            <section className="mt-10">
-              <h2 className="text-lg font-medium">Deal assets</h2>
-              {!assets.length ? (
-                <p className="mt-3 text-sm text-muted-foreground">Nothing generated for this deal yet.</p>
-              ) : (
-                <div className="mt-4 space-y-4">
+            {assets.length > STAGES.filter((s) => latest[s.kind]).length && (
+              <section className="mt-10">
+                <h2 className="text-lg font-medium">Version history</h2>
+                <ul className="mt-3 divide-y divide-border border border-border bg-card">
                   {assets.map((a) => (
-                    <article key={a.id} className="border border-border bg-card">
-                      <header className="flex items-center justify-between border-b border-border px-5 py-3">
-                        <div>
-                          <p className="font-medium">{a.title ?? a.kind}</p>
-                          <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
-                        </div>
-                        <button onClick={() => copy(a)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-                          {copied === a.id ? <Check className="size-4" /> : <Copy className="size-4" />}
-                          {copied === a.id ? "Copied" : "Copy"}
-                        </button>
-                      </header>
-                      <pre className="whitespace-pre-wrap px-5 py-4 text-[14px] leading-relaxed font-sans">{a.content}</pre>
-                    </article>
+                    <li key={a.id} className="flex items-center justify-between px-5 py-3">
+                      <div>
+                        <p className="text-sm font-medium">{a.title ?? a.kind}</p>
+                        <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
+                      </div>
+                      <button onClick={() => copy(a)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                        {copied === a.id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                        {copied === a.id ? "Copied" : "Copy"}
+                      </button>
+                    </li>
                   ))}
-                </div>
-              )}
-            </section>
+                </ul>
+              </section>
+            )}
           </>
         )}
       </main>
