@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, Check, Play, RotateCcw, Copy } from "lucide-react";
+import { Loader2, Check, Play, RotateCcw, Copy, Upload, Download, FileText, FileType2, FileSpreadsheet, Mail } from "lucide-react";
 import { runDemoDeal, type DemoInput, type DemoResult } from "@/lib/demo-desk.functions";
+import { extractFinancialFile } from "@/lib/file-extract";
+import { slugify, exportPdf, exportDocx, exportXlsx, exportEml, type DocMeta } from "@/lib/deliverables";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
