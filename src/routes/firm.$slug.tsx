@@ -20,7 +20,7 @@ async function loadFirm(slug: string): Promise<Data> {
     .select(
       "id, slug, title, summary, image_url, price_label, price_cents, revenue_cents, ebitda_cents, industry, location_city, location_state, country, is_franchise, is_confidential, boosted",
     )
-    .eq("user_id", (brand as Brand).user_id)
+    .eq("owner_id", (brand as Brand).user_id)
     .eq("status", "active")
     .order("boosted", { ascending: false })
     .order("created_at", { ascending: false })
