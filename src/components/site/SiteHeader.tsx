@@ -88,6 +88,7 @@ export function SiteHeader() {
               {user ? (
                 <>
                   <Link to="/deal-desk" onClick={() => setMenuOpen(false)} className="py-2">Deal Desk</Link>
+                  <Link to="/buyer-book" onClick={() => setMenuOpen(false)} className="py-2">Buyer Book</Link>
                   <Link to="/buyer-profile" onClick={() => setMenuOpen(false)} className="py-2">Buyer criteria</Link>
                   <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>
                   <button onClick={() => { setMenuOpen(false); signOut(); }} className="py-2 text-left">Sign out</button>
