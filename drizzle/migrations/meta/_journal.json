@@ -8,6 +8,13 @@
       "when": 1788355109918,
       "tag": "0000_seed_global_demo_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788950414893,
+      "tag": "0001_deal_desk",
+      "breakpoints": true
     }
   ]
 }

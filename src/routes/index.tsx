@@ -120,17 +120,11 @@ function Index() {
       {/* Search hero */}
       <section className="relative bg-background">
         <div className="mx-auto max-w-6xl px-4 pt-16 pb-12 md:pt-24 md:pb-16">
-          <span className="micro-label inline-flex items-center gap-2 text-[color:var(--brand)]">
-            <Globe className="size-3.5" /> The AI deal distribution platform · 9 markets
-          </span>
-          <h1 className="mt-5 max-w-3xl text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-balance leading-[1.03]">
+          <h1 className="max-w-3xl text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-balance leading-[1.03]">
             From financials to qualified buyers.<br className="hidden sm:block" />
             <span className="text-muted-foreground">Automatically.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-[15px] md:text-base text-muted-foreground text-pretty">
-            Brokers upload a deal once — Utopia turns it into a buyer-ready listing, teaser and
-            information memorandum, then matches it with buyers searching across nine markets.
-          </p>
+
 
           <form onSubmit={search} className="mt-10 border-y border-border bg-card">
             <div className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr_1fr_auto] md:divide-x divide-border divide-y md:divide-y-0">
@@ -158,7 +152,7 @@ function Index() {
                   aria-label="Market"
                   className="w-full h-14 bg-transparent text-foreground pl-11 pr-9 appearance-none outline-none focus:bg-secondary/60 transition"
                 >
-                  <option value="">Anywhere in the world</option>
+                  <option value="">Anywhere</option>
                   {ENABLED_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                 </select>
                 <ChevronDown className="size-4 text-muted-foreground absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />

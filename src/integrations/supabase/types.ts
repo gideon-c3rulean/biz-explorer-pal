@@ -35,6 +35,101 @@ export type Database = {
         }
         Relationships: []
       }
+      buyer_criteria: {
+        Row: {
+          active: boolean
+          buyer_type: string
+          contact_email: string | null
+          countries: string[]
+          created_at: string
+          id: string
+          industries: string[]
+          label: string
+          locations: string[]
+          max_price_cents: number | null
+          min_ebitda_cents: number | null
+          min_price_cents: number | null
+          notes: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          buyer_type?: string
+          contact_email?: string | null
+          countries?: string[]
+          created_at?: string
+          id?: string
+          industries?: string[]
+          label?: string
+          locations?: string[]
+          max_price_cents?: number | null
+          min_ebitda_cents?: number | null
+          min_price_cents?: number | null
+          notes?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          buyer_type?: string
+          contact_email?: string | null
+          countries?: string[]
+          created_at?: string
+          id?: string
+          industries?: string[]
+          label?: string
+          locations?: string[]
+          max_price_cents?: number | null
+          min_ebitda_cents?: number | null
+          min_price_cents?: number | null
+          notes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      deal_assets: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          listing_id: string
+          meta: Json
+          owner_id: string
+          title: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          kind: string
+          listing_id: string
+          meta?: Json
+          owner_id: string
+          title?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          listing_id?: string
+          meta?: Json
+          owner_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_assets_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_docs: {
         Row: {
           created_at: string
@@ -69,6 +164,60 @@ export type Database = {
             columns: ["enquiry_id"]
             isOneToOne: false
             referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_outreach: {
+        Row: {
+          body: string
+          buyer_criteria_id: string | null
+          buyer_user_id: string | null
+          created_at: string
+          id: string
+          listing_id: string
+          match_score: number
+          owner_id: string
+          status: string
+          subject: string
+        }
+        Insert: {
+          body: string
+          buyer_criteria_id?: string | null
+          buyer_user_id?: string | null
+          created_at?: string
+          id?: string
+          listing_id: string
+          match_score?: number
+          owner_id: string
+          status?: string
+          subject: string
+        }
+        Update: {
+          body?: string
+          buyer_criteria_id?: string | null
+          buyer_user_id?: string | null
+          created_at?: string
+          id?: string
+          listing_id?: string
+          match_score?: number
+          owner_id?: string
+          status?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_outreach_buyer_criteria_id_fkey"
+            columns: ["buyer_criteria_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_criteria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_outreach_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
             referencedColumns: ["id"]
           },
         ]
@@ -576,6 +725,21 @@ export type Database = {
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
+      match_buyers_for_listing: {
+        Args: { _listing_id: string }
+        Returns: {
+          buyer_type: string
+          buyer_user_id: string
+          countries: string[]
+          criteria_id: string
+          industries: string[]
+          label: string
+          max_price_cents: number
+          min_price_cents: number
+          notes: string
+          score: number
+        }[]
+      }
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"

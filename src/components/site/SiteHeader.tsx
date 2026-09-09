@@ -51,6 +51,7 @@ export function SiteHeader() {
           <MarketSwitcher className="hidden md:block" />
           {user ? (
             <>
+              <Link to="/deal-desk" className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
               <Link to="/dashboard" className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
               <span className="hidden sm:inline h-5 w-px bg-border" />
               <button onClick={() => signOut()} className="hidden sm:inline text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
@@ -84,6 +85,8 @@ export function SiteHeader() {
             <div className="border-t border-border pt-2 mt-1 flex flex-col gap-2">
               {user ? (
                 <>
+                  <Link to="/deal-desk" onClick={() => setMenuOpen(false)} className="py-2">Deal Desk</Link>
+                  <Link to="/buyer-profile" onClick={() => setMenuOpen(false)} className="py-2">Buyer criteria</Link>
                   <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>
                   <button onClick={() => { setMenuOpen(false); signOut(); }} className="py-2 text-left">Sign out</button>
                 </>

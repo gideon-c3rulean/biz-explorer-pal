@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { ListingCard } from "@/components/site/ListingCard";
+import { ListingCard, compactMoney } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { getCountry } from "@/lib/geo";
@@ -167,62 +167,93 @@ function ListingDetail() {
 
         <div className="grid lg:grid-cols-[1fr_360px] gap-8">
           <article className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-2">
-              {listing.boosted && <span className="inline-block text-xs uppercase tracking-wider bg-brand/10 text-brand px-2 py-0.5 rounded-full">Boosted listing</span>}
-              {listing.is_confidential && (
-                <span className="inline-flex items-center gap-1 text-xs uppercase tracking-wider bg-navy text-white px-2 py-0.5 rounded-full">
-                  <Lock className="size-3" /> Confidential sale
-                </span>
-              )}
-            </div>
-            <div className="flex items-start justify-between gap-4">
-              <h1 className="text-3xl font-bold">{listing.title}</h1>
-              <div className="flex gap-2 shrink-0">
-                <button onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-2 text-sm hover:border-brand/40">
-                  {copied ? <Check className="size-4 text-green-600" /> : <Share2 className="size-4" />}
-                  {copied ? "Copied" : "Share"}
-                </button>
-                <button onClick={toggleSave} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-white hover:border-brand/40"}`}>
-                  <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
-                  {saved ? "Saved" : "Save"}
-                </button>
-              </div>
-            </div>
-            <p className="text-muted-foreground mt-1 flex items-center gap-3 text-sm flex-wrap">
-              <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "Australia"}</span>
-              <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
-              {(listing.views ?? 0) > 0 && <span className="flex items-center gap-1"><Eye className="size-4" />{listing.views} views</span>}
-            </p>
-
             {(() => {
               const gallery: string[] = (listing.images && listing.images.length > 0)
                 ? listing.images
                 : (listing.image_url ? [listing.image_url] : []);
-              if (gallery.length === 0) return null;
+              const ref = `UB-${(listing.id ?? "").replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 4).padEnd(4, "X")}`;
               return (
-                <div className="mt-5 grid gap-3">
-                  <img src={gallery[0]} alt={listing.title} className="w-full rounded-xl border border-border bg-muted object-cover max-h-[420px]" />
+                <>
+                  {/* Dossier masthead — the deal identity sits on the plate */}
+                  <div className="relative overflow-hidden border border-border bg-secondary">
+                    <div className="relative aspect-[16/9] max-h-[460px]">
+                      {gallery[0] ? (
+                        <img src={gallery[0]} alt={listing.title} className="absolute inset-0 size-full object-cover" />
+                      ) : (
+                        <div className="absolute inset-0 grid place-items-center text-muted-foreground text-sm">No image</div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/35 to-foreground/10" />
+                      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-5">
+                        <span className="font-mono text-[10px] tracking-[0.18em] text-background/80">{ref}</span>
+                        <span className="flex flex-wrap justify-end gap-1.5">
+                          {listing.boosted && (
+                            <span className="bg-background px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-foreground">Priority</span>
+                          )}
+                          {listing.is_franchise && (
+                            <span className="border border-background/50 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-background">Franchise</span>
+                          )}
+                          {listing.is_confidential && (
+                            <span className="inline-flex items-center gap-1 border border-background/50 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-background">
+                              <Lock className="size-2.5" /> Confidential
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-background/70">
+                          {[listing.industry, [listing.location_city, listing.location_state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                        </p>
+                        <h1 className="mt-2 max-w-3xl text-2xl sm:text-4xl font-medium leading-tight tracking-tight text-background">{listing.title}</h1>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions rail */}
+                  <div className="flex flex-wrap items-center gap-3 border-x border-b border-border px-5 py-3 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "—"}</span>
+                    <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
+                    {(listing.views ?? 0) > 0 && <span className="flex items-center gap-1"><Eye className="size-4" />{listing.views} views</span>}
+                    <span className="ml-auto flex gap-2">
+                      <button onClick={share} className="inline-flex items-center gap-1.5 border border-border bg-background px-3 py-1.5 text-xs hover:border-foreground/40">
+                        {copied ? <Check className="size-3.5 text-green-600" /> : <Share2 className="size-3.5" />}
+                        {copied ? "Copied" : "Share"}
+                      </button>
+                      <button onClick={toggleSave} className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs ${saved ? "border-brand bg-brand/10 text-brand" : "border-border bg-background hover:border-foreground/40"}`}>
+                        <Heart className={`size-3.5 ${saved ? "fill-current" : ""}`} />
+                        {saved ? "Saved" : "Save"}
+                      </button>
+                    </span>
+                  </div>
+
+                  {/* Metric ledger */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-l border-t border-border">
+                    {[
+                      { k: "Asking", v: listing.price_label || (listing.price_cents ? formatListingPrice(listing.price_cents, listing.country) : "P.O.A") },
+                      { k: "Revenue", v: compactMoney(listing.revenue_cents, listing.country) },
+                      { k: "EBITDA", v: compactMoney(listing.ebitda_cents, listing.country) },
+                      { k: "Multiple", v: listing.price_cents && listing.ebitda_cents ? `${(listing.price_cents / listing.ebitda_cents).toFixed(1)}×` : "—" },
+                      { k: "Employees", v: listing.employees ?? "—" },
+                      { k: "Established", v: listing.established_year ?? "—" },
+                    ].map((m) => (
+                      <div key={m.k} className="border-r border-b border-border px-4 py-4">
+                        <p className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{m.k}</p>
+                        <p className="mt-1.5 text-[15px] font-medium tabular-nums leading-snug break-words">{m.v}</p>
+                      </div>
+                    ))}
+                  </div>
+
                   {gallery.length > 1 && (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    <div className="mt-5 grid grid-cols-3 sm:grid-cols-4 gap-3">
                       {gallery.slice(1).map((src, i) => (
-                        <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
-                          <img src={src} alt={`${listing.title} — photo ${i + 2}`} loading="lazy" className="absolute inset-0 size-full object-cover hover:scale-[1.03] transition" />
+                        <a key={i} href={src} target="_blank" rel="noreferrer" className="relative aspect-[4/3] overflow-hidden border border-border bg-muted">
+                          <img src={src} alt={`${listing.title} — photo ${i + 2}`} loading="lazy" className="absolute inset-0 size-full object-cover transition duration-700 hover:scale-[1.04]" />
                         </a>
                       ))}
                     </div>
                   )}
-                </div>
+                </>
               );
             })()}
-
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <Fact label="Asking" value={listing.price_label || (listing.price_cents ? formatListingPrice(listing.price_cents, listing.country) : "P.O.A")} />
-              <Fact label="Type" value={listing.is_franchise ? "Franchise" : "Business"} />
-              <Fact label="Revenue" value={listing.revenue_cents ? formatListingPrice(listing.revenue_cents, listing.country) : "—"} />
-              <Fact label="EBITDA" value={listing.ebitda_cents ? formatListingPrice(listing.ebitda_cents, listing.country) : "—"} />
-              <Fact label="Employees" value={listing.employees ?? "—"} />
-              <Fact label="Established" value={listing.established_year ?? "—"} />
-            </div>
 
             <h2 className="text-xl font-bold mt-8 mb-2">About the business</h2>
             <p className="whitespace-pre-wrap break-words text-foreground/90 leading-relaxed">{listing.description || listing.summary || "No description provided."}</p>
