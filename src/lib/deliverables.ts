@@ -166,16 +166,36 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
   const H = doc.internal.pageSize.getHeight();
   const M = 56;
   const maxW = W - M * 2;
+  const ACCENT = rgb(meta.brand?.color, BRAND);
+  const wordmark = (meta.brand?.name ?? "UTOPIA.BROKER").toUpperCase();
+  const preparer = meta.brand?.name ?? meta.preparedBy;
 
   // Cover
   doc.setFillColor(...INK);
   doc.rect(0, 0, W, H, "F");
-  doc.setFillColor(...BRAND);
+  doc.setFillColor(...ACCENT);
   doc.rect(M, 150, 48, 3, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text("UTOPIA.BROKER", M, 120, { charSpace: 2 });
+
+  let logoDrawn = false;
+  if (meta.brand?.logo?.startsWith("data:image")) {
+    try {
+      const fmt = meta.brand.logo.includes("image/png") ? "PNG" : "JPEG";
+      const props = doc.getImageProperties(meta.brand.logo);
+      const h = Math.min(46, (props.height / props.width) * 150);
+      const w = (props.width / props.height) * h;
+      doc.addImage(meta.brand.logo, fmt, M, 78, w, h);
+      logoDrawn = true;
+    } catch {
+      logoDrawn = false;
+    }
+  }
+  if (!logoDrawn) {
+    doc.setFontSize(10);
+    doc.text(wordmark, M, 120, { charSpace: 2 });
+  }
+
   doc.setFontSize(30);
   doc.text(doc.splitTextToSize(meta.docTitle, maxW), M, 210);
   doc.setFontSize(16);
@@ -183,21 +203,22 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
   doc.text(doc.splitTextToSize(meta.dealName, maxW), M, 268);
   if (meta.dealMeta) {
     doc.setFontSize(11);
-    doc.setTextColor(...BRAND);
+    doc.setTextColor(...ACCENT);
     doc.text(meta.dealMeta, M, 300);
   }
   doc.setFontSize(9);
   doc.setTextColor(160, 168, 176);
   doc.text(
     [
-      meta.preparedBy ? `Prepared by ${meta.preparedBy}` : "Prepared on Utopia.Broker",
+      preparer ? `Prepared by ${preparer}` : "",
+      [meta.brand?.email, meta.brand?.phone, meta.brand?.website].filter(Boolean).join("  ·  "),
       new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }),
       meta.confidential === false ? "" : "Strictly private and confidential",
     ]
       .filter(Boolean)
       .join("\n"),
     M,
-    H - 110,
+    H - 124,
   );
 
   doc.addPage();
