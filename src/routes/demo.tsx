@@ -453,12 +453,52 @@ function Demo() {
                     <p className="micro-label">Outreach email drafted</p>
                     <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{result.outreach_email}</p>
                   </div>
+                </Panel>
+
+                {/* Deliverables */}
+                <Panel show={revealed >= 5} label="Step 6 — deliverables" title="Download the whole deal pack">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/40 px-5 py-4">
+                    <p className="text-sm text-muted-foreground">
+                      Real files, branded and ready to send — no sign-up, no watermark.
+                    </p>
+                    <Button onClick={downloadPack} className="h-10">
+                      <Download className="size-4" /> Download deal pack
+                    </Button>
+                  </div>
+                  <ul className="divide-y divide-border">
+                    {demoDocs(result).map((d, i) => (
+                      <li key={d.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                        <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                        <div className="min-w-[180px] flex-1">
+                          <p className="font-medium">{d.title}</p>
+                          <p className="text-sm text-muted-foreground">{d.hint}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {d.formats.map((f) => {
+                            const Icon = FMT[f].icon;
+                            const key = `${d.id}-${f}`;
+                            return (
+                              <button
+                                key={f}
+                                onClick={() => download(d.id, f)}
+                                disabled={dl === key}
+                                className="inline-flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs hover:border-foreground/40 disabled:opacity-60"
+                              >
+                                {dl === key ? <Loader2 className="size-3.5 animate-spin" /> : <Icon className="size-3.5" />}
+                                {FMT[f].label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                   <div className="flex flex-wrap items-center gap-3 border-t border-border bg-secondary/40 p-5">
                     <p className="text-sm text-muted-foreground flex-1 min-w-[220px]">
-                      In your account, this shortlist is real buyers on Utopia.Broker — and outreach sends.
+                      In your account this runs on your own buyer book — upload your buyers once and every new listing is matched instantly.
                     </p>
-                    <Link to="/auth" search={{ mode: "signup", redirect: "/deal-desk" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
-                      Run this on your own deal
+                    <Link to="/auth" search={{ mode: "signup", redirect: "/buyer-book" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
+                      Upload your buyers
                     </Link>
                     <Link to="/pricing" className="text-sm underline underline-offset-4">See pricing</Link>
                   </div>
