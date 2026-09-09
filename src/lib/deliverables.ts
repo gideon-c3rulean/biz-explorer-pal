@@ -251,7 +251,7 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
       for (const item of b.items) {
         const lines = doc.splitTextToSize(item, maxW - 16) as string[];
         ensure(lines.length * 14 + 6);
-        doc.setFillColor(...BRAND);
+        doc.setFillColor(...ACCENT);
         doc.circle(M + 3, y - 3.5, 2, "F");
         doc.setFont("helvetica", "normal");
         doc.setFontSize(10.5);
@@ -265,7 +265,7 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
     if (b.type === "h1" || b.type === "h2") {
       ensure(58);
       y += 8;
-      doc.setFillColor(...BRAND);
+      doc.setFillColor(...ACCENT);
       doc.rect(M, y - 12, 26, 2, "F");
       y += 12;
       doc.setFont("helvetica", "bold");
