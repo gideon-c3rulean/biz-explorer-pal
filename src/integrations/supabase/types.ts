@@ -266,6 +266,63 @@ export type Database = {
           },
         ]
       }
+      firm_branding: {
+        Row: {
+          about: string | null
+          accent_color: string | null
+          address: string | null
+          contact_email: string | null
+          created_at: string
+          disclaimer: string | null
+          firm_name: string
+          logo_url: string | null
+          phone: string | null
+          primary_color: string
+          published: boolean
+          slug: string
+          tagline: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          about?: string | null
+          accent_color?: string | null
+          address?: string | null
+          contact_email?: string | null
+          created_at?: string
+          disclaimer?: string | null
+          firm_name: string
+          logo_url?: string | null
+          phone?: string | null
+          primary_color?: string
+          published?: boolean
+          slug: string
+          tagline?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          about?: string | null
+          accent_color?: string | null
+          address?: string | null
+          contact_email?: string | null
+          created_at?: string
+          disclaimer?: string | null
+          firm_name?: string
+          logo_url?: string | null
+          phone?: string | null
+          primary_color?: string
+          published?: boolean
+          slug?: string
+          tagline?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       listing_confidential: {
         Row: {
           business_name: string | null
