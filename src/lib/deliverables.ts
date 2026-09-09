@@ -119,6 +119,19 @@ function saveBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+/** White-label identity applied to every exported document. */
+export type DocBrand = {
+  name: string;
+  /** Hex colour, e.g. #48bbed */
+  color?: string | null;
+  /** Data URL (png/jpeg) — embedded on the cover */
+  logo?: string | null;
+  website?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  disclaimer?: string | null;
+};
+
 export type DocMeta = {
   /** Document title, e.g. "Information Memorandum" */
   docTitle: string;
@@ -129,7 +142,18 @@ export type DocMeta = {
   /** Preparer / brokerage name */
   preparedBy?: string;
   confidential?: boolean;
+  /** Firm branding — when set, no platform marks appear anywhere */
+  brand?: DocBrand | null;
 };
+
+function rgb(hex: string | null | undefined, fallback: [number, number, number]): [number, number, number] {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec((hex ?? "").trim());
+  if (!m || !m[1]) return fallback;
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+const hexOf = (c: [number, number, number]) => c.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
 
 /* ------------------------------- PDF ---------------------------------- */
 
@@ -142,16 +166,36 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
   const H = doc.internal.pageSize.getHeight();
   const M = 56;
   const maxW = W - M * 2;
+  const ACCENT = rgb(meta.brand?.color, BRAND);
+  const wordmark = (meta.brand?.name ?? "UTOPIA.BROKER").toUpperCase();
+  const preparer = meta.brand?.name ?? meta.preparedBy;
 
   // Cover
   doc.setFillColor(...INK);
   doc.rect(0, 0, W, H, "F");
-  doc.setFillColor(...BRAND);
+  doc.setFillColor(...ACCENT);
   doc.rect(M, 150, 48, 3, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text("UTOPIA.BROKER", M, 120, { charSpace: 2 });
+
+  let logoDrawn = false;
+  if (meta.brand?.logo?.startsWith("data:image")) {
+    try {
+      const fmt = meta.brand.logo.includes("image/png") ? "PNG" : "JPEG";
+      const props = doc.getImageProperties(meta.brand.logo);
+      const h = Math.min(46, (props.height / props.width) * 150);
+      const w = (props.width / props.height) * h;
+      doc.addImage(meta.brand.logo, fmt, M, 78, w, h);
+      logoDrawn = true;
+    } catch {
+      logoDrawn = false;
+    }
+  }
+  if (!logoDrawn) {
+    doc.setFontSize(10);
+    doc.text(wordmark, M, 120, { charSpace: 2 });
+  }
+
   doc.setFontSize(30);
   doc.text(doc.splitTextToSize(meta.docTitle, maxW), M, 210);
   doc.setFontSize(16);
@@ -159,21 +203,22 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
   doc.text(doc.splitTextToSize(meta.dealName, maxW), M, 268);
   if (meta.dealMeta) {
     doc.setFontSize(11);
-    doc.setTextColor(...BRAND);
+    doc.setTextColor(...ACCENT);
     doc.text(meta.dealMeta, M, 300);
   }
   doc.setFontSize(9);
   doc.setTextColor(160, 168, 176);
   doc.text(
     [
-      meta.preparedBy ? `Prepared by ${meta.preparedBy}` : "Prepared on Utopia.Broker",
+      preparer ? `Prepared by ${preparer}` : "",
+      [meta.brand?.email, meta.brand?.phone, meta.brand?.website].filter(Boolean).join("  ·  "),
       new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }),
       meta.confidential === false ? "" : "Strictly private and confidential",
     ]
       .filter(Boolean)
       .join("\n"),
     M,
-    H - 110,
+    H - 124,
   );
 
   doc.addPage();
@@ -206,7 +251,7 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
       for (const item of b.items) {
         const lines = doc.splitTextToSize(item, maxW - 16) as string[];
         ensure(lines.length * 14 + 6);
-        doc.setFillColor(...BRAND);
+        doc.setFillColor(...ACCENT);
         doc.circle(M + 3, y - 3.5, 2, "F");
         doc.setFont("helvetica", "normal");
         doc.setFontSize(10.5);
@@ -220,7 +265,7 @@ export async function exportPdf(md: string, meta: DocMeta, filename: string) {
     if (b.type === "h1" || b.type === "h2") {
       ensure(58);
       y += 8;
-      doc.setFillColor(...BRAND);
+      doc.setFillColor(...ACCENT);
       doc.rect(M, y - 12, 26, 2, "F");
       y += 12;
       doc.setFont("helvetica", "bold");
@@ -271,19 +316,33 @@ export async function exportDocx(md: string, meta: DocMeta, filename: string) {
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = d;
 
   const children: unknown[] = [];
+  const accentHex = hexOf(rgb(meta.brand?.color, BRAND));
+  const preparer = meta.brand?.name ?? meta.preparedBy;
+  const contact = [meta.brand?.email, meta.brand?.phone, meta.brand?.website].filter(Boolean).join("  ·  ");
 
   children.push(
     new Paragraph({
-      children: [new TextRun({ text: "UTOPIA.BROKER", size: 18, characterSpacing: 40, color: "787E84" })],
+      children: [
+        new TextRun({ text: (meta.brand?.name ?? "UTOPIA.BROKER").toUpperCase(), size: 18, characterSpacing: 40, color: "787E84" }),
+      ],
     }),
     new Paragraph({ text: meta.docTitle, heading: HeadingLevel.TITLE, spacing: { before: 300, after: 80 } }),
     new Paragraph({ children: [new TextRun({ text: meta.dealName, size: 28 })] }),
     new Paragraph({
-      children: [new TextRun({ text: [meta.dealMeta, meta.preparedBy ? `Prepared by ${meta.preparedBy}` : ""].filter(Boolean).join("  ·  "), size: 20, color: "48BBED" })],
-      spacing: { after: 400 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } },
+      children: [new TextRun({ text: [meta.dealMeta, preparer ? `Prepared by ${preparer}` : ""].filter(Boolean).join("  ·  "), size: 20, color: accentHex })],
+      spacing: { after: contact ? 80 : 400 },
+      ...(contact ? {} : { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } } }),
     }),
   );
+  if (contact) {
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: contact, size: 18, color: "787E84" })],
+        spacing: { after: 400 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E6EA", space: 8 } },
+      }),
+    );
+  }
 
   for (const b of parseMarkdown(md)) {
     if (b.type === "table") {
@@ -332,11 +391,20 @@ export async function exportDocx(md: string, meta: DocMeta, filename: string) {
     );
   }
 
+  if (meta.brand?.disclaimer) {
+    children.push(
+      new Paragraph({
+        spacing: { before: 500 },
+        children: [new TextRun({ text: meta.brand.disclaimer, size: 15, color: "787E84" })],
+      }),
+    );
+  }
+
   if (meta.confidential !== false) {
     children.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 500 },
+        spacing: { before: 300 },
         children: [new TextRun({ text: "Strictly private and confidential", size: 16, color: "787E84" })],
       }),
     );
@@ -384,7 +452,7 @@ export async function exportXlsx(md: string, meta: DocMeta, filename: string) {
     [meta.docTitle],
     [meta.dealName],
     [meta.dealMeta ?? ""],
-    [`Generated ${new Date().toLocaleString()} · Utopia.Broker`],
+    [[`Generated ${new Date().toLocaleString()}`, meta.brand?.name ?? meta.preparedBy].filter(Boolean).join(" · ")],
     [""],
   ];
   for (const b of blocks) {

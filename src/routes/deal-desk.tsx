@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
+import { useBrand } from "@/lib/brand";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,8 @@ function DocView({ md }: { md: string }) {
 }
 
 function DealDesk() {
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
+  const { brand } = useBrand();
   const nav = useNavigate();
   const generate = useServerFn(generateDealAsset);
   const match = useServerFn(findBuyers);
@@ -246,7 +248,18 @@ function DealDesk() {
     docTitle: "",
     dealName: listing?.title ?? "Deal",
     dealMeta: listing ? [listing.industry, [listing.location_city, listing.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : "",
-    preparedBy: "Utopia.Broker",
+    preparedBy: brand?.firm_name ?? profile?.company_name ?? "",
+    brand: brand
+      ? {
+          name: brand.firm_name,
+          color: brand.primary_color,
+          logo: brand.logo_url,
+          website: brand.website,
+          email: brand.contact_email,
+          phone: brand.phone,
+          disclaimer: brand.disclaimer,
+        }
+      : null,
   };
 
   async function download(kind: AssetKind, format: Format) {
