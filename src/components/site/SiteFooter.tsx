@@ -11,6 +11,7 @@ export function SiteFooter() {
             <li><Link to="/listings" className="hover:text-foreground transition-colors">Businesses for sale</Link></li>
             <li><Link to="/listings" search={{ franchise: true }} className="hover:text-foreground transition-colors">Franchises for sale</Link></li>
             <li><Link to="/brokers" className="hover:text-foreground transition-colors">Find a broker</Link></li>
+            <li><Link to="/buyer-profile" className="hover:text-foreground transition-colors">Register buyer criteria</Link></li>
             <li><Link to="/advice" className="hover:text-foreground transition-colors">Buying advice</Link></li>
           </ul>
         </div>
