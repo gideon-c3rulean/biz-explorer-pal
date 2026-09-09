@@ -139,6 +139,26 @@ function DealDesk() {
       const rows = (await match({ data: { listingId } })) as Match[];
       setMatches(rows);
       setSelected(Object.fromEntries(rows.map((r) => [r.criteria_id, true])));
+      if (rows.length) {
+        if (!subject.trim()) setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
+        if (!body.trim()) {
+          const source =
+            assets.find((a) => a.kind === "outreach") ??
+            assets.find((a) => a.kind === "teaser") ??
+            assets.find((a) => a.kind === "listing_copy");
+          setBody(
+            source
+              ? source.content
+              : [
+                  "Hello,",
+                  "",
+                  `We're advising on the sale of a ${listing?.industry ?? "business"}${listing?.location_city ? ` in ${listing.location_city}` : ""} that matches your acquisition criteria.`,
+                  "",
+                  "Reply and we'll send the anonymous teaser and, on NDA, the full information memorandum.",
+                ].join("\n"),
+          );
+        }
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
