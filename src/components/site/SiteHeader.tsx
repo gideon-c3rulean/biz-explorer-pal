@@ -32,9 +32,9 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-border bg-background/85 backdrop-blur-md sticky top-0 z-40">
-      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-6">
+      <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
         <Logo />
-        <nav className="hidden lg:flex items-center gap-7 text-[14px] text-muted-foreground">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14px] text-muted-foreground">
           {NAV.map((n) => (
             <Link
               key={n.label}
