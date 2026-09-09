@@ -1,0 +1,365 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Loader2, Check, Play, RotateCcw, Copy } from "lucide-react";
+import { runDemoDeal, type DemoInput, type DemoResult } from "@/lib/demo-desk.functions";
+
+export const Route = createFileRoute("/demo")({
+  head: () => ({
+    meta: [
+      { title: "Interactive demo — turn financials into qualified buyers | Utopia.Broker" },
+      {
+        name: "description",
+        content:
+          "Try the Utopia.Broker deal desk live. Enter a business and its numbers, and watch the AI build the valuation, teaser, information memorandum and a scored buyer shortlist.",
+      },
+      { property: "og:title", content: "Interactive demo — Utopia.Broker deal desk" },
+      {
+        property: "og:description",
+        content: "Enter a business and its numbers. Watch AI produce the valuation, teaser, IM and matched buyers in under a minute.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Demo,
+});
+
+const PRESETS: { label: string; value: DemoInput }[] = [
+  {
+    label: "Commercial cleaning · Sydney",
+    value: {
+      name: "Harbour City Commercial Cleaning",
+      industry: "Cleaning & facility services",
+      country: "Australia",
+      location: "Sydney, NSW",
+      askingPrice: "$1,850,000",
+      revenue: "$3,400,000",
+      ebitda: "$610,000",
+      notes:
+        "42 recurring commercial contracts, average tenure 4.2 years. Owner works 15 hrs/week on sales, salary $180k. Two family vehicles run through the business ($24k). One-off legal settlement of $38k last year. 31 staff, mostly part-time.",
+    },
+  },
+  {
+    label: "Dental practice · Auckland",
+    value: {
+      name: "Ponsonby Dental Group",
+      industry: "Healthcare",
+      country: "New Zealand",
+      location: "Auckland",
+      askingPrice: "NZ$2,400,000",
+      revenue: "NZ$2,900,000",
+      ebitda: "NZ$720,000",
+      notes:
+        "Three chairs, two associate dentists on contract, 4,800 active patients. Principal dentist clinical 3 days/week, salary NZ$260k. Lease has 6 years to run. Equipment refit completed 2024.",
+    },
+  },
+  {
+    label: "B2B SaaS · Austin",
+    value: {
+      name: "Ledgerlane Software",
+      industry: "Software & technology",
+      country: "United States",
+      location: "Austin, TX",
+      askingPrice: "$6,200,000",
+      revenue: "$2,100,000 ARR",
+      ebitda: "$780,000",
+      notes:
+        "94% gross margin, net revenue retention 112%, churn 1.1%/mo. Top customer 9% of ARR. 11 staff, fully remote. Founder salary $150k, R&D capitalised $90k.",
+    },
+  },
+];
+
+const STEPS = [
+  "Reading the financials",
+  "Normalising earnings and add-backs",
+  "Setting the valuation range",
+  "Writing the teaser and IM",
+  "Scoring buyer mandates",
+];
+
+function Demo() {
+  const run = useServerFn(runDemoDeal);
+  const [form, setForm] = useState<DemoInput>(PRESETS[0].value);
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(-1);
+  const [err, setErr] = useState<string | null>(null);
+  const [result, setResult] = useState<DemoResult | null>(null);
+  const [revealed, setRevealed] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const outRef = useRef<HTMLDivElement>(null);
+
+  // Pipeline ticker — gives the wait a visible shape rather than one spinner.
+  useEffect(() => {
+    if (!busy) return;
+    setStep(0);
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2600);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  // Stage the reveal so the output reads as a pipeline finishing, not a dump.
+  useEffect(() => {
+    if (!result) return;
+    setRevealed(1);
+    const t = setInterval(() => setRevealed((r) => (r >= 4 ? (clearInterval(t), r) : r + 1)), 550);
+    return () => clearInterval(t);
+  }, [result]);
+
+  const set = (k: keyof DemoInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  async function go() {
+    setErr(null);
+    setResult(null);
+    setRevealed(0);
+    setBusy(true);
+    try {
+      const res = (await run({ data: form })) as DemoResult;
+      setResult(res);
+      setTimeout(() => outRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Something went wrong — please try again.");
+    } finally {
+      setBusy(false);
+      setStep(-1);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <SiteHeader />
+
+      <main className="flex-1">
+        {/* Masthead */}
+        <section className="border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 py-14">
+            <span className="micro-label text-[color:var(--brand)]">Live demo</span>
+            <h1 className="mt-4 max-w-3xl text-3xl md:text-5xl font-medium leading-[1.08] tracking-tight">
+              From financials to qualified buyers.
+              <span className="block text-muted-foreground">Automatically.</span>
+            </h1>
+            <p className="mt-5 max-w-2xl text-[15px] text-muted-foreground">
+              Enter a business and its numbers — real or one of ours. The deal desk normalises the earnings, sets a
+              valuation range, writes the teaser and information memorandum, and scores the buyer mandates that fit.
+              No sign-up.
+            </p>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 lg:grid-cols-[380px_1fr] items-start">
+          {/* Input console */}
+          <div className="lg:sticky lg:top-20 border border-border bg-card">
+            <div className="border-b border-border px-5 py-4">
+              <p className="micro-label">Step 1 — the deal</p>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    onClick={() => { setForm(p.value); setResult(null); setErr(null); }}
+                    disabled={busy}
+                    className={`border px-3 py-1.5 text-xs transition ${
+                      form.name === p.value.name ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div><Label htmlFor="d-name">Business</Label><Input id="d-name" value={form.name} onChange={set("name")} className="mt-1.5" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label htmlFor="d-ind">Industry</Label><Input id="d-ind" value={form.industry} onChange={set("industry")} className="mt-1.5" /></div>
+                <div><Label htmlFor="d-loc">Location</Label><Input id="d-loc" value={form.location} onChange={set("location")} className="mt-1.5" /></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><Label htmlFor="d-rev">Revenue</Label><Input id="d-rev" value={form.revenue} onChange={set("revenue")} className="mt-1.5" /></div>
+                <div><Label htmlFor="d-ebitda">EBITDA</Label><Input id="d-ebitda" value={form.ebitda} onChange={set("ebitda")} className="mt-1.5" /></div>
+                <div><Label htmlFor="d-ask">Asking</Label><Input id="d-ask" value={form.askingPrice} onChange={set("askingPrice")} className="mt-1.5" /></div>
+              </div>
+              <div>
+                <Label htmlFor="d-notes">Notes, add-backs, raw P&amp;L lines</Label>
+                <Textarea id="d-notes" rows={6} value={form.notes} onChange={set("notes")} className="mt-1.5" />
+              </div>
+
+              <Button onClick={go} disabled={busy} className="w-full h-11">
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
+                {busy ? "Running the deal desk…" : "Run the deal desk"}
+              </Button>
+              {result && !busy && (
+                <button onClick={() => { setResult(null); setErr(null); }} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                  <RotateCcw className="size-3.5" /> Clear output
+                </button>
+              )}
+              {err && <p className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{err}</p>}
+            </div>
+          </div>
+
+          {/* Output */}
+          <div ref={outRef} className="min-w-0">
+            {busy && (
+              <div className="border border-border bg-card p-6">
+                <p className="micro-label">Working</p>
+                <ul className="mt-4 space-y-3">
+                  {STEPS.map((s, i) => (
+                    <li key={s} className="flex items-center gap-3 text-[15px]">
+                      {i < step ? (
+                        <Check className="size-4 text-[color:var(--brand)]" />
+                      ) : i === step ? (
+                        <Loader2 className="size-4 animate-spin text-[color:var(--brand)]" />
+                      ) : (
+                        <span className="size-4 border border-border" />
+                      )}
+                      <span className={i <= step ? "" : "text-muted-foreground"}>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {!busy && !result && (
+              <div className="border border-dashed border-border p-10 text-center">
+                <p className="text-muted-foreground text-[15px]">
+                  Your valuation, teaser, information memorandum and buyer shortlist will appear here.
+                </p>
+              </div>
+            )}
+
+            {result && (
+              <div className="space-y-6">
+                {/* Valuation ledger */}
+                <Panel show={revealed >= 1} label="Step 2 — normalised financials" title={result.headline}>
+                  <p className="px-5 pt-4 text-[15px] text-muted-foreground">{result.summary}</p>
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 border-t border-l border-border">
+                    <Metric k="Normalised EBITDA" v={result.financials.normalised_ebitda} />
+                    <Metric k="Multiple" v={result.financials.multiple} />
+                    <Metric k="Valuation low" v={result.financials.valuation_low} />
+                    <Metric k="Valuation high" v={result.financials.valuation_high} />
+                  </div>
+                  <div className="grid gap-6 p-5 sm:grid-cols-2">
+                    <div>
+                      <p className="micro-label">Add-backs applied</p>
+                      <ul className="mt-3 divide-y divide-border border-t border-border">
+                        {(result.financials.addbacks ?? []).map((a, i) => (
+                          <li key={i} className="flex justify-between gap-4 py-2 text-sm">
+                            <span className="text-muted-foreground">{a.label}</span>
+                            <span className="tabular-nums">{a.amount}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="micro-label">Key metrics</p>
+                      <ul className="mt-3 divide-y divide-border border-t border-border">
+                        {(result.financials.metrics ?? []).map((m, i) => (
+                          <li key={i} className="flex justify-between gap-4 py-2 text-sm">
+                            <span className="text-muted-foreground">{m.label}</span>
+                            <span className="tabular-nums">{m.value}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground">{result.financials.commentary}</p>
+                </Panel>
+
+                {/* Teaser */}
+                <Panel show={revealed >= 2} label="Step 3 — anonymous teaser" title="Buyer-facing teaser">
+                  <div className="p-5">
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{result.teaser}</p>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(result.teaser); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                      className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy teaser"}
+                    </button>
+                  </div>
+                </Panel>
+
+                {/* IM */}
+                <Panel show={revealed >= 3} label="Step 4 — information memorandum" title="IM draft">
+                  <div className="divide-y divide-border">
+                    {(result.im_sections ?? []).map((s, i) => (
+                      <div key={i} className="px-5 py-4">
+                        <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">{String(i + 1).padStart(2, "0")}</p>
+                        <h3 className="mt-1.5 font-medium">{s.heading}</h3>
+                        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+
+                {/* Buyers */}
+                <Panel show={revealed >= 4} label="Step 5 — qualified buyers" title={`${result.buyers.length} buyer mandates matched`}>
+                  <ul className="divide-y divide-border">
+                    {result.buyers.map((b, i) => (
+                      <li key={i} className="flex items-start gap-4 px-5 py-4">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium">{b.name}</p>
+                          <p className="text-sm text-muted-foreground">{b.type} · {b.mandate}</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{b.rationale}</p>
+                        </div>
+                        <div className="w-28 shrink-0 text-right">
+                          <p className="text-lg font-medium tabular-nums">{Math.round(b.score)}%</p>
+                          <div className="mt-1 h-1 w-full bg-secondary">
+                            <div className="h-full bg-[color:var(--brand)] transition-all duration-1000" style={{ width: `${Math.min(100, Math.max(0, b.score))}%` }} />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="border-t border-border p-5">
+                    <p className="micro-label">Outreach email drafted</p>
+                    <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{result.outreach_email}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 border-t border-border bg-secondary/40 p-5">
+                    <p className="text-sm text-muted-foreground flex-1 min-w-[220px]">
+                      In your account, this shortlist is real buyers on Utopia.Broker — and outreach sends.
+                    </p>
+                    <Link to="/auth" search={{ mode: "signup", redirect: "/deal-desk" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
+                      Run this on your own deal
+                    </Link>
+                    <Link to="/pricing" className="text-sm underline underline-offset-4">See pricing</Link>
+                  </div>
+                </Panel>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
+
+function Panel({ show, label, title, children }: { show: boolean; label: string; title: string; children: React.ReactNode }) {
+  return (
+    <section
+      className={`border border-border bg-card transition-all duration-700 ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3 pointer-events-none h-0 overflow-hidden"}`}
+      aria-hidden={!show}
+    >
+      <header className="border-b border-border px-5 py-4">
+        <p className="micro-label text-[color:var(--brand)]">{label}</p>
+        <h2 className="mt-1.5 text-lg font-medium tracking-tight">{title}</h2>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Metric({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="border-r border-b border-border px-4 py-4">
+      <p className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{k}</p>
+      <p className="mt-1.5 text-[15px] font-medium tabular-nums break-words">{v}</p>
+    </div>
+  );
+}

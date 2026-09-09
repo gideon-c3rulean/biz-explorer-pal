@@ -255,7 +255,21 @@ function ListingsPage() {
             {items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
         )}
+
+        <section className="mt-12 border border-border bg-card p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div>
+            <p className="micro-label mb-2">For buyers</p>
+            <h2 className="text-lg font-medium">Register your acquisition criteria</h2>
+            <p className="mt-1 text-sm text-muted-foreground max-w-xl">
+              Tell us your industry, price range and target markets. New deals are scored against your mandate and brokers can approach you directly — before the listing goes public.
+            </p>
+          </div>
+          <Link to="/buyer-profile" className="mt-4 sm:mt-0 inline-flex h-11 shrink-0 items-center bg-foreground px-6 text-sm font-medium text-background hover:bg-foreground/90 transition">
+            Set my criteria
+          </Link>
+        </section>
       </main>
+
 
       <SiteFooter />
     </div>

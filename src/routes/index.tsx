@@ -125,6 +125,16 @@ function Index() {
             <span className="text-muted-foreground">Automatically.</span>
           </h1>
 
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Link to="/demo" className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background hover:bg-foreground/90 transition">
+              Try the live demo
+            </Link>
+            <span className="text-sm text-muted-foreground">
+              Valuation, teaser, IM and matched buyers — in under a minute. No sign-up.
+            </span>
+          </div>
+
+
 
           <form onSubmit={search} className="mt-10 border-y border-border bg-card">
             <div className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr_1fr_auto] md:divide-x divide-border divide-y md:divide-y-0">
