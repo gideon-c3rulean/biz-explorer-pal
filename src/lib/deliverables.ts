@@ -452,7 +452,7 @@ export async function exportXlsx(md: string, meta: DocMeta, filename: string) {
     [meta.docTitle],
     [meta.dealName],
     [meta.dealMeta ?? ""],
-    [`Generated ${new Date().toLocaleString()} · Utopia.Broker`],
+    [[`Generated ${new Date().toLocaleString()}`, meta.brand?.name ?? meta.preparedBy].filter(Boolean).join(" · ")],
     [""],
   ];
   for (const b of blocks) {
