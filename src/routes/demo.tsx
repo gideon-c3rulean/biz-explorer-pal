@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, Check, Play, RotateCcw, Copy } from "lucide-react";
+import { Loader2, Check, Play, RotateCcw, Copy, Upload, Download, FileText, FileType2, FileSpreadsheet, Mail } from "lucide-react";
 import { runDemoDeal, type DemoInput, type DemoResult } from "@/lib/demo-desk.functions";
+import { extractFinancialFile } from "@/lib/file-extract";
+import { slugify, exportPdf, exportDocx, exportXlsx, exportEml, type DocMeta } from "@/lib/deliverables";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -84,6 +86,61 @@ const STEPS = [
   "Scoring buyer mandates",
 ];
 
+/* ---------------------- deliverable builders ---------------------- */
+
+type Fmt = "pdf" | "docx" | "xlsx" | "eml";
+
+function financialsMd(r: DemoResult) {
+  const rows = [
+    "| Line | Value |",
+    "| --- | --- |",
+    `| Normalised EBITDA | ${r.financials.normalised_ebitda} |`,
+    `| Valuation low | ${r.financials.valuation_low} |`,
+    `| Valuation high | ${r.financials.valuation_high} |`,
+    `| Multiple | ${r.financials.multiple} |`,
+    ...(r.financials.metrics ?? []).map((m) => `| ${m.label} | ${m.value} |`),
+  ].join("\n");
+  const addbacks = [
+    "| Add-back | Amount |",
+    "| --- | --- |",
+    ...(r.financials.addbacks ?? []).map((a) => `| ${a.label} | ${a.amount} |`),
+  ].join("\n");
+  return `## Financial overview\n\n${rows}\n\n## Add-backs applied\n\n${addbacks}\n\n## Commentary\n\n${r.financials.commentary}`;
+}
+
+function imMd(r: DemoResult) {
+  return [
+    `## Executive summary\n\n${r.summary}`,
+    ...(r.im_sections ?? []).map((s) => `## ${s.heading}\n\n${s.body}`),
+    financialsMd(r),
+  ].join("\n\n");
+}
+
+function buyersMd(r: DemoResult) {
+  const rows = [
+    "| Buyer mandate | Type | Fit | Rationale |",
+    "| --- | --- | --- | --- |",
+    ...r.buyers.map((b) => `| ${b.name} | ${b.type} | ${Math.round(b.score)}% | ${b.rationale} |`),
+  ].join("\n");
+  return `## Matched buyer mandates\n\n${rows}\n\n## Outreach email\n\n${r.outreach_email}`;
+}
+
+function demoDocs(r: DemoResult) {
+  return [
+    { id: "financials", title: "Buyer-ready financial model", hint: "Normalised earnings, add-backs, valuation range", md: financialsMd(r), formats: ["xlsx", "pdf", "docx"] as Fmt[] },
+    { id: "teaser", title: "Anonymous teaser", hint: "Blind one-pager for pre-NDA buyers", md: `## Confidential opportunity\n\n${r.teaser}`, formats: ["pdf", "docx"] as Fmt[] },
+    { id: "im", title: "Information Memorandum", hint: "Full IM with cover page and disclaimer", md: imMd(r), formats: ["pdf", "docx"] as Fmt[] },
+    { id: "buyers", title: "Buyer shortlist & outreach", hint: "Scored mandates plus the ready-to-send email", md: buyersMd(r), formats: ["xlsx", "pdf", "eml"] as Fmt[] },
+  ];
+}
+
+const FMT: Record<Fmt, { label: string; icon: typeof FileText }> = {
+  pdf: { label: "PDF", icon: FileText },
+  docx: { label: "Word", icon: FileType2 },
+  xlsx: { label: "Excel", icon: FileSpreadsheet },
+  eml: { label: "Email", icon: Mail },
+};
+
 function Demo() {
   const run = useServerFn(runDemoDeal);
   const [form, setForm] = useState<DemoInput>(PRESETS[0].value);
@@ -94,6 +151,66 @@ function Demo() {
   const [revealed, setRevealed] = useState(0);
   const [copied, setCopied] = useState(false);
   const outRef = useRef<HTMLDivElement>(null);
+  const [files, setFiles] = useState<string[]>([]);
+  const [reading, setReading] = useState(false);
+  const [dl, setDl] = useState<string | null>(null);
+
+  async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!picked.length) return;
+    setReading(true);
+    setErr(null);
+    try {
+      for (const f of picked.slice(0, 3)) {
+        const ex = await extractFinancialFile(f);
+        if (!ex.text.trim()) {
+          setErr(`${f.name} has no readable text — it may be a scan. Type the key numbers instead.`);
+          continue;
+        }
+        setFiles((p) => [...p, ex.name]);
+        setForm((prev) => ({
+          ...prev,
+          notes: `${prev.notes ? `${prev.notes}\n\n` : ""}--- ${ex.name} ---\n${ex.text}`.slice(0, 20000),
+        }));
+      }
+    } catch {
+      setErr("That file could not be read. Try a PDF with selectable text, or an Excel/CSV export.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function download(docId: string, fmt: Fmt) {
+    if (!result) return;
+    const doc = demoDocs(result).find((d) => d.id === docId);
+    if (!doc) return;
+    setDl(`${docId}-${fmt}`);
+    try {
+      const meta: DocMeta = {
+        docTitle: doc.title,
+        dealName: form.name || "Confidential business",
+        dealMeta: [form.industry, form.location, form.country].filter(Boolean).join(" · "),
+        preparedBy: "Utopia.Broker",
+        confidential: docId !== "teaser",
+      };
+      const file = `${slugify(form.name || "deal")}-${doc.id}`;
+      if (fmt === "pdf") await exportPdf(doc.md, meta, `${file}.pdf`);
+      else if (fmt === "docx") await exportDocx(doc.md, meta, `${file}.docx`);
+      else if (fmt === "xlsx") await exportXlsx(doc.md, meta, `${file}.xlsx`);
+      else await exportEml(`Confidential opportunity — ${form.industry}`, result.outreach_email, `${file}.eml`);
+    } finally {
+      setDl(null);
+    }
+  }
+
+  async function downloadPack() {
+    if (!result) return;
+    for (const d of demoDocs(result)) {
+      // eslint-disable-next-line no-await-in-loop
+      await download(d.id, d.formats[0]!);
+    }
+  }
 
   // Pipeline ticker — gives the wait a visible shape rather than one spinner.
   useEffect(() => {
@@ -107,7 +224,7 @@ function Demo() {
   useEffect(() => {
     if (!result) return;
     setRevealed(1);
-    const t = setInterval(() => setRevealed((r) => (r >= 4 ? (clearInterval(t), r) : r + 1)), 550);
+    const t = setInterval(() => setRevealed((r) => (r >= 5 ? (clearInterval(t), r) : r + 1)), 550);
     return () => clearInterval(t);
   }, [result]);
 
@@ -185,7 +302,24 @@ function Demo() {
                 <div><Label htmlFor="d-ask">Asking</Label><Input id="d-ask" value={form.askingPrice} onChange={set("askingPrice")} className="mt-1.5" /></div>
               </div>
               <div>
-                <Label htmlFor="d-notes">Notes, add-backs, raw P&amp;L lines</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="d-notes">Notes, add-backs, raw P&amp;L lines</Label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 border border-border px-2.5 py-1 text-xs hover:border-foreground/40">
+                    {reading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                    {reading ? "Reading…" : "Upload P&L"}
+                    <input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" className="sr-only" onChange={onUpload} disabled={reading || busy} />
+                  </label>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">PDF, Excel or CSV — we read the numbers straight out of the file.</p>
+                {files.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {files.map((f, i) => (
+                      <li key={`${f}-${i}`} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Check className="size-3.5 text-[color:var(--brand)]" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <Textarea id="d-notes" rows={6} value={form.notes} onChange={set("notes")} className="mt-1.5" />
               </div>
 
@@ -319,12 +453,52 @@ function Demo() {
                     <p className="micro-label">Outreach email drafted</p>
                     <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{result.outreach_email}</p>
                   </div>
+                </Panel>
+
+                {/* Deliverables */}
+                <Panel show={revealed >= 5} label="Step 6 — deliverables" title="Download the whole deal pack">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/40 px-5 py-4">
+                    <p className="text-sm text-muted-foreground">
+                      Real files, branded and ready to send — no sign-up, no watermark.
+                    </p>
+                    <Button onClick={downloadPack} className="h-10">
+                      <Download className="size-4" /> Download deal pack
+                    </Button>
+                  </div>
+                  <ul className="divide-y divide-border">
+                    {demoDocs(result).map((d, i) => (
+                      <li key={d.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                        <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                        <div className="min-w-[180px] flex-1">
+                          <p className="font-medium">{d.title}</p>
+                          <p className="text-sm text-muted-foreground">{d.hint}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {d.formats.map((f) => {
+                            const Icon = FMT[f].icon;
+                            const key = `${d.id}-${f}`;
+                            return (
+                              <button
+                                key={f}
+                                onClick={() => download(d.id, f)}
+                                disabled={dl === key}
+                                className="inline-flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs hover:border-foreground/40 disabled:opacity-60"
+                              >
+                                {dl === key ? <Loader2 className="size-3.5 animate-spin" /> : <Icon className="size-3.5" />}
+                                {FMT[f].label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                   <div className="flex flex-wrap items-center gap-3 border-t border-border bg-secondary/40 p-5">
                     <p className="text-sm text-muted-foreground flex-1 min-w-[220px]">
-                      In your account, this shortlist is real buyers on Utopia.Broker — and outreach sends.
+                      In your account this runs on your own buyer book — upload your buyers once and every new listing is matched instantly.
                     </p>
-                    <Link to="/auth" search={{ mode: "signup", redirect: "/deal-desk" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
-                      Run this on your own deal
+                    <Link to="/auth" search={{ mode: "signup", redirect: "/buyer-book" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
+                      Upload your buyers
                     </Link>
                     <Link to="/pricing" className="text-sm underline underline-offset-4">See pricing</Link>
                   </div>
