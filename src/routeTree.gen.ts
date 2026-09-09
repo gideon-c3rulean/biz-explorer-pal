@@ -20,6 +20,7 @@ import { Route as DealDeskRouteImport } from './routes/deal-desk'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BuyerProfileRouteImport } from './routes/buyer-profile'
+import { Route as BuyerBookRouteImport } from './routes/buyer-book'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdviceRouteImport } from './routes/advice'
 import { Route as AccountRouteImport } from './routes/account'
@@ -88,6 +89,11 @@ const ContactRoute = ContactRouteImport.update({
 const BuyerProfileRoute = BuyerProfileRouteImport.update({
   id: '/buyer-profile',
   path: '/buyer-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuyerBookRoute = BuyerBookRouteImport.update({
+  id: '/buyer-book',
+  path: '/buyer-book',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
+  '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
+  '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
+  '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/advice'
     | '/auth'
+    | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
     | '/dashboard'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/advice'
     | '/auth'
+    | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
     | '/dashboard'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/advice'
     | '/auth'
+    | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
     | '/dashboard'
@@ -334,6 +346,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdviceRoute: typeof AdviceRoute
   AuthRoute: typeof AuthRoute
+  BuyerBookRoute: typeof BuyerBookRoute
   BuyerProfileRoute: typeof BuyerProfileRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
@@ -433,6 +446,13 @@ declare module '@tanstack/react-router' {
       path: '/buyer-profile'
       fullPath: '/buyer-profile'
       preLoaderRoute: typeof BuyerProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buyer-book': {
+      id: '/buyer-book'
+      path: '/buyer-book'
+      fullPath: '/buyer-book'
+      preLoaderRoute: typeof BuyerBookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdviceRoute: AdviceRoute,
   AuthRoute: AuthRoute,
+  BuyerBookRoute: BuyerBookRoute,
   BuyerProfileRoute: BuyerProfileRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
