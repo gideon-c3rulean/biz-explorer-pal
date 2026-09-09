@@ -302,7 +302,24 @@ function Demo() {
                 <div><Label htmlFor="d-ask">Asking</Label><Input id="d-ask" value={form.askingPrice} onChange={set("askingPrice")} className="mt-1.5" /></div>
               </div>
               <div>
-                <Label htmlFor="d-notes">Notes, add-backs, raw P&amp;L lines</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="d-notes">Notes, add-backs, raw P&amp;L lines</Label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 border border-border px-2.5 py-1 text-xs hover:border-foreground/40">
+                    {reading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                    {reading ? "Reading…" : "Upload P&L"}
+                    <input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" className="sr-only" onChange={onUpload} disabled={reading || busy} />
+                  </label>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">PDF, Excel or CSV — we read the numbers straight out of the file.</p>
+                {files.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {files.map((f, i) => (
+                      <li key={`${f}-${i}`} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Check className="size-3.5 text-[color:var(--brand)]" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <Textarea id="d-notes" rows={6} value={form.notes} onChange={set("notes")} className="mt-1.5" />
               </div>
 
