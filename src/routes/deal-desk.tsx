@@ -152,7 +152,7 @@ function DealDesk() {
               : [
                   "Hello,",
                   "",
-                  `We're advising on the sale of a ${listing?.industry ?? "business"}${listing?.location_city ? ` in ${listing.location_city}` : ""} that matches your acquisition criteria.`,
+                  `We're advising on the sale of a ${listing?.industry ?? "business"} that matches your acquisition criteria.`,
                   "",
                   "Reply and we'll send the anonymous teaser and, on NDA, the full information memorandum.",
                 ].join("\n"),
