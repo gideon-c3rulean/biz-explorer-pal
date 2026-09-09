@@ -224,7 +224,7 @@ function Demo() {
   useEffect(() => {
     if (!result) return;
     setRevealed(1);
-    const t = setInterval(() => setRevealed((r) => (r >= 4 ? (clearInterval(t), r) : r + 1)), 550);
+    const t = setInterval(() => setRevealed((r) => (r >= 5 ? (clearInterval(t), r) : r + 1)), 550);
     return () => clearInterval(t);
   }, [result]);
 
