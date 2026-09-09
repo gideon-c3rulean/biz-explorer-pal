@@ -64,7 +64,7 @@ export function SiteHeader() {
               <Link to="/auth" search={{ mode: "signup" }} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Register</Link>
             </>
           )}
-          <Link to="/sell" className="hidden sm:inline-flex whitespace-nowrap items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition">
+          <Link to="/sell" className="hidden sm:inline-flex lg:data-[auth=in]:hidden whitespace-nowrap items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition">
             Sell a business
           </Link>
           <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
