@@ -80,6 +80,7 @@ function PricingPage() {
           <PlanCard
             title="Single listing"
             priceEx={SINGLE_LISTING_CENTS}
+            countryCode={countryCode}
             features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime", SETUP_FEATURE]}
             cta="List a business"
             busy={busy === "single-listing"}
@@ -98,6 +99,7 @@ function PricingPage() {
               key={p.code}
               title={p.name}
               priceEx={p.priceCents}
+              countryCode={countryCode}
               badge={p.type === "boosted" ? "Boosted" : undefined}
               features={[
                 `${p.standard} standard listings`,
@@ -120,6 +122,7 @@ function PricingPage() {
               key={p.code}
               title={p.name}
               priceEx={p.priceCents}
+              countryCode={countryCode}
               recurring
               highlight={p.highlight}
               features={[
