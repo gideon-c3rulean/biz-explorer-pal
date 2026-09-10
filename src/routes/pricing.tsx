@@ -147,8 +147,12 @@ function PricingPage() {
 function PlanCard(props: {
   title: string; priceEx: number; features: string[]; cta: string; busy: boolean;
   onSelect: () => void; recurring?: boolean; highlight?: boolean; badge?: string;
+  countryCode: string;
 }) {
-  const inc = withGstCents(props.priceEx);
+  const tax = taxFor(props.countryCode);
+  const exLocal = priceInCountry(props.priceEx, props.countryCode);
+  const incLocal = Math.round(exLocal * (1 + tax.rate));
+  const fmt = (amount: number) => formatPriceInCountry((amount / priceInCountry(100, props.countryCode)) * 100, props.countryCode);
   return (
     <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
