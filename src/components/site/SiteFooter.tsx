@@ -55,6 +55,21 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border">
+        <div className="mx-auto max-w-7xl px-4 py-6">
+          <h4 className="micro-label mb-4">The Utopia ecosystem</h4>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+            <a href="https://utopiacapfin.com/" target="_blank" rel="noopener" className="group border border-border p-4 hover:bg-secondary/60 transition">
+              <p className="font-medium group-hover:text-foreground transition-colors">Utopia Capital</p>
+              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Flat-fee M&amp;A advisory for Australian business owners — sell your business without a 10% success fee.</p>
+            </a>
+            <a href="https://utopiavalue.co/" target="_blank" rel="noopener" className="group border border-border p-4 hover:bg-secondary/60 transition">
+              <p className="font-medium group-hover:text-foreground transition-colors">Utopia Value</p>
+              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Free business valuation calculator for any country — instant range from 12+ methods, with a full PDF report.</p>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
           <p>The world's marketplace for buying and selling businesses.</p>
