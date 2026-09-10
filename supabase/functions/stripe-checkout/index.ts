@@ -28,12 +28,35 @@ const SUB_PLANS: Record<string, { name: string; cents: number; standard: number;
 };
 const SINGLE_CENTS = 20000;
 
-function withGst(c: number) { return Math.round(c * 1.1); }
+// Market pricing — keep in sync with src/lib/geo.ts.
+const FX_FROM_AUD: Record<string, number> = {
+  AUD: 1, NZD: 1.09, USD: 0.66, GBP: 0.52, CAD: 0.9, EUR: 0.61, SGD: 0.89, ZAR: 12.2, IDR: 10500,
+};
+const MARKETS: Record<string, { currency: string; divisor: number; tax: number }> = {
+  AU: { currency: "AUD", divisor: 100, tax: 0.1 },
+  NZ: { currency: "NZD", divisor: 100, tax: 0.15 },
+  US: { currency: "USD", divisor: 100, tax: 0 },
+  GB: { currency: "GBP", divisor: 100, tax: 0.2 },
+  CA: { currency: "CAD", divisor: 100, tax: 0 },
+  IE: { currency: "EUR", divisor: 100, tax: 0.23 },
+  SG: { currency: "SGD", divisor: 100, tax: 0.09 },
+  ZA: { currency: "ZAR", divisor: 100, tax: 0.15 },
+  ID: { currency: "IDR", divisor: 1, tax: 0.11 },
+};
+
+/** AUD cents → the market's Stripe unit_amount, inclusive of local tax. */
+function localAmount(audCents: number, market: { currency: string; divisor: number; tax: number }) {
+  const rate = FX_FROM_AUD[market.currency] ?? 1;
+  const major = (audCents / 100) * rate;
+  const rounded = market.currency === "IDR" ? Math.round(major / 1000) * 1000 : Math.round(major);
+  return Math.round(rounded * market.divisor * (1 + market.tax));
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { plan_code, success_url, cancel_url } = await req.json();
+    const { plan_code, country_code, success_url, cancel_url } = await req.json();
+    const market = MARKETS[String(country_code ?? "AU").toUpperCase()] ?? MARKETS.AU;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const authHeader = req.headers.get("Authorization") ?? "";
