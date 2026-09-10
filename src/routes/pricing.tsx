@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AD_PACKS, SUB_PLANS, SINGLE_LISTING_CENTS, formatAud, withGstCents } from "@/lib/plans";
+import { AD_PACKS, SUB_PLANS, SINGLE_LISTING_CENTS } from "@/lib/plans";
+import { formatListingPrice, priceInCountry, taxFor } from "@/lib/geo";
+import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -37,6 +39,8 @@ function PricingPage() {
   const { user } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const { code: countryCode, country } = useMarket();
+  const tax = taxFor(countryCode);
 
   async function checkout(planCode: string) {
     setErr(null);
@@ -47,7 +51,7 @@ function PricingPage() {
     setBusy(planCode);
     try {
       const { data, error } = await supabase.functions.invoke("stripe-checkout", {
-        body: { plan_code: planCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
+        body: { plan_code: planCode, country_code: countryCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
       });
       if (error) throw error;
       if (data?.url) window.location.href = data.url;
@@ -64,7 +68,13 @@ function PricingPage() {
       <section className="bg-navy text-navy-foreground py-10">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <h1 className="text-3xl md:text-4xl font-bold">Pricing</h1>
-          <p className="mt-2 text-white/80">Choose a single listing, an ad pack, or a monthly subscription for brokers. All prices in AUD and include GST at checkout.</p>
+          <p className="mt-2 text-white/80">
+            Choose a single listing, an ad pack, or a monthly subscription for brokers. Prices shown in {country.currency}
+            {tax.rate > 0 ? `, including ${tax.label} at checkout.` : "."}
+          </p>
+          <div className="mt-4 flex justify-center">
+            <MarketSwitcher />
+          </div>
         </div>
       </section>
 
@@ -76,6 +86,7 @@ function PricingPage() {
           <PlanCard
             title="Single listing"
             priceEx={SINGLE_LISTING_CENTS}
+            countryCode={countryCode}
             features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime", SETUP_FEATURE]}
             cta="List a business"
             busy={busy === "single-listing"}
@@ -94,6 +105,7 @@ function PricingPage() {
               key={p.code}
               title={p.name}
               priceEx={p.priceCents}
+              countryCode={countryCode}
               badge={p.type === "boosted" ? "Boosted" : undefined}
               features={[
                 `${p.standard} standard listings`,
@@ -109,13 +121,17 @@ function PricingPage() {
         </div>
 
         <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
-        <p className="text-sm text-muted-foreground -mt-2 mb-4">Flat $20 per listing per month, ex GST. Boosted upgrades included on higher tiers.</p>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">
+          Flat {formatListingPrice(priceInCountry(20000, countryCode), countryCode)} per listing per month
+          {tax.rate > 0 ? `, ex ${tax.label}` : ""}. Boosted upgrades included on higher tiers.
+        </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {SUB_PLANS.map((p) => (
             <PlanCard
               key={p.code}
               title={p.name}
               priceEx={p.priceCents}
+              countryCode={countryCode}
               recurring
               highlight={p.highlight}
               features={[
@@ -132,7 +148,9 @@ function PricingPage() {
         </div>
 
         <p className="mt-10 text-xs text-muted-foreground text-center">
-          All prices in AUD. GST is added at checkout. Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
+          Prices shown in {country.currency} ({country.name}) and charged in that currency at checkout
+          {tax.rate > 0 ? `, including ${tax.label}` : ""}. Non-AUD prices are converted at an indicative rate.
+          Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
         </p>
       </section>
       <SiteFooter />
@@ -143,8 +161,12 @@ function PricingPage() {
 function PlanCard(props: {
   title: string; priceEx: number; features: string[]; cta: string; busy: boolean;
   onSelect: () => void; recurring?: boolean; highlight?: boolean; badge?: string;
+  countryCode: string;
 }) {
-  const inc = withGstCents(props.priceEx);
+  const tax = taxFor(props.countryCode);
+  const exLocal = priceInCountry(props.priceEx, props.countryCode);
+  const incLocal = Math.round(exLocal * (1 + tax.rate));
+  const fmt = (amount: number) => formatListingPrice(amount, props.countryCode);
   return (
     <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
@@ -152,8 +174,10 @@ function PlanCard(props: {
         {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}
       </div>
       <div className="mt-3">
-        <div className="text-2xl font-bold">{formatAud(inc)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
-        <div className="text-xs text-muted-foreground">{formatAud(props.priceEx)} ex GST</div>
+        <div className="text-2xl font-bold">{fmt(incLocal)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
+        <div className="text-xs text-muted-foreground">
+          {tax.rate > 0 ? `${fmt(exLocal)} ex ${tax.label}` : `${fmt(exLocal)} + local tax if applicable`}
+        </div>
       </div>
       <ul className="mt-4 space-y-2 text-sm flex-1">
         {props.features.map((f) => (

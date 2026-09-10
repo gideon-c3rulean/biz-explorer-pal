@@ -118,3 +118,58 @@ export function getCountryBySlug(slug: string | null | undefined): Country | nul
 
 /** Every market landing path, for navigation and the sitemap. */
 export const MARKET_PATHS = ENABLED_COUNTRIES.map((c) => `/businesses-for-sale/${countrySlug(c)}`);
+
+// ---------------------------------------------------------------------------
+// Platform pricing in the visitor's market
+// ---------------------------------------------------------------------------
+
+/**
+ * Indicative FX rates from 1 AUD → the market's currency. Plan prices are
+ * authored in AUD (src/lib/plans.ts) and converted for display + checkout.
+ * Keep in sync with supabase/functions/stripe-checkout/index.ts.
+ */
+export const FX_FROM_AUD: Record<string, number> = {
+  AUD: 1,
+  NZD: 1.09,
+  USD: 0.66,
+  GBP: 0.52,
+  CAD: 0.9,
+  EUR: 0.61,
+  SGD: 0.89,
+  ZAR: 12.2,
+  IDR: 10500,
+};
+
+/** Sales tax applied at checkout, per market. */
+export const TAX_BY_COUNTRY: Record<string, { rate: number; label: string }> = {
+  AU: { rate: 0.1, label: "GST" },
+  NZ: { rate: 0.15, label: "GST" },
+  SG: { rate: 0.09, label: "GST" },
+  GB: { rate: 0.2, label: "VAT" },
+  IE: { rate: 0.23, label: "VAT" },
+  ZA: { rate: 0.15, label: "VAT" },
+  ID: { rate: 0.11, label: "VAT" },
+  US: { rate: 0, label: "Tax" },
+  CA: { rate: 0, label: "Tax" },
+};
+
+export function taxFor(countryCode: string) {
+  return TAX_BY_COUNTRY[countryCode] ?? { rate: 0, label: "Tax" };
+}
+
+/**
+ * Converts an AUD price (in cents) to the stored minor-unit amount of the
+ * given market's currency (IDR is whole rupiah, so divisor 1).
+ */
+export function priceInCountry(audCents: number, countryCode: string): number {
+  const c = getCountry(countryCode);
+  const rate = FX_FROM_AUD[c.currency] ?? 1;
+  const major = (audCents / 100) * rate;
+  const rounded = c.currency === "IDR" ? Math.round(major / 1000) * 1000 : Math.round(major);
+  return Math.round(rounded * c.currencyDivisor);
+}
+
+/** Formats an AUD-authored price in the visitor's market currency. */
+export function formatPriceInCountry(audCents: number, countryCode: string): string {
+  return formatListingPrice(priceInCountry(audCents, countryCode), countryCode);
+}
