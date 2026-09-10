@@ -152,7 +152,7 @@ function PlanCard(props: {
   const tax = taxFor(props.countryCode);
   const exLocal = priceInCountry(props.priceEx, props.countryCode);
   const incLocal = Math.round(exLocal * (1 + tax.rate));
-  const fmt = (amount: number) => formatPriceInCountry((amount / priceInCountry(100, props.countryCode)) * 100, props.countryCode);
+  const fmt = (amount: number) => formatListingPrice(amount, props.countryCode);
   return (
     <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
