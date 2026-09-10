@@ -82,14 +82,15 @@ Deno.serve(async (req) => {
     const customers = await stripe.customers.list({ email: user.email!, limit: 1 });
     const customer = customers.data[0]?.id ?? (await stripe.customers.create({ email: user.email!, metadata: { user_id: user.id } })).id;
 
+    const amount = localAmount(unit.cents, market);
     const session = await stripe.checkout.sessions.create({
       mode: recurring ? "subscription" : "payment",
       customer,
       line_items: [{
         price_data: {
-          currency: "aud",
-          unit_amount: withGst(unit.cents),
-          product_data: { name: `${unit.name} (incl. GST)` },
+          currency: market.currency.toLowerCase(),
+          unit_amount: amount,
+          product_data: { name: market.tax > 0 ? `${unit.name} (incl. tax)` : unit.name },
           ...(recurring ? { recurring: { interval: "month" } } : {}),
         },
         quantity: 1,
@@ -102,7 +103,8 @@ Deno.serve(async (req) => {
         plan_kind: kind,
         standard: String(unit.standard),
         boosted: String(unit.boosted),
-        amount_cents: String(withGst(unit.cents)),
+        currency: market.currency,
+        amount_cents: String(amount),
       },
       ...(recurring
         ? { subscription_data: { metadata: { user_id: user.id, plan_code, standard: String(unit.standard), boosted: String(unit.boosted) } } }
