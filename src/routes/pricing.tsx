@@ -68,7 +68,13 @@ function PricingPage() {
       <section className="bg-navy text-navy-foreground py-10">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <h1 className="text-3xl md:text-4xl font-bold">Pricing</h1>
-          <p className="mt-2 text-white/80">Choose a single listing, an ad pack, or a monthly subscription for brokers. All prices in AUD and include GST at checkout.</p>
+          <p className="mt-2 text-white/80">
+            Choose a single listing, an ad pack, or a monthly subscription for brokers. Prices shown in {country.currency}
+            {tax.rate > 0 ? `, including ${tax.label} at checkout.` : "."}
+          </p>
+          <div className="mt-4 flex justify-center">
+            <MarketSwitcher />
+          </div>
         </div>
       </section>
 
@@ -115,7 +121,10 @@ function PricingPage() {
         </div>
 
         <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
-        <p className="text-sm text-muted-foreground -mt-2 mb-4">Flat $20 per listing per month, ex GST. Boosted upgrades included on higher tiers.</p>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">
+          Flat {formatListingPrice(priceInCountry(20000, countryCode), countryCode)} per listing per month
+          {tax.rate > 0 ? `, ex ${tax.label}` : ""}. Boosted upgrades included on higher tiers.
+        </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {SUB_PLANS.map((p) => (
             <PlanCard
@@ -139,7 +148,9 @@ function PricingPage() {
         </div>
 
         <p className="mt-10 text-xs text-muted-foreground text-center">
-          All prices in AUD. GST is added at checkout. Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
+          Prices shown in {country.currency} ({country.name}) and charged in that currency at checkout
+          {tax.rate > 0 ? `, including ${tax.label}` : ""}. Non-AUD prices are converted at an indicative rate.
+          Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
         </p>
       </section>
       <SiteFooter />
