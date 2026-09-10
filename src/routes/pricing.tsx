@@ -39,6 +39,8 @@ function PricingPage() {
   const { user } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const { code: countryCode, country } = useMarket();
+  const tax = taxFor(countryCode);
 
   async function checkout(planCode: string) {
     setErr(null);
@@ -49,7 +51,7 @@ function PricingPage() {
     setBusy(planCode);
     try {
       const { data, error } = await supabase.functions.invoke("stripe-checkout", {
-        body: { plan_code: planCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
+        body: { plan_code: planCode, country_code: countryCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
       });
       if (error) throw error;
       if (data?.url) window.location.href = data.url;
