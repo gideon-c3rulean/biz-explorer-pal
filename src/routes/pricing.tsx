@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AD_PACKS, SUB_PLANS, SINGLE_LISTING_CENTS } from "@/lib/plans";
-import { formatPriceInCountry, priceInCountry, taxFor } from "@/lib/geo";
+import { formatListingPrice, priceInCountry, taxFor } from "@/lib/geo";
 import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
@@ -160,8 +160,10 @@ function PlanCard(props: {
         {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}
       </div>
       <div className="mt-3">
-        <div className="text-2xl font-bold">{formatAud(inc)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
-        <div className="text-xs text-muted-foreground">{formatAud(props.priceEx)} ex GST</div>
+        <div className="text-2xl font-bold">{fmt(incLocal)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
+        <div className="text-xs text-muted-foreground">
+          {tax.rate > 0 ? `${fmt(exLocal)} ex ${tax.label}` : `${fmt(exLocal)} + local tax if applicable`}
+        </div>
       </div>
       <ul className="mt-4 space-y-2 text-sm flex-1">
         {props.features.map((f) => (
