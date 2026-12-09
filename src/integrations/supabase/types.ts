@@ -14,6 +14,91 @@ export type Database = {
   }
   public: {
     Tables: {
+      acquisition_leads: {
+        Row: {
+          active_listings: number
+          agent_count: number
+          broker_type: string
+          brokerage_name: string
+          categories: string[]
+          channels: string
+          consent_at: string | null
+          country: string
+          created_at: string
+          current_platforms: string
+          first_interaction: string
+          id: string
+          joining_reason: string
+          landing_page: string | null
+          last_interaction: string
+          marketing_consent: boolean
+          markets: string[]
+          new_listings_monthly: number
+          referring_url: string | null
+          source: string
+          status: string
+          user_id: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active_listings?: number
+          agent_count?: number
+          broker_type?: string
+          brokerage_name?: string
+          categories?: string[]
+          channels?: string
+          consent_at?: string | null
+          country?: string
+          created_at?: string
+          current_platforms?: string
+          first_interaction?: string
+          id?: string
+          joining_reason?: string
+          landing_page?: string | null
+          last_interaction?: string
+          marketing_consent?: boolean
+          markets?: string[]
+          new_listings_monthly?: number
+          referring_url?: string | null
+          source?: string
+          status?: string
+          user_id: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          active_listings?: number
+          agent_count?: number
+          broker_type?: string
+          brokerage_name?: string
+          categories?: string[]
+          channels?: string
+          consent_at?: string | null
+          country?: string
+          created_at?: string
+          current_platforms?: string
+          first_interaction?: string
+          id?: string
+          joining_reason?: string
+          landing_page?: string | null
+          last_interaction?: string
+          marketing_consent?: boolean
+          markets?: string[]
+          new_listings_monthly?: number
+          referring_url?: string | null
+          source?: string
+          status?: string
+          user_id?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
+      }
       ad_credits: {
         Row: {
           boosted_remaining: number
@@ -32,6 +117,143 @@ export type Database = {
           boosted_remaining?: number
           standard_remaining?: number
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_conversations: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_proposals: {
+        Row: {
+          amount_minor: number
+          boosted_allowance: number
+          country: string
+          created_at: string
+          currency: string
+          id: string
+          lead_id: string
+          plan_code: string
+          price_basis: string
+          standard_allowance: number
+          tax_inclusive_minor: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          boosted_allowance: number
+          country: string
+          created_at?: string
+          currency: string
+          id?: string
+          lead_id: string
+          plan_code: string
+          price_basis?: string
+          standard_allowance: number
+          tax_inclusive_minor: number
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          boosted_allowance?: number
+          country?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          lead_id?: string
+          plan_code?: string
+          price_basis?: string
+          standard_allowance?: number
+          tax_inclusive_minor?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_proposals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "acquisition_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          id?: string
           user_id?: string
         }
         Relationships: []
@@ -330,6 +552,42 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_events: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: string
+          lead_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: string
+          lead_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: string
+          lead_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "acquisition_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_confidential: {
         Row: {
           business_name: string | null
@@ -550,6 +808,61 @@ export type Database = {
           },
         ]
       }
+      organisation_members: {
+        Row: {
+          created_at: string
+          organisation_id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          organisation_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          organisation_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organisation_members_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organisations: {
+        Row: {
+          country: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -749,6 +1062,34 @@ export type Database = {
         }
         Relationships: []
       }
+      support_tickets: {
+        Row: {
+          context: string
+          created_at: string
+          id: string
+          status: string
+          subject: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          context: string
+          created_at?: string
+          id?: string
+          status?: string
+          subject: string
+          user_id: string
+        }
+        Update: {
+          context?: string
+          created_at?: string
+          id?: string
+          status?: string
+          subject?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -790,6 +1131,10 @@ export type Database = {
             }
             Returns: string
           }
+      create_own_brokerage: {
+        Args: { p_country: string; p_name: string }
+        Returns: string
+      }
       get_buyer_demand: {
         Args: { p_industry?: string; p_state?: string }
         Returns: Json
