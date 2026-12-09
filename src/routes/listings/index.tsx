@@ -9,10 +9,14 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { publicListingsOptions } from "@/lib/public-listings-query";
+import { publicListingsSchema } from "@/lib/public-listings";
 import { useAuth } from "@/hooks/use-auth";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 type S = {
+  page?: number;
   q?: string;
   industry?: string;
   country?: string;
@@ -30,6 +34,7 @@ const PRICE_STEP_MAJORS = [50_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_0
 
 export const Route = createFileRoute("/listings/")({
   validateSearch: (s: Record<string, unknown>): S => ({
+    page: publicListingsSchema.parse({ page: s["page"] }).page,
     q: typeof s.q === "string" ? s.q : undefined,
     industry: typeof s.industry === "string" ? s.industry : undefined,
     country: typeof s.country === "string" ? s.country : undefined,
@@ -39,6 +44,10 @@ export const Route = createFileRoute("/listings/")({
     price_max: typeof s.price_max === "number" ? s.price_max : undefined,
     sort: s.sort === "price_asc" || s.sort === "price_desc" ? s.sort : undefined,
   }),
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, deps }) => { await context.queryClient.ensureQueryData(publicListingsOptions(deps)); },
+  errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/">Return home</Link></main>,
+  notFoundComponent: () => <main className="p-8"><h1>Listings not found</h1><Link to="/">Return home</Link></main>,
   head: () => {
     const title = "Businesses for sale worldwide — Utopia.Broker";
     const description = "Browse businesses and franchises for sale across 9 markets. Filter by country, industry, region, price and franchise — every listing priced in its local currency.";
@@ -66,40 +75,19 @@ function ListingsPage() {
   const search = useSearch({ from: "/listings/" });
   const nav = useNavigate();
   const { user } = useAuth();
-  const [items, setItems] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data } = useSuspenseQuery(publicListingsOptions(search));
+  const { items, total } = data;
+  const loading = false;
   const [q, setQ] = useState(search.q ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => setQ(search.q ?? ""), [search.q]);
   useEffect(() => setSaveState("idle"), [search]);
 
-  useEffect(() => {
-    setLoading(true);
-    let query = supabase.from("listings").select("*").eq("status", "active");
-    if (search.q) {
-      const term = search.q.replace(/[,()%]/g, " ").trim();
-      if (term) query = query.or(`title.ilike.%${term}%,summary.ilike.%${term}%,description.ilike.%${term}%`);
-    }
-    if (search.industry) query = query.eq("industry", search.industry);
-    if (search.country) query = (query as any).eq("country", search.country);
-    if (search.state) query = query.eq("location_state", search.state);
-    if (search.franchise) query = query.eq("is_franchise", true);
-    if (search.price_min != null) query = query.gte("price_cents", search.price_min);
-    if (search.price_max != null) query = query.lte("price_cents", search.price_max);
-    if (search.sort === "price_asc") query = query.order("price_cents", { ascending: true, nullsFirst: false });
-    else if (search.sort === "price_desc") query = query.order("price_cents", { ascending: false, nullsFirst: false });
-    else query = query.order("boosted", { ascending: false }).order("created_at", { ascending: false });
-    query.then(
-      ({ data }) => { setItems(data ?? []); setLoading(false); },
-      () => { setItems([]); setLoading(false); },
-    );
-  }, [search.q, search.industry, search.country, search.state, search.franchise, search.price_min, search.price_max, search.sort]);
-
   const selectedCountry = search.country ? getCountry(search.country) : null;
 
   function update(patch: Partial<S>) {
-    nav({ to: "/listings", search: { ...search, ...patch } });
+    nav({ to: "/listings", search: { ...search, ...patch, page: 1 } });
   }
 
   function submit(e: React.FormEvent) {
@@ -225,7 +213,7 @@ function ListingsPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 w-full flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-1">
           <h1 className="text-2xl md:text-3xl font-medium tracking-tight">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
-          {!loading && <span className="text-sm text-muted-foreground">{items.length} result{items.length === 1 ? "" : "s"}</span>}
+          {!loading && <span className="text-sm text-muted-foreground">{total.toLocaleString()} result{total === 1 ? "" : "s"}</span>}
         </div>
         {(chips.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 mt-2 mb-4">
@@ -258,6 +246,11 @@ function ListingsPage() {
           </div>
         )}
 
+        <nav aria-label="Listing pages" className="mt-8 flex items-center justify-between gap-4 text-sm">
+          {(search.page ?? 1) > 1 ? <Link to="/listings" search={{ ...search, page: (search.page ?? 1) - 1 }} className="text-brand underline">Previous page</Link> : <span />}
+          <span>Page {search.page ?? 1}</span>
+          {(search.page ?? 1) * 24 < total ? <Link to="/listings" search={{ ...search, page: (search.page ?? 1) + 1 }} className="text-brand underline">Next page</Link> : <span />}
+        </nav>
         <section className="mt-12 border border-border bg-card p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
           <div>
             <p className="micro-label mb-2">For buyers</p>

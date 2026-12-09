@@ -16,3 +16,7 @@
 - Derive onboarding progress from actual profile, branding and listing records rather than self-reported completion flags.
 - Recommendations use the existing plan catalogue and shared market conversion helpers; volumes beyond the catalogue require review, not fabricated commercial terms.
 - New AI calls use the typed AI Gateway SDK within server handlers; preserve existing Deal Desk model choices during unrelated changes.
+
+## Public search inventory
+- Public collection routes share a paginated anonymous server read and Query cache; project safe card fields only and exclude confidential listings so search rendering cannot expose private deal data.
+- Mark seeded demonstration inventory from its existing explicit description; never treat seeded deals as verified commercial opportunities.

@@ -1,12 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { publicListingsOptions } from "@/lib/public-listings-query";
+import { publicListingsSchema } from "@/lib/public-listings";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard";
+import { ListingCard } from "@/components/site/ListingCard";
 import { JsonLd } from "@/components/site/JsonLd";
 import { pageMeta, SITE_URL } from "@/lib/seo";
-import { ENABLED_COUNTRIES, countrySlug, getCountryBySlug, type Country } from "@/lib/geo";
+import { ENABLED_COUNTRIES, countrySlug, getCountryBySlug } from "@/lib/geo";
 import { INDUSTRIES } from "@/lib/plans";
 import { Globe, ArrowRight } from "lucide-react";
 
@@ -14,14 +15,23 @@ export const Route = createFileRoute("/businesses-for-sale/$country")({
   beforeLoad: ({ params }) => {
     if (!getCountryBySlug(params.country)) throw notFound();
   },
-  head: ({ params }) => {
+  validateSearch: (s: Record<string, unknown>): { page?: number } => ({ page: publicListingsSchema.parse({ page: s["page"] }).page }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, params, deps }) => {
+    const country = getCountryBySlug(params.country);
+    if (!country) throw notFound();
+    await context.queryClient.ensureQueryData(publicListingsOptions({ country: country.code, page: deps.page }));
+  },
+  errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/listings">Browse all markets</Link></main>,
+  notFoundComponent: () => <main className="p-8"><h1>Market not found</h1><Link to="/listings">Browse all markets</Link></main>,
+  head: ({ params, match }) => {
     const c = getCountryBySlug(params.country);
     if (!c) return {};
     const path = `/businesses-for-sale/${countrySlug(c)}`;
     return pageMeta({
       title: `Businesses for sale in ${c.name} — Utopia.Broker`,
       description: `Browse businesses and franchises for sale in ${c.name}. Filter by industry, ${c.regionLabel.toLowerCase()} and price — every listing priced in ${c.currency} with direct contact to the seller or broker.`,
-      path,
+      path: (match.search.page ?? 1) > 1 ? `${path}?page=${match.search.page}` : path,
     });
   },
   component: MarketPage,
@@ -29,33 +39,11 @@ export const Route = createFileRoute("/businesses-for-sale/$country")({
 
 function MarketPage() {
   const { country } = Route.useParams();
-  const c = getCountryBySlug(country) as Country;
-  const [items, setItems] = useState<any[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    supabase
-      .from("listings")
-      .select("*", { count: "exact" })
-      .eq("status", "active")
-      .eq("country", c.code)
-      .order("boosted", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(24)
-      .then(({ data, count }) => {
-        if (!alive) return;
-        setItems(data ?? []);
-        setTotal(count ?? null);
-        setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [c.code]);
-
+  const c = getCountryBySlug(country);
+  const page = Route.useSearch().page ?? 1;
+  const { data } = useSuspenseQuery(publicListingsOptions({ country: c?.code, page }));
+  if (!c) return null;
+  const { items, total } = data;
   const path = `/businesses-for-sale/${countrySlug(c)}`;
 
   return (
@@ -91,9 +79,8 @@ function MarketPage() {
             <h1 className="mt-3 text-3xl md:text-4xl font-semibold text-balance">
               Businesses for sale in {c.name}
             </h1>
-            <p className="mt-3 text-white/75 max-w-2xl text-[15px] text-pretty">
-              {total !== null ? `${total.toLocaleString()} live listings` : "Live listings"} from private
-              sellers and verified brokers across {c.name}. Prices in {c.currency}, regions by{" "}
+            <p className="mt-3 text-navy-foreground/75 max-w-2xl text-[15px] text-pretty">
+              {total.toLocaleString()} public listings across {c.name}, including demonstration opportunities marked below. Prices in {c.currency}, regions by{" "}
               {c.regionLabel.toLowerCase()}, and enquiries that go straight to the seller.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -106,7 +93,7 @@ function MarketPage() {
               </Link>
               <Link
                 to="/sell"
-                className="inline-flex items-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold hover:bg-white/10"
+                className="inline-flex items-center rounded-full border border-navy-foreground/25 px-6 py-3 text-sm font-semibold hover:bg-navy-foreground/10"
               >
                 Sell a business in {c.name}
               </Link>
@@ -122,13 +109,16 @@ function MarketPage() {
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {loading
-              ? Array.from({ length: 8 }).map((_, i) => <ListingCardSkeleton key={i} />)
-              : items.map((l) => <ListingCard key={l.id} listing={l} />)}
+            {items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
-          {!loading && items.length === 0 && (
+          {items.length === 0 && (
             <p className="text-muted-foreground">No live listings in this market yet — check back soon.</p>
           )}
+          <nav aria-label="Listing pages" className="mt-8 flex items-center justify-between gap-4 text-sm">
+            {page > 1 ? <Link to="/businesses-for-sale/$country" params={{ country }} search={{ page: page - 1 }} className="text-brand underline">Previous page</Link> : <span />}
+            <span>Page {page}</span>
+            {page * 24 < total ? <Link to="/businesses-for-sale/$country" params={{ country }} search={{ page: page + 1 }} className="text-brand underline">Next page</Link> : <span />}
+          </nav>
         </section>
 
         <section className="bg-muted/40 border-y border-border">

@@ -3,6 +3,7 @@ import { Building2, ArrowUpRight, Lock } from "lucide-react";
 import { formatListingPrice, getCountry } from "@/lib/geo";
 
 export type ListingCardData = {
+  is_demo?: boolean;
   id?: string;
   slug: string | null;
   title: string;
@@ -60,6 +61,7 @@ export function ListingCard({ listing: l }: { listing: ListingCardData }) {
 
   const inner = (
     <>
+      {l.is_demo && <p className="border-b border-border bg-muted px-3 py-1 text-xs text-muted-foreground">Demonstration listing</p>}
       {/* Visual plate */}
       <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
         {l.image_url ? (
