@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Acquisition engine
+- Extend existing profiles, listings, subscriptions, purchases and credit stores rather than duplicating them, so customer data and workflows remain compatible.
+- New protected acquisition pages belong under the client-gated `_authenticated` layout; server functions independently validate bearer sessions and scope all records to the caller.
+- Acquisition state, proposals and support writes are server-owned; the browser and AI cannot grant paid status, credits, publication or membership roles.
+- Derive onboarding progress from actual profile, branding and listing records rather than self-reported completion flags.
+- Recommendations use the existing plan catalogue and shared market conversion helpers; volumes beyond the catalogue require review, not fabricated commercial terms.
+- New AI calls use the typed AI Gateway SDK within server handlers; preserve existing Deal Desk model choices during unrelated changes.

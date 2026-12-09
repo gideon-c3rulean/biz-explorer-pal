@@ -54,7 +54,7 @@ export function SiteHeader() {
             <>
               <Link to="/deal-desk" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
               <Link to="/buyer-book" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Buyer Book</Link>
-              <Link to="/branding" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Branding</Link>
+              <Link to="/onboarding" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Get started</Link>
               <Link to="/dashboard" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
               <span className="hidden lg:inline h-5 w-px bg-border" />
               <button onClick={() => signOut()} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Sign out</button>
@@ -91,6 +91,7 @@ export function SiteHeader() {
                   <Link to="/deal-desk" onClick={() => setMenuOpen(false)} className="py-2">Deal Desk</Link>
                   <Link to="/buyer-book" onClick={() => setMenuOpen(false)} className="py-2">Buyer Book</Link>
                   <Link to="/branding" onClick={() => setMenuOpen(false)} className="py-2">Branding</Link>
+                  <Link to="/onboarding" onClick={() => setMenuOpen(false)} className="py-2">Broker setup & concierge</Link>
                   <Link to="/buyer-profile" onClick={() => setMenuOpen(false)} className="py-2">Buyer criteria</Link>
                   <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>
                   <button onClick={() => { setMenuOpen(false); signOut(); }} className="py-2 text-left">Sign out</button>

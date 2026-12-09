@@ -29,12 +29,14 @@ export function pageMeta({
     { name: "description", content: description },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
     { property: "og:url", content: url },
     ...ogLocaleMeta(locale),
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
+    { name: "twitter:card", content: "summary_large_image" },
   ];
-  if (image) {
+  if (image && /^https:\/\//.test(image)) {
     meta.push({ property: "og:image", content: image });
     meta.push({ name: "twitter:image", content: image });
   }

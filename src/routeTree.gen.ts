@@ -26,6 +26,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdviceRouteImport } from './routes/advice'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
@@ -36,6 +37,7 @@ import { Route as EditIdRouteImport } from './routes/edit.$id'
 import { Route as DealsIdRouteImport } from './routes/deals.$id'
 import { Route as BusinessesForSaleCountryRouteImport } from './routes/businesses-for-sale.$country'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
+import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 
 const ValuationRoute = ValuationRouteImport.update({
@@ -123,6 +125,10 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -174,6 +180,11 @@ const BrokersIdRoute = BrokersIdRouteImport.update({
   path: '/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
   id: '/embed/brokers/$id',
   path: '/embed/brokers/$id',
@@ -199,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -229,6 +241,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -243,6 +256,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/advice': typeof AdviceRoute
@@ -260,6 +274,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -292,6 +307,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -322,6 +338,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -335,6 +352,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/about'
     | '/account'
     | '/advice'
@@ -352,6 +370,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/_authenticated/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -366,6 +385,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   AdviceRoute: typeof AdviceRoute
@@ -516,6 +536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -586,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/embed/brokers/$id': {
       id: '/embed/brokers/$id'
       path: '/embed/brokers/$id'
@@ -596,8 +630,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   AdviceRoute: AdviceRoute,

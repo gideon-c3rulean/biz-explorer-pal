@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { DEFAULT_LOCALE, SITE_URL, ogLocaleMeta } from "../lib/i18n";
 import { ENABLED_COUNTRIES } from "../lib/geo";
+import { AcquisitionAttribution } from "@/components/site/AcquisitionAttribution";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -84,14 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Utopia.Broker" },
       { property: "og:type", content: "website" },
       ...ogLocaleMeta(),
-      // Default social share image; page-specific og:image (listings, brokers)
-      // overrides this when present.
-      { property: "og:image", content: `${SITE_URL}/og-image.png` },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Utopia.Broker — buy and sell a business the smarter way" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       { name: "twitter:site", content: "@utopiabroker" },
       { name: "theme-color", content: "#0f172a" },
       { name: "google-site-verification", content: "F1DpZSVY8qgugpSJ3Q6sh5X18Y3-TrM1pmRQhk9m6OU" },
@@ -154,9 +149,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(event => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") queryClient.clear();
+      else void queryClient.invalidateQueries();
+      void router.invalidate();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AcquisitionAttribution />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
