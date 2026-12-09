@@ -15,6 +15,11 @@ export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
       { title: "Account settings — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Manage your Utopia.Broker profile, brokerage contact information and account preferences." },
+      { property: "og:title", content: "Account settings — Utopia.Broker" },
+      { property: "og:description", content: "Manage your Utopia.Broker profile, brokerage contact information and account preferences." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

@@ -37,6 +37,11 @@ export const Route = createFileRoute("/report/$token")({
   head: ({ loaderData }) => ({
     meta: [
       { title: `Campaign report — ${loaderData?.report.title ?? "listing"}` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Review business-listing campaign performance and buyer engagement in your private Utopia.Broker vendor report." },
+      { property: "og:title", content: `Campaign report — ${loaderData?.report.title ?? "listing"}` },
+      { property: "og:description", content: "Review business-listing campaign performance and buyer engagement in your private Utopia.Broker vendor report." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

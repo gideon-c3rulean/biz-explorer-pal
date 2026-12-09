@@ -27,6 +27,11 @@ export const Route = createFileRoute("/embed/brokers/$id")({
   head: () => ({
     meta: [
       { title: "Listings — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Browse the current business opportunities represented by this Utopia.Broker brokerage." },
+      { property: "og:title", content: "Listings — Utopia.Broker" },
+      { property: "og:description", content: "Browse the current business opportunities represented by this Utopia.Broker brokerage." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { readAttribution, safeReturnPath } from "@/lib/acquisition";
 import { pageMeta } from "@/lib/seo";
+import { useServerFn } from "@tanstack/react-start";
+import { registerAcquisition } from "@/lib/acquisition.functions";
 
 type Search = { mode?: "signin" | "signup"; redirect?: string };
 
@@ -21,6 +23,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { mode = "signin", redirect } = useSearch({ from: "/auth" });
   const nav = useNavigate();
+  const register = useServerFn(registerAcquisition);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -44,6 +47,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
+      await register({ data: readAttribution() });
       nav({ to: safeReturnPath(redirect, mode === "signup" && accountType === "broker" ? "/onboarding" : "/dashboard") });
     } catch (e) {
       setErr((e as Error).message);

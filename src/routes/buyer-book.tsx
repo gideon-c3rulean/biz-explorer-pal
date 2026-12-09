@@ -14,6 +14,11 @@ export const Route = createFileRoute("/buyer-book")({
   head: () => ({
     meta: [
       { title: "Buyer book — upload your buyers, match them instantly | Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Import acquisition criteria and match your buyer book with business opportunities on Utopia.Broker." },
+      { property: "og:title", content: "Buyer book — upload your buyers, match them instantly | Utopia.Broker" },
+      { property: "og:description", content: "Import acquisition criteria and match your buyer book with business opportunities on Utopia.Broker." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

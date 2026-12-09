@@ -15,6 +15,8 @@ import { ENABLED_COUNTRIES, formatListingPrice } from '@/lib/geo';
 import { INDUSTRIES, SUB_PLANS } from '@/lib/plans';
 import { pageMeta } from '@/lib/seo';
 import { supabase } from '@/integrations/supabase/client';
+import { Progress } from '@/components/ui/progress';
+import { useMarket } from '@/components/site/MarketSwitcher';
 
 export const Route = createFileRoute('/_authenticated/onboarding')({
   head: () => { const head = pageMeta({ title: 'Broker onboarding & concierge — Utopia.Broker', description: 'Set up your brokerage, get a catalogue-based plan recommendation and prepare your first listing with the Utopia.Broker concierge.', path: '/onboarding' }); return { ...head, meta: [...head.meta, { name: 'robots', content: 'noindex,nofollow' }] }; },
@@ -26,6 +28,7 @@ function Onboarding() {
   const { data } = useSuspenseQuery(acquisitionWorkspaceOptions);
   const cache = useQueryClient();
   const router = useRouter();
+  const { choose } = useMarket();
   const register = useServerFn(registerAcquisition);
   const qualify = useServerFn(qualifyBroker);
   const proposal = useServerFn(generateBrokerProposal);
@@ -87,7 +90,7 @@ function Onboarding() {
         <Button asChild variant="outline"><Link to="/dashboard">Your dashboard <ArrowUpRight className="size-4" /></Link></Button>
       </header>
       <div className="grid lg:grid-cols-[240px_minmax(0,1fr)] gap-8 lg:gap-12 pt-8">
-        <aside><div className="flex justify-between text-sm"><span>Setup progress</span><span className="font-mono">{Math.round(completed / checklist.length * 100)}%</span></div><progress value={completed} max={checklist.length} className="mt-3 w-full h-1.5 accent-brand" aria-label="Setup progress" />
+        <aside><div className="flex justify-between text-sm"><span>Setup progress</span><span className="font-mono">{Math.round(completed / checklist.length * 100)}%</span></div><Progress value={completed / checklist.length * 100} className="mt-3 h-1.5" aria-label="Setup progress" />
           <ol className="mt-5 space-y-1">{checklist.map((item, i) => <li key={item.label}><Link to={item.to} onClick={() => { if (item.to === '/onboarding') setStep(i === 1 ? 0 : 1); }} className="flex items-start gap-3 py-3 text-sm hover:text-brand"><span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center border rounded-full ${item.done ? 'border-brand bg-brand/10 text-brand' : 'border-border text-muted-foreground'}`}>{item.done ? <Check className="size-3" /> : <span className="text-[10px]">{i + 1}</span>}</span><span>{item.label}</span></Link></li>)}</ol>
           <Button asChild variant="ghost" className="mt-4 px-0"><Link to="/demo">Explore the demo <ArrowUpRight className="size-4" /></Link></Button>
         </aside>
@@ -124,7 +127,7 @@ function Onboarding() {
             <aside className="border-t xl:border-t-0 xl:border-l border-border pt-6 xl:pt-0 xl:pl-6"><p className="text-xs font-mono text-muted-foreground">YOUR NEXT STEP</p><h3 className="mt-3 text-lg">{recommendation?.plan ? `${recommendation.plan.name} fits your volume.` : recommendation?.needsReview ? 'Let’s review your volume.' : 'Complete your brokerage details.'}</h3>
               {recommendation?.plan && <p className="mt-3 text-sm text-muted-foreground leading-6">{recommendation.plan.standard} standard listings and {recommendation.plan.boosted} boosted upgrades per month.</p>}
               {latest && <div className="mt-5 border-y border-border py-4"><p className="text-2xl font-medium">{formatListingPrice(latest.tax_inclusive_minor, latest.country)}<span className="text-sm text-muted-foreground"> /mo</span></p><p className="mt-2 text-xs text-muted-foreground">{latest.currency} · includes configured tax</p>{latest.price_basis === 'indicative_fx' && <p className="mt-2 text-xs text-muted-foreground leading-5">Indicative conversion. Fixed local pricing is not yet approved.</p>}<Button variant="ghost" onClick={downloadProposal} className="px-0 mt-2"><Download className="size-4" />Download recommendation</Button></div>}
-              <div className="mt-5 flex flex-col gap-3"><Button variant="outline" disabled={!!busy || !recommendation?.plan} onClick={() => void run('proposal', () => proposal(), 'Plan recommendation saved.')}><Sparkles className="size-4" />Save recommendation</Button><Button asChild><Link to="/pricing">Explore plans <ArrowUpRight className="size-4" /></Link></Button><Button asChild variant="ghost"><Link to="/dashboard">Import existing listings <ArrowUpRight className="size-4" /></Link></Button></div>
+              <div className="mt-5 flex flex-col gap-3"><Button variant="outline" disabled={!!busy || !recommendation?.plan} onClick={() => void run('proposal', () => proposal(), 'Plan recommendation saved.')}><Sparkles className="size-4" />Save recommendation</Button><Button asChild><Link to="/pricing" onClick={() => { if (lead) choose(lead.country); }}>Explore plans <ArrowUpRight className="size-4" /></Link></Button><Button asChild variant="ghost"><Link to="/dashboard">Import existing listings <ArrowUpRight className="size-4" /></Link></Button></div>
               {lead?.brokerage_name && <Button variant="ghost" className="mt-4 px-0 text-muted-foreground" disabled={!!busy} onClick={() => void run('organisation', async () => { const { error } = await supabase.rpc('create_own_brokerage', { p_name: lead.brokerage_name, p_country: lead.country }); if (error) throw new Error(error.message); }, 'Brokerage workspace created. Existing listing ownership is unchanged.')}><Building2 className="size-4" />Create brokerage workspace</Button>}
             </aside>
           </div>}

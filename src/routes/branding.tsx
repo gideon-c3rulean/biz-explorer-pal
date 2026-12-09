@@ -15,6 +15,11 @@ export const Route = createFileRoute("/branding")({
   head: () => ({
     meta: [
       { title: "Firm branding — white label your deal room" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Set your firm identity, logo and contact details for white-label deal documents and your firm page on Utopia.Broker." },
+      { property: "og:title", content: "Firm branding — white label your deal room" },
+      { property: "og:description", content: "Set your firm identity, logo and contact details for white-label deal documents and your firm page on Utopia.Broker." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

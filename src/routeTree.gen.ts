@@ -9,115 +9,44 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ValuationRouteImport } from './routes/valuation'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SellRouteImport } from './routes/sell'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PricingRouteImport } from './routes/pricing'
-import { Route as DemoRouteImport } from './routes/demo'
-import { Route as DealDeskRouteImport } from './routes/deal-desk'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as ContactRouteImport } from './routes/contact'
-import { Route as BuyerProfileRouteImport } from './routes/buyer-profile'
-import { Route as BuyerBookRouteImport } from './routes/buyer-book'
-import { Route as BrandingRouteImport } from './routes/branding'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AdviceRouteImport } from './routes/advice'
-import { Route as AccountRouteImport } from './routes/account'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ListingsIndexRouteImport } from './routes/listings/index'
-import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
-import { Route as ReportTokenRouteImport } from './routes/report.$token'
-import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
-import { Route as FirmSlugRouteImport } from './routes/firm.$slug'
-import { Route as EditIdRouteImport } from './routes/edit.$id'
-import { Route as DealsIdRouteImport } from './routes/deals.$id'
-import { Route as BusinessesForSaleCountryRouteImport } from './routes/businesses-for-sale.$country'
-import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdviceRouteImport } from './routes/advice'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BrandingRouteImport } from './routes/branding'
+import { Route as BuyerBookRouteImport } from './routes/buyer-book'
+import { Route as BuyerProfileRouteImport } from './routes/buyer-profile'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DealDeskRouteImport } from './routes/deal-desk'
+import { Route as DemoRouteImport } from './routes/demo'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SellRouteImport } from './routes/sell'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
+import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
+import { Route as BusinessesForSaleCountryRouteImport } from './routes/businesses-for-sale.$country'
+import { Route as DealsIdRouteImport } from './routes/deals.$id'
+import { Route as EditIdRouteImport } from './routes/edit.$id'
+import { Route as FirmSlugRouteImport } from './routes/firm.$slug'
+import { Route as ListingsIndexRouteImport } from './routes/listings/index'
+import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
+import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 
-const ValuationRoute = ValuationRouteImport.update({
-  id: '/valuation',
-  path: '/valuation',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SellRoute = SellRouteImport.update({
-  id: '/sell',
-  path: '/sell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DemoRoute = DemoRouteImport.update({
-  id: '/demo',
-  path: '/demo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DealDeskRoute = DealDeskRouteImport.update({
-  id: '/deal-desk',
-  path: '/deal-desk',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContactRoute = ContactRouteImport.update({
-  id: '/contact',
-  path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BuyerProfileRoute = BuyerProfileRouteImport.update({
-  id: '/buyer-profile',
-  path: '/buyer-profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BuyerBookRoute = BuyerBookRouteImport.update({
-  id: '/buyer-book',
-  path: '/buyer-book',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrandingRoute = BrandingRouteImport.update({
-  id: '/branding',
-  path: '/branding',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdviceRoute = AdviceRouteImport.update({
-  id: '/advice',
-  path: '/advice',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -125,48 +54,99 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AdviceRoute = AdviceRouteImport.update({
+  id: '/advice',
+  path: '/advice',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ListingsIndexRoute = ListingsIndexRouteImport.update({
-  id: '/listings/',
-  path: '/listings/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const BrandingRoute = BrandingRouteImport.update({
+  id: '/branding',
+  path: '/branding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuyerBookRoute = BuyerBookRouteImport.update({
+  id: '/buyer-book',
+  path: '/buyer-book',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuyerProfileRoute = BuyerProfileRouteImport.update({
+  id: '/buyer-profile',
+  path: '/buyer-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DealDeskRoute = DealDeskRouteImport.update({
+  id: '/deal-desk',
+  path: '/deal-desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellRoute = SellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ValuationRoute = ValuationRouteImport.update({
+  id: '/valuation',
+  path: '/valuation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const BrokersIndexRoute = BrokersIndexRouteImport.update({
   id: '/brokers/',
   path: '/brokers/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReportTokenRoute = ReportTokenRouteImport.update({
-  id: '/report/$token',
-  path: '/report/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ListingsSlugRoute = ListingsSlugRouteImport.update({
-  id: '/listings/$slug',
-  path: '/listings/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FirmSlugRoute = FirmSlugRouteImport.update({
-  id: '/firm/$slug',
-  path: '/firm/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EditIdRoute = EditIdRouteImport.update({
-  id: '/edit/$id',
-  path: '/edit/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DealsIdRoute = DealsIdRouteImport.update({
-  id: '/deals/$id',
-  path: '/deals/$id',
+const BrokersIdRoute = BrokersIdRouteImport.update({
+  id: '/brokers/$id',
+  path: '/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessesForSaleCountryRoute =
@@ -175,15 +155,35 @@ const BusinessesForSaleCountryRoute =
     path: '/businesses-for-sale/$country',
     getParentRoute: () => rootRouteImport,
   } as any)
-const BrokersIdRoute = BrokersIdRouteImport.update({
-  id: '/brokers/$id',
-  path: '/brokers/$id',
+const DealsIdRoute = DealsIdRouteImport.update({
+  id: '/deals/$id',
+  path: '/deals/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const EditIdRoute = EditIdRouteImport.update({
+  id: '/edit/$id',
+  path: '/edit/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmSlugRoute = FirmSlugRouteImport.update({
+  id: '/firm/$slug',
+  path: '/firm/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListingsIndexRoute = ListingsIndexRouteImport.update({
+  id: '/listings/',
+  path: '/listings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListingsSlugRoute = ListingsSlugRouteImport.update({
+  id: '/listings/$slug',
+  path: '/listings/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/report/$token',
+  path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
   id: '/embed/brokers/$id',
@@ -417,123 +417,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/valuation': {
-      id: '/valuation'
-      path: '/valuation'
-      fullPath: '/valuation'
-      preLoaderRoute: typeof ValuationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sell': {
-      id: '/sell'
-      path: '/sell'
-      fullPath: '/sell'
-      preLoaderRoute: typeof SellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/demo': {
-      id: '/demo'
-      path: '/demo'
-      fullPath: '/demo'
-      preLoaderRoute: typeof DemoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/deal-desk': {
-      id: '/deal-desk'
-      path: '/deal-desk'
-      fullPath: '/deal-desk'
-      preLoaderRoute: typeof DealDeskRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contact': {
-      id: '/contact'
-      path: '/contact'
-      fullPath: '/contact'
-      preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/buyer-profile': {
-      id: '/buyer-profile'
-      path: '/buyer-profile'
-      fullPath: '/buyer-profile'
-      preLoaderRoute: typeof BuyerProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/buyer-book': {
-      id: '/buyer-book'
-      path: '/buyer-book'
-      fullPath: '/buyer-book'
-      preLoaderRoute: typeof BuyerBookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/branding': {
-      id: '/branding'
-      path: '/branding'
-      fullPath: '/branding'
-      preLoaderRoute: typeof BrandingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/advice': {
-      id: '/advice'
-      path: '/advice'
-      fullPath: '/advice'
-      preLoaderRoute: typeof AdviceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -543,67 +431,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/listings/': {
-      id: '/listings/'
-      path: '/listings'
-      fullPath: '/listings/'
-      preLoaderRoute: typeof ListingsIndexRouteImport
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/advice': {
+      id: '/advice'
+      path: '/advice'
+      fullPath: '/advice'
+      preLoaderRoute: typeof AdviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/branding': {
+      id: '/branding'
+      path: '/branding'
+      fullPath: '/branding'
+      preLoaderRoute: typeof BrandingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buyer-book': {
+      id: '/buyer-book'
+      path: '/buyer-book'
+      fullPath: '/buyer-book'
+      preLoaderRoute: typeof BuyerBookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buyer-profile': {
+      id: '/buyer-profile'
+      path: '/buyer-profile'
+      fullPath: '/buyer-profile'
+      preLoaderRoute: typeof BuyerProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deal-desk': {
+      id: '/deal-desk'
+      path: '/deal-desk'
+      fullPath: '/deal-desk'
+      preLoaderRoute: typeof DealDeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell': {
+      id: '/sell'
+      path: '/sell'
+      fullPath: '/sell'
+      preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/valuation': {
+      id: '/valuation'
+      path: '/valuation'
+      fullPath: '/valuation'
+      preLoaderRoute: typeof ValuationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/brokers/': {
       id: '/brokers/'
       path: '/brokers'
       fullPath: '/brokers/'
       preLoaderRoute: typeof BrokersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/report/$token': {
-      id: '/report/$token'
-      path: '/report/$token'
-      fullPath: '/report/$token'
-      preLoaderRoute: typeof ReportTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/listings/$slug': {
-      id: '/listings/$slug'
-      path: '/listings/$slug'
-      fullPath: '/listings/$slug'
-      preLoaderRoute: typeof ListingsSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/firm/$slug': {
-      id: '/firm/$slug'
-      path: '/firm/$slug'
-      fullPath: '/firm/$slug'
-      preLoaderRoute: typeof FirmSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/edit/$id': {
-      id: '/edit/$id'
-      path: '/edit/$id'
-      fullPath: '/edit/$id'
-      preLoaderRoute: typeof EditIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/deals/$id': {
-      id: '/deals/$id'
-      path: '/deals/$id'
-      fullPath: '/deals/$id'
-      preLoaderRoute: typeof DealsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/businesses-for-sale/$country': {
-      id: '/businesses-for-sale/$country'
-      path: '/businesses-for-sale/$country'
-      fullPath: '/businesses-for-sale/$country'
-      preLoaderRoute: typeof BusinessesForSaleCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/brokers/$id': {
@@ -613,12 +571,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/onboarding': {
-      id: '/_authenticated/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/businesses-for-sale/$country': {
+      id: '/businesses-for-sale/$country'
+      path: '/businesses-for-sale/$country'
+      fullPath: '/businesses-for-sale/$country'
+      preLoaderRoute: typeof BusinessesForSaleCountryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deals/$id': {
+      id: '/deals/$id'
+      path: '/deals/$id'
+      fullPath: '/deals/$id'
+      preLoaderRoute: typeof DealsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit/$id': {
+      id: '/edit/$id'
+      path: '/edit/$id'
+      fullPath: '/edit/$id'
+      preLoaderRoute: typeof EditIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firm/$slug': {
+      id: '/firm/$slug'
+      path: '/firm/$slug'
+      fullPath: '/firm/$slug'
+      preLoaderRoute: typeof FirmSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/listings/': {
+      id: '/listings/'
+      path: '/listings'
+      fullPath: '/listings/'
+      preLoaderRoute: typeof ListingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/listings/$slug': {
+      id: '/listings/$slug'
+      path: '/listings/$slug'
+      fullPath: '/listings/$slug'
+      preLoaderRoute: typeof ListingsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$token': {
+      id: '/report/$token'
+      path: '/report/$token'
+      fullPath: '/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/embed/brokers/$id': {
       id: '/embed/brokers/$id'

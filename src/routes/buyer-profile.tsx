@@ -15,6 +15,10 @@ export const Route = createFileRoute("/buyer-profile")({
   head: () => ({
     meta: [
       { title: "Acquisition criteria — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:title", content: "Acquisition criteria — Utopia.Broker" },
+      { property: "og:description", content: "Set acquisition criteria and discover relevant business opportunities on Utopia.Broker." },
       { name: "description", content: "Tell us what you want to acquire and get matched with off-market and listed deals as soon as they arrive." },
       { name: "robots", content: "noindex,nofollow" },
     ],

@@ -33,6 +33,7 @@ export const Route = createFileRoute("/listings/$slug")({
     const image = l?.image_url || (Array.isArray(l?.images) ? l?.images?.[0] : null);
     const meta: Array<Record<string, string>> = [
       { title },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/listings/$slug")({
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ];
-    if (image) {
+    if (image && /^https:\/\//.test(image)) {
       meta.push({ property: "og:image", content: image });
       meta.push({ name: "twitter:image", content: image });
     }

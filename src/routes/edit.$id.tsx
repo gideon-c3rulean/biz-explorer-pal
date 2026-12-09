@@ -17,6 +17,11 @@ export const Route = createFileRoute("/edit/$id")({
   head: () => ({
     meta: [
       { title: "Edit listing — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Review and edit your business listing before publishing through Utopia.Broker." },
+      { property: "og:title", content: "Edit listing — Utopia.Broker" },
+      { property: "og:description", content: "Review and edit your business listing before publishing through Utopia.Broker." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

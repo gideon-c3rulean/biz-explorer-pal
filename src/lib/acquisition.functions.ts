@@ -9,8 +9,10 @@ export const registerAcquisition = createServerFn({ method: 'POST' })
    const { data: existing, error } = await context.supabase.from('acquisition_leads').select('id').eq('user_id', context.userId).maybeSingle();
    if (error) throw new Error('Could not load your acquisition record.');
    if (existing) return existing;
+   const { data: auth } = await context.supabase.auth.getUser();
+   const original = attributionSchema.safeParse(auth.user?.user_metadata?.['acquisition_attribution']);
    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-   const { data: lead, error: saveError } = await supabaseAdmin.from('acquisition_leads').upsert({ user_id: context.userId, ...data }, { onConflict: 'user_id', ignoreDuplicates: true }).select('id').maybeSingle();
+   const { data: lead, error: saveError } = await supabaseAdmin.from('acquisition_leads').upsert({ user_id: context.userId, ...(original.success ? original.data : data) }, { onConflict: 'user_id', ignoreDuplicates: true }).select('id').maybeSingle();
    if (saveError) throw new Error('Could not save your registration source.');
    return lead;
  });
@@ -37,12 +39,15 @@ export const getAcquisitionWorkspace = createServerFn({ method: 'GET' }).middlew
 export const qualifyBroker = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth])
  .inputValidator(input=>qualificationSchema.parse(input)).handler(async({data,context})=>{
    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-   const { data: previous } = await context.supabase.from('acquisition_leads').select('status,consent_at,marketing_consent').eq('user_id',context.userId).maybeSingle();
+   const { data: previous, error: previousError } = await context.supabase.from('acquisition_leads').select('status,consent_at,marketing_consent').eq('user_id',context.userId).maybeSingle();
+   if (previousError) throw new Error('Your existing brokerage details could not be loaded.');
    const protectedStatus = ['converted','onboarding','active'].includes(previous?.status ?? '');
    const { data: lead,error } = await supabaseAdmin.from('acquisition_leads').upsert({ ...data,user_id:context.userId,status:protectedStatus ? previous?.status : 'qualified',last_interaction:new Date().toISOString(),consent_at:data.marketing_consent ? previous?.marketing_consent ? previous.consent_at : new Date().toISOString() : null },{onConflict:'user_id'}).select('id').single();
    if(error) throw new Error('Could not save your brokerage details.');
    const { error:eventError } = await supabaseAdmin.from('lead_events').insert({lead_id:lead.id,user_id:context.userId,event_type:'qualified',details:{country:data.country,active_listings:data.active_listings}});
    if(eventError) throw new Error('Details saved, but the activity record failed. Please refresh.');
+   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ user_id: context.userId, action: 'broker_qualified', entity_id: lead.id, details: { country: data.country } });
+   if (auditError) throw new Error('Details saved, but the audit record failed. Please refresh.');
    return { leadId:lead.id,recommendation:recommendBrokerPlan(data.active_listings,data.new_listings_monthly) };
  });
 
@@ -58,6 +63,8 @@ export const generateBrokerProposal = createServerFn({method:'POST'}).middleware
    if(saveError) throw new Error('Your recommendation could not be saved.');
    const { error:eventError } = await supabaseAdmin.from('lead_events').insert({lead_id:lead.id,user_id:context.userId,event_type:'proposal_generated',details:{proposal_id:proposal.id,plan_code:proposal.plan_code}});
    if(eventError) throw new Error('Recommendation saved, but its activity record failed. Please refresh.');
+   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ user_id: context.userId, action: 'proposal_generated', entity_id: proposal.id, details: { plan_code: proposal.plan_code } });
+   if (auditError) throw new Error('Recommendation saved, but the audit record failed. Please refresh.');
    return proposal;
  });
 
@@ -67,6 +74,8 @@ export const createBrokerSupportTicket = createServerFn({method:'POST'}).middlew
    const {supabaseAdmin} = await import('@/integrations/supabase/client.server');
    const {data:ticket,error} = await supabaseAdmin.from('support_tickets').insert({...data,user_id:context.userId}).select('id,subject,status').single();
    if(error) throw new Error('Your support request could not be saved.');
+   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ user_id: context.userId, action: 'support_requested', entity_id: ticket.id });
+   if (auditError) throw new Error('Request saved, but the audit record failed. Please refresh.');
    return ticket;
  });
 
@@ -92,7 +101,8 @@ export const conciergeChat = createServerFn({method:'POST'}).middleware([require
    const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
    const {data:conversation,error:convError}=await supabaseAdmin.from('ai_conversations').upsert({user_id:context.userId},{onConflict:'user_id'}).select('id').single();
    if(convError) throw new Error('The response could not be saved.');
-   const {error:saveError}=await supabaseAdmin.from('ai_messages').insert([{conversation_id:conversation.id,user_id:context.userId,role:'user',content:data.message},{conversation_id:conversation.id,user_id:context.userId,role:'assistant',content}]);
+   const now = Date.now();
+   const {error:saveError}=await supabaseAdmin.from('ai_messages').insert([{conversation_id:conversation.id,user_id:context.userId,role:'user',content:data.message,created_at:new Date(now).toISOString()},{conversation_id:conversation.id,user_id:context.userId,role:'assistant',content,created_at:new Date(now+1).toISOString()}]);
    if(saveError) throw new Error('The response could not be saved.');
    return {content};
  });

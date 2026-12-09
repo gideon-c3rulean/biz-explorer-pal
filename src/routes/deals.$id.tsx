@@ -11,6 +11,11 @@ export const Route = createFileRoute("/deals/$id")({
   head: () => ({
     meta: [
       { title: "Deal room — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Review your private Utopia.Broker deal conversation and documents with the other party." },
+      { property: "og:title", content: "Deal room — Utopia.Broker" },
+      { property: "og:description", content: "Review your private Utopia.Broker deal conversation and documents with the other party." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

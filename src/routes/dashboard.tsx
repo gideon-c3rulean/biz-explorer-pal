@@ -26,6 +26,11 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Manage your Utopia.Broker listings, buyer enquiries, saved searches and deal performance." },
+      { property: "og:title", content: "Dashboard — Utopia.Broker" },
+      { property: "og:description", content: "Manage your Utopia.Broker listings, buyer enquiries, saved searches and deal performance." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

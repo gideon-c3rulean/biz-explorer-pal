@@ -32,6 +32,11 @@ export const Route = createFileRoute("/deal-desk")({
   head: () => ({
     meta: [
       { title: "AI Deal Desk — Utopia.Broker" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk." },
+      { property: "og:title", content: "AI Deal Desk — Utopia.Broker" },
+      { property: "og:description", content: "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk." },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

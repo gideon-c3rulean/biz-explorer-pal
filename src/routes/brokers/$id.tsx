@@ -30,6 +30,7 @@ export const Route = createFileRoute("/brokers/$id")({
     const url = `https://utopia.broker/brokers/${params.id}`;
     const meta: Array<Record<string, string>> = [
       { title },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/brokers/$id")({
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ];
-    if (b?.logo_url) {
+    if (b?.logo_url && /^https:\/\//.test(b.logo_url)) {
       meta.push({ property: "og:image", content: b.logo_url });
       meta.push({ name: "twitter:image", content: b.logo_url });
     }
