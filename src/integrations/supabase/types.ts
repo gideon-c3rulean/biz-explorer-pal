@@ -21,6 +21,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           boosted_remaining?: number
           standard_remaining?: number
@@ -53,6 +54,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           buyer_type?: string
@@ -96,17 +98,18 @@ export type Database = {
           id: string
           kind: string
           listing_id: string
-          meta: Json
+          meta: NonNullable<Json>
           owner_id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
           id?: string
           kind: string
           listing_id: string
-          meta?: Json
+          meta?: NonNullable<Json>
           owner_id: string
           title?: string | null
         }
@@ -116,7 +119,7 @@ export type Database = {
           id?: string
           kind?: string
           listing_id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           owner_id?: string
           title?: string | null
         }
@@ -140,6 +143,7 @@ export type Database = {
           uploader_id: string
           viewed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enquiry_id: string
@@ -181,6 +185,7 @@ export type Database = {
           status: string
           subject: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           buyer_criteria_id?: string | null
@@ -234,6 +239,7 @@ export type Database = {
           phone: string | null
           status: Database["public"]["Enums"]["enquiry_status"]
         }
+        ComputedFields: never
         Insert: {
           buyer_id?: string | null
           created_at?: string
@@ -285,6 +291,7 @@ export type Database = {
           user_id: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           about?: string | null
           accent_color?: string | null
@@ -330,6 +337,7 @@ export type Database = {
           listing_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_name?: string | null
           details?: string | null
@@ -384,6 +392,7 @@ export type Database = {
           vendor_report_token: string
           views: number
         }
+        ComputedFields: never
         Insert: {
           boosted?: boolean
           country?: string
@@ -461,6 +470,7 @@ export type Database = {
           signed_at: string
           status: Database["public"]["Enums"]["nda_status"]
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           decided_at?: string | null
@@ -507,6 +517,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -554,6 +565,7 @@ export type Database = {
           user_id: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
           bio?: string | null
@@ -595,6 +607,7 @@ export type Database = {
           type: Database["public"]["Enums"]["purchase_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -623,6 +636,7 @@ export type Database = {
           listing_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           listing_id: string
@@ -657,6 +671,7 @@ export type Database = {
           state: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_alerts?: boolean
@@ -701,6 +716,7 @@ export type Database = {
           used_standard: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           boosted_quota?: number
           created_at?: string
@@ -778,7 +794,7 @@ export type Database = {
         Args: { p_industry?: string; p_state?: string }
         Returns: Json
       }
-      get_market_comps: { Args: never; Returns: Json }
+      get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
