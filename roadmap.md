@@ -1,43 +1,98 @@
-# Autonomous acquisition engine roadmap
+# Utopia.Broker — final delivery roadmap
 
-## Autonomous international growth brief — 10 December 2026
-- [x] Audit the new eight-phase brief against existing features and release gates; maintain the current implementation report in docs/phases/AUTONOMOUS-GROWTH-UPGRADE.md without rebuilding the platform.
-- [x] Upgrade self-service spreadsheet migration with field mapping and owner-scoped existing-listing duplicate checks, preserving credit-backed private drafts.
-- [x] Verify the upgraded import flow with a signed-in broker, regression tests and mobile review.
-- [x] Correct homepage search rendering, unsupported claims, country collection targeting and filtered-search indexing; keep remaining engineering gaps explicitly listed in the implementation report.
+Status reconciled 10 December 2026 against the autonomous international growth brief and the implementation report in `docs/phases/AUTONOMOUS-GROWTH-UPGRADE.md`.
 
-- [x] Phase 0: inspect existing architecture, schema, auth, billing, AI, imports and integration gaps; document reuse and release gates.
-- [x] Phase 1: private acquisition/conversation/proposal/support foundation and opt-in organisation membership; verified live schema and owner isolation.
-- [x] Phase 2: persistent qualification, registration attribution and resumable onboarding at /onboarding.
-- [x] Phase 3A: grounded private AI concierge, catalogue-based recommendations, downloadable recommendation and saved support escalation.
-- [ ] Phase 3B: concierge now links to persisted recommendation, listing-import and buyer-book actions; direct verified checkout and follow-up orchestration remain blocked by payment configuration and email service.
-- [ ] Phase 4: signed payment endpoint and atomic deduplication ledger prepared; signing-secret request declined, so live provider-event tests and production replacement remain blocked.
-- [ ] Phase 4B: private downloadable market-readiness catalogue delivered; fixed local prices/conversion policy, taxes and commercial launch approvals remain required.
-- [x] Phase 5A: LinkedIn company-page verification — a firm submits its LinkedIn company page, an administrator approves or rejects it, and only an approved row marks the firm verified on public profiles; submission, admin review and the public badge verified end to end.
-- [x] Phase 5B: shared brokerage assets — firm members read a broker's deals and buyer book while the broker keeps ownership; invitation links, manager controls and read-only sharing verified end to end.
-- [x] Phase 6: durable CSV/Excel listing import, server validation, downloadable review, atomic credit-backed draft creation and retry safety; signed-in flow and mobile verified.
-- [ ] Phase 7: lifecycle follow-ups — sender domain approved as utopiacapfin.com; waiting for that domain to be configured and verified, then email service setup and consent policy.
-- [x] Phase 8: private acquisition, currency-separated recorded revenue and support dashboard; approved Hello@utopiacapfin.com access verified, non-admin denied.
-- [ ] Phase 9: production acceptance suite including real payment and automation events — depends on preceding release gates.
-- [ ] Referral commissions and Explee ingestion — waiting for approved commercial terms and service access.
+**The roadmap is finalized; the autonomous-platform implementation is not complete.** Checked items are delivered milestones, not a claim that the whole phase or its production acceptance has passed. Existing features, ownership, publication requirements and commercial safeguards remain in force.
 
-- [ ] Phase 10: international search acquisition — implement existing recommendations without changing commercial market approvals.
-  - [x] 10A: server-render paginated public marketplace and country inventory; identify seeded demonstrations and exclude confidential deals from these public collections.
-  - [x] 10B: strengthen existing US broker demo and Singapore, Ireland and South Africa country content with verified capabilities and clearly fictional examples; include demo in sitemap.
-  - [ ] 10C: connect Search Console and verify international query/country performance — connection declined; waiting for authorization.
-  - [ ] 10D: add genuine translations only after audience evidence; ecosystem backlink changes require external-site access and approval.
-  - [ ] 10E: publish approved changes, then compare international search visits and enquiries — international search update publication confirmed 10 December 2026; post-release measurement pending.
+## Phase 1 — Architecture audit and critical fixes
+- [x] Audit reusable architecture, authentication, billing, AI, imports and acquisition gaps; preserve the existing application.
+- [x] Restrict public profiles to safe fields and public photos to same-owner active non-confidential listings or public profile logos.
+- [x] Add private acquisition leads, conversations, proposals, support and audit records without duplicating customer stores.
+- [x] Reconcile the new brief and record implemented changes, tests and outstanding work in the implementation report.
+- [x] Review available security results: current application/database scans report no findings; the dependency result is outdated. The previous photo-scanner-exception gate is no longer an active finding.
 
-## Completion pass — 10 December 2026
-- [x] Restrict public profile access to safe broker fields and limit public photo downloads to published, non-confidential inventory.
-- [x] Deliver durable owner-scoped spreadsheet imports with validation, review and draft-only creation.
-- [x] Prepare signed payment processing without switching production until webhook verification is configured.
-- [x] Document external blockers explicitly; never mark blocked release gates complete.
-- [x] Grant acquisition dashboard access only to the confirmed Hello@utopiacapfin.com account and verify server-side access.
+## Phase 2 — Broker acquisition and registration
+- [x] Preserve free account creation, existing profile/branding workflows and market-aware catalogue recommendations.
+- [x] Persist qualification and registration attribution; provide resumable onboarding based on actual profile, branding and listing records.
+- [x] Remove unsupported homepage broker totals and speed claims; derive browsable market and currency counts from configuration.
+- [ ] Verify fresh self-service registration, email confirmation, social sign-in and account recovery against hosted settings; a preconfirmed test account does not prove registration acceptance.
+- [ ] Complete acquisition conversion review across signup, pricing, seller/buyer entry points and contextual upgrade prompts without inventing terms or testimonials.
 
-## Remaining release gates
-- [ ] Photo policy scan exceptions: intentional public photos now require same-owner active non-confidential references; behavioral privacy checks passed, but scanner exceptions require user approval.
-- [ ] Current completion-pass code publication: preview verified; not yet requested while security review is outstanding.
-- [ ] Full acceptance: real signed payment events, subscription renewals/refunds and email events cannot be verified without configured services.
-- [x] Brokerage transfers: delivered as shared read access with the broker keeping ownership, verified end to end. Verification evidence is settled — a LinkedIn company page approved by an administrator.
-- [ ] Email notifications: utopiacapfin.com approved as the sender domain but not yet configured in the workspace; marketing lifecycle campaigns also require a dedicated marketing service and approved consent rules.
+## Phase 3 — Automated onboarding and activation
+- [x] Deliver private AI concierge, grounded catalogue recommendations, downloadable proposals and saved support escalation.
+- [x] Link concierge/onboarding to existing listing imports, Buyer Book, branding and verification.
+- [ ] Implement configurable activation rules, consent preferences, suppression, unsubscribe, retry-safe orchestration and administrator override.
+- [ ] Enable and verify onboarding, inactivity and reactivation communications only after sender/service configuration and consent-policy approval.
+- [ ] Verify direct signed-checkout activation after the payment release gate passes.
+
+## Phase 4 — International SEO and market architecture
+- [x] Server-render paginated marketplace, homepage and country inventory through one anonymous safe read; exclude confidential deals and identify demonstrations.
+- [x] Preserve existing country URLs, canonical metadata, sitemap and robots foundations; provide English country-targeted alternatives.
+- [x] Add filtered-search and empty-country noindex rules; keep unfiltered pagination self-canonical.
+- [x] Strengthen US demo positioning and Singapore, Ireland and South Africa guidance; add `/llms.txt` and demo sitemap coverage.
+- [ ] Add useful industry/regional editorial pages and additional local guides; do not generate thin pages or index empty categories.
+- [ ] Verify sitemap behavior for empty markets and remaining public-page SEO in the release acceptance pass.
+- [ ] Measure international query/country performance through Search Console when authorized; connection was declined.
+- [ ] Add genuine translations only with audience evidence and reviewed content; external ecosystem backlinks require access and approval.
+- [ ] Publish the latest approved changes and compare post-release international search visits and enquiries; no performance uplift is claimed.
+
+## Phase 5 — Verification, confidentiality and security
+- [x] Deliver LinkedIn company-page submission, administrator approval/rejection and approved-only public verification badges; verify the flow end to end.
+- [x] Deliver firm invitations, manager controls and shared read-only deals/buyer mandates; brokers keep ownership and only owners edit their records.
+- [x] Verify owner isolation, non-admin denial and private-draft/public-inventory boundaries in the delivered increments.
+- [ ] Complete reporting/moderation, suspicious-activity controls, abuse rate limiting, retention and AI-sharing review.
+- [ ] Recheck confidential-document access with authorized and unauthorized accounts, sessions and administrator permissions in the full acceptance suite.
+- [ ] Award professional accreditation only after independently substantiated evidence; identity verification is not accreditation.
+
+## Phase 6 — Listing migration and subscription optimization
+- [x] Deliver CSV/Excel uploads, editable column mapping, server validation, saved review reports and credit-backed private draft confirmation.
+- [x] Detect duplicate title/country/city identities in the sheet and caller inventory; recheck under an owner-scoped transaction lock before spending credits.
+- [x] Verify confirmed-batch retry safety, stale-review rejection, draft readback, confidentiality, local price units and mobile imports.
+- [x] Prepare signed payment validation, private idempotent payment ledger and atomic catalogue-based checkout application.
+- [x] Deliver a downloadable market-readiness catalogue without granting commercial launch approval or changing prices.
+- [ ] Add safe existing-listing update mode and authorized feed adapters without changing ownership or bypassing publication requirements.
+- [ ] Implement/verify subscription renewals, invoice failures, upgrades, downgrades, cancellation and billing-portal coverage.
+- [ ] Replace legacy payment activation only after signing-secret configuration and successful real provider-event tests, including duplicate and failure cases.
+- [ ] Resolve approved local pricing/conversion policy, tax treatment and commercial launch terms before certifying markets ready.
+
+## Phase 7 — Growth automation and analytics
+- [x] Deliver private acquisition, recorded currency-separated revenue and support administration; approved account access and non-admin denial verified.
+- [x] Reuse first-touch attribution and existing acquisition events; do not create competing visitor tracking or synthetic business statistics.
+- [ ] Complete event coverage from visits and registration through profile completion, imports, publication, enquiries, payments and cancellations.
+- [ ] Add transparent behavioral lead scoring and configurable growth rules based on real records.
+- [ ] Expand administration with reliable MRR, churn, country/channel revenue, free-to-paid conversion and subscription distribution; exclude demonstration inventory and never sum unlike currencies.
+- [ ] Deliver durable automation logs, retries, suppression and override controls, then verify real sends after configuration.
+
+## Phase 8 — Full QA and release
+- [x] Delivered-increment regression suite: 41 tests across eight files passed; preview reported build OK.
+- [x] Signed-in import checks passed: mapping, draft creation, duplicate rejection, stale-review rejection, credit preservation and Dashboard readback.
+- [x] JavaScript-disabled checks passed for homepage deal links, Anywhere default, US/UK/Indonesia targeting, filtered noindex and page-two canonical URLs.
+- [x] Import mobile review passed at 538 × 579 without horizontal overflow; firm-sharing and verification flows were tested in earlier increments.
+- [ ] Run complete registration → profile → import/create → publish → enquiry → subscription acceptance with real configured services and normal allowances.
+- [ ] Complete current 382 × 591 mobile review plus desktop regression across demo, auth, onboarding, branding, listing editor, dashboards and billing.
+- [ ] Refresh dependency/deep security coverage and recheck tenant/document isolation; scanner results alone are not a full security certification.
+- [ ] Publish approved code and verify the production experience separately from preview and database changes.
+- [ ] Issue the final implementation acceptance report only after the remaining engineering and external gates pass.
+
+## External gates — do not retry declined configuration automatically
+| Gate | Required before completion |
+| --- | --- |
+| Signed live payments | Provider webhook signing secret and real event tests; user said “Not yet”. Keep the functioning legacy path until safe replacement passes. |
+| Email delivery | Configure and verify utopiacapfin.com plus a sending service; approve consent/unsubscribe policy before marketing campaigns. |
+| International commerce | Approve local price/conversion policy, taxes and launch terms; browsing availability is not commercial certification. |
+| Search measurement | Search Console authorization; previously declined. Post-release comparison also needs elapsed traffic data. |
+| Translations and external backlinks | Reviewed useful content, audience evidence and authorized external-site access. |
+| Referrals and Explee | Approved commission terms and service access; separate from M&A success fees. |
+| Production release | Explicit publication of approved changes and production verification. |
+
+## Next implementation order
+1. Registration/recovery acceptance and current mobile review.
+2. Complete conversion-event coverage and real admin funnel reporting.
+3. Build consent/override and automation foundations without sending emails prematurely.
+4. Finish subscription lifecycle and listing-update coverage, then verify with configured services.
+5. Complete useful international content, security acceptance and release QA.
+
+These are unfinished engineering tasks, not all external blockers. The external gates above prevent their associated live acceptance; they do not prevent work on the remaining independent implementation.
+
+## Prior roadmap cross-reference
+Earlier phases 0–1 → Phase 1; phase 2 → Phase 2; phases 3A–3B → Phase 3; phase 10 → Phase 4; phases 5A–5B → Phase 5; phases 4/4B/6 → Phase 6; phases 7–8 → Phase 7; phase 9 → Phase 8. Referral/Explee work remains an explicitly gated extension. The completion-pass and import/SEO increments are included above, not counted as separate full-platform completions.

@@ -54,4 +54,9 @@ No email automation was enabled and no competing visitor tracker was introduced.
 - Referral commissions and Explee require approved terms and service access.
 - Code changes need publication separately; applying a database change does not publish the interface.
 
-The full autonomous-platform acceptance criteria are **not complete**. This report distinguishes implemented changes, tested paths, remaining engineering work and external blockers.
+## Final roadmap reconciliation
+The root roadmap now follows the uploaded brief's eight phases, separates delivered milestones from unfinished engineering, and lists external gates once. It includes a cross-reference to the earlier phase numbering so delivered work is not lost or counted twice.
+
+Available current application/database security results report no findings; the dependency result is outdated. The earlier photo-scanner-exception item is therefore no longer treated as an active finding, but dependency/deep coverage and behavior-based security acceptance remain required.
+
+The full autonomous-platform acceptance criteria are **not complete**. Finalizing this roadmap does not enable emails, replace live payment activation, approve commercial terms, publish code or certify remaining acceptance criteria.
