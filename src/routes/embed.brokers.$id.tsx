@@ -8,12 +8,12 @@ import { MapPin } from "lucide-react";
 export const Route = createFileRoute("/embed/brokers/$id")({
   loader: async ({ params }) => {
     const { data: broker, error } = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("user_id, full_name, company_name")
       .eq("user_id", params.id)
       .eq("account_type", "broker")
       .maybeSingle();
-    if (error || !broker) throw notFound();
+    if (error || !broker?.user_id) throw notFound();
     const { data: listings } = await supabase
       .from("listings")
       .select("id, slug, title, summary, image_url, price_label, price_cents, location_city, location_state, is_franchise, boosted")

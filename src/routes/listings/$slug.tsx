@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatListingPrice } from "@/lib/geo";
 import { useAuth } from "@/hooks/use-auth";
-import { MapPin, Briefcase, Heart, Share2, Check, Globe, Phone, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
+import { MapPin, Briefcase, Heart, Share2, Check, Globe, BadgeCheck, Eye, Lock, ShieldCheck, Hourglass } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard, compactMoney } from "@/components/site/ListingCard";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/listings/$slug")({
     const { data, error } = await supabase.from("listings").select("*").eq("slug", params.slug).eq("status", "active").maybeSingle();
     if (error || !data) throw notFound();
     const [{ data: seller }, { data: similar }] = await Promise.all([
-      supabase.from("profiles").select("user_id, account_type, full_name, company_name, phone, bio, website, logo_url").eq("user_id", data.owner_id).maybeSingle(),
+      supabase.from("public_profiles").select("user_id, account_type, full_name, company_name, bio, website, logo_url").eq("user_id", data.owner_id).maybeSingle(),
       supabase.from("listings").select("*").eq("status", "active").eq("industry", data.industry).neq("id", data.id).order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(3),
     ]);
     return { listing: data, seller, similar: similar ?? [] };
@@ -283,18 +283,13 @@ function ListingDetail() {
                 </div>
                 {seller?.bio && <p className="text-sm text-muted-foreground mt-3 line-clamp-3">{seller.bio}</p>}
                 <div className="mt-3 space-y-1.5 text-sm">
-                  {seller?.phone && (
-                    <a href={`tel:${seller.phone}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand">
-                      <Phone className="size-4" />{seller.phone}
-                    </a>
-                  )}
                   {seller?.website && (
                     <a href={seller.website.startsWith("http") ? seller.website : `https://${seller.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-foreground/80 hover:text-brand">
                       <Globe className="size-4" />Website
                     </a>
                   )}
                 </div>
-                {isBroker && seller && (
+                {isBroker && seller?.user_id && (
                   <Link to="/brokers/$id" params={{ id: seller.user_id }} className="mt-3 inline-block text-sm text-brand hover:underline">
                     View all listings by this broker ›
                   </Link>

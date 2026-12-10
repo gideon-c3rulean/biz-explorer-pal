@@ -19,4 +19,11 @@
   - [x] 10B: strengthen existing US broker demo and Singapore, Ireland and South Africa country content with verified capabilities and clearly fictional examples; include demo in sitemap.
   - [ ] 10C: connect Search Console and verify international query/country performance — connection declined; waiting for authorization.
   - [ ] 10D: add genuine translations only after audience evidence; ecosystem backlink changes require external-site access and approval.
-  - [ ] 10E: publish approved changes, then compare international search visits and enquiries — publication requested 10 December 2026; deployment confirmation and post-release data pending.
+  - [ ] 10E: publish approved changes, then compare international search visits and enquiries — publication requested 10 December 2026; publication confirmed; post-release measurement pending.
+
+## Completion pass — 10 December 2026
+- [ ] Restrict public profile access to safe broker fields and limit public photo downloads to published, non-confidential inventory.
+- [ ] Deliver durable owner-scoped spreadsheet imports with validation, review and draft-only creation.
+- [ ] Prepare signed payment processing without switching production until webhook verification is configured.
+- [ ] Document external blockers explicitly; never mark blocked release gates complete.
+- [ ] Grant acquisition dashboard access only to the confirmed Hello@utopiacapfin.com account and verify server-side access.

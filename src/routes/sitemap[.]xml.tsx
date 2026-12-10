@@ -75,7 +75,7 @@ export const Route = createFileRoute("/sitemap.xml")({
               });
             }
             const { data: brokers, error: brokerError } = await supa
-              .from("profiles")
+              .from("public_profiles")
               .select("user_id, updated_at")
               .eq("account_type", "broker")
               .limit(5000);

@@ -28,6 +28,8 @@ import { Route as SellRouteImport } from './routes/sell'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ValuationRouteImport } from './routes/valuation'
+import { Route as AuthenticatedAcquisitionAdminRouteImport } from './routes/_authenticated/acquisition-admin'
+import { Route as AuthenticatedImportListingsRouteImport } from './routes/_authenticated/import-listings'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
@@ -38,6 +40,7 @@ import { Route as FirmSlugRouteImport } from './routes/firm.$slug'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
 import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -134,6 +137,18 @@ const ValuationRoute = ValuationRouteImport.update({
   path: '/valuation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAcquisitionAdminRoute =
+  AuthenticatedAcquisitionAdminRouteImport.update({
+    id: '/acquisition-admin',
+    path: '/acquisition-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedImportListingsRoute =
+  AuthenticatedImportListingsRouteImport.update({
+    id: '/import-listings',
+    path: '/import-listings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -185,6 +200,11 @@ const ReportTokenRoute = ReportTokenRouteImport.update({
   path: '/report/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
+  id: '/api/public/stripe-webhook',
+  path: '/api/public/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
   id: '/embed/brokers/$id',
   path: '/embed/brokers/$id',
@@ -210,6 +230,8 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/import-listings': typeof AuthenticatedImportListingsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -220,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRoutesByTo {
@@ -241,6 +264,8 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/import-listings': typeof AuthenticatedImportListingsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -251,6 +276,7 @@ export interface FileRoutesByTo {
   '/report/$token': typeof ReportTokenRoute
   '/brokers': typeof BrokersIndexRoute
   '/listings': typeof ListingsIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRoutesById {
@@ -274,6 +300,8 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
+  '/_authenticated/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/_authenticated/import-listings': typeof AuthenticatedImportListingsRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -284,6 +312,7 @@ export interface FileRoutesById {
   '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
   '/listings/': typeof ListingsIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
 }
 export interface FileRouteTypes {
@@ -307,6 +336,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/acquisition-admin'
+    | '/import-listings'
     | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -317,6 +348,7 @@ export interface FileRouteTypes {
     | '/report/$token'
     | '/brokers/'
     | '/listings/'
+    | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -338,6 +370,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/acquisition-admin'
+    | '/import-listings'
     | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -348,6 +382,7 @@ export interface FileRouteTypes {
     | '/report/$token'
     | '/brokers'
     | '/listings'
+    | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
   id:
     | '__root__'
@@ -370,6 +405,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/valuation'
+    | '/_authenticated/acquisition-admin'
+    | '/_authenticated/import-listings'
     | '/_authenticated/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -380,6 +417,7 @@ export interface FileRouteTypes {
     | '/report/$token'
     | '/brokers/'
     | '/listings/'
+    | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
   fileRoutesById: FileRoutesById
 }
@@ -412,6 +450,7 @@ export interface RootRouteChildren {
   ReportTokenRoute: typeof ReportTokenRoute
   BrokersIndexRoute: typeof BrokersIndexRoute
   ListingsIndexRoute: typeof ListingsIndexRoute
+  ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   EmbedBrokersIdRoute: typeof EmbedBrokersIdRoute
 }
 
@@ -550,6 +589,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValuationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/acquisition-admin': {
+      id: '/_authenticated/acquisition-admin'
+      path: '/acquisition-admin'
+      fullPath: '/acquisition-admin'
+      preLoaderRoute: typeof AuthenticatedAcquisitionAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/import-listings': {
+      id: '/_authenticated/import-listings'
+      path: '/import-listings'
+      fullPath: '/import-listings'
+      preLoaderRoute: typeof AuthenticatedImportListingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -620,6 +673,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/stripe-webhook': {
+      id: '/api/public/stripe-webhook'
+      path: '/api/public/stripe-webhook'
+      fullPath: '/api/public/stripe-webhook'
+      preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/brokers/$id': {
       id: '/embed/brokers/$id'
       path: '/embed/brokers/$id'
@@ -631,10 +691,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAcquisitionAdminRoute: typeof AuthenticatedAcquisitionAdminRoute
+  AuthenticatedImportListingsRoute: typeof AuthenticatedImportListingsRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAcquisitionAdminRoute: AuthenticatedAcquisitionAdminRoute,
+  AuthenticatedImportListingsRoute: AuthenticatedImportListingsRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
 }
 
@@ -670,6 +734,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportTokenRoute: ReportTokenRoute,
   BrokersIndexRoute: BrokersIndexRoute,
   ListingsIndexRoute: ListingsIndexRoute,
+  ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   EmbedBrokersIdRoute: EmbedBrokersIdRoute,
 }
 export const routeTree = rootRouteImport

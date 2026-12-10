@@ -5,17 +5,17 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
-import { BadgeCheck, Globe, Phone } from "lucide-react";
+import { Globe } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/$id")({
   loader: async ({ params }) => {
     const { data: broker, error } = await supabase
-      .from("profiles")
-      .select("user_id, account_type, full_name, company_name, phone, bio, website, logo_url")
+      .from("public_profiles")
+      .select("user_id, account_type, full_name, company_name, bio, website, logo_url")
       .eq("user_id", params.id)
       .eq("account_type", "broker")
       .maybeSingle();
-    if (error || !broker) throw notFound();
+    if (error || !broker?.user_id) throw notFound();
     const { data: listings } = await supabase
       .from("listings").select("*")
       .eq("owner_id", broker.user_id).eq("status", "active")
@@ -87,15 +87,12 @@ function BrokerProfile() {
             )}
             <div className="min-w-0">
               <h1 className="text-2xl md:text-3xl font-semibold flex items-center gap-2">
-                {name} <BadgeCheck className="size-6 text-brand shrink-0" />
+                {name}
               </h1>
               <p className="text-white/70 text-sm mt-1">
                 Business broker{broker.company_name && broker.full_name ? ` · ${broker.full_name}` : ""} · {listings.length} active listing{listings.length === 1 ? "" : "s"}
               </p>
               <div className="mt-2 flex flex-wrap gap-4 text-sm text-white/80">
-                {broker.phone && (
-                  <a href={`tel:${broker.phone}`} className="flex items-center gap-1.5 hover:text-white"><Phone className="size-4" />{broker.phone}</a>
-                )}
                 {broker.website && (
                   <a href={broker.website.startsWith("http") ? broker.website : `https://${broker.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-white">
                     <Globe className="size-4" />Website

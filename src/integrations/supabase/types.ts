@@ -618,6 +618,40 @@ export type Database = {
           },
         ]
       }
+      listing_import_batches: {
+        Row: {
+          committed_at: string | null
+          created_at: string
+          file_name: string
+          id: string
+          listing_ids: string[]
+          rows: NonNullable<Json>
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          committed_at?: string | null
+          created_at?: string
+          file_name: string
+          id?: string
+          listing_ids?: string[]
+          rows: NonNullable<Json>
+          status?: string
+          user_id: string
+        }
+        Update: {
+          committed_at?: string | null
+          created_at?: string
+          file_name?: string
+          id?: string
+          listing_ids?: string[]
+          rows?: NonNullable<Json>
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       listings: {
         Row: {
           boosted: boolean
@@ -863,6 +897,34 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_events: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          event_id: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          currency: string
+          event_id: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          currency?: string
+          event_id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -913,6 +975,7 @@ export type Database = {
         Row: {
           amount_cents: number
           created_at: string
+          currency: string | null
           id: string
           plan_code: string
           status: string
@@ -924,6 +987,7 @@ export type Database = {
         Insert: {
           amount_cents: number
           created_at?: string
+          currency?: string | null
           id?: string
           plan_code: string
           status?: string
@@ -934,6 +998,7 @@ export type Database = {
         Update: {
           amount_cents?: number
           created_at?: string
+          currency?: string | null
           id?: string
           plan_code?: string
           status?: string
@@ -1090,11 +1155,90 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      public_profiles: {
+        Row: {
+          account_type: Database["public"]["Enums"]["account_type"] | null
+          bio: string | null
+          company_name: string | null
+          country: string | null
+          created_at: string | null
+          full_name: string | null
+          logo_url: string | null
+          updated_at: string | null
+          user_id: string | null
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_type?: Database["public"]["Enums"]["account_type"] | null
+          bio?: string | null
+          company_name?: string | null
+          country?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          logo_url?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          website?: string | null
+        }
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type"] | null
+          bio?: string | null
+          company_name?: string | null
+          country?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          logo_url?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      apply_verified_checkout: {
+        Args: {
+          p_amount: number
+          p_boosted: number
+          p_currency: string
+          p_customer_id: string
+          p_event_id: string
+          p_kind: string
+          p_period_end: string
+          p_plan_code: string
+          p_session_id: string
+          p_standard: number
+          p_subscription_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      confirm_listing_import: {
+        Args: { p_batch_id: string }
+        Returns: string[]
+      }
       create_listing_with_credit:
         | {
             Args: {
@@ -1141,6 +1285,13 @@ export type Database = {
       }
       get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
       match_buyers_for_listing: {
@@ -1161,6 +1312,7 @@ export type Database = {
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"
+      app_role: "admin" | "user"
       enquiry_status: "new" | "read" | "replied" | "archived"
       listing_status: "draft" | "active" | "expired" | "sold"
       nda_status: "pending" | "approved" | "declined"
@@ -1293,6 +1445,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ["buyer", "private_seller", "broker"],
+      app_role: ["admin", "user"],
       enquiry_status: ["new", "read", "replied", "archived"],
       listing_status: ["draft", "active", "expired", "sold"],
       nda_status: ["pending", "approved", "declined"],

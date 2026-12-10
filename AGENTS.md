@@ -23,3 +23,11 @@
 
 - Country search guidance is supplied by one browser-safe content module and links to existing workflows; avoid duplicating country routes or making unverified local commercial claims.
 - Sitemap reads use anonymous public access, exclude confidential inventory and fail visibly on query errors; lastmod remains sourced from page-specific content timestamps.
+
+## Private profiles and public media
+- Public pages read only the safe public_profiles view; profiles stays owner-readable, so private phone numbers cannot leak through a broad table policy.
+- Public storage reads require a photo reference from active non-confidential inventory or a public profile logo; owners retain read access to their own uploads.
+
+## Import and administrator boundaries
+- Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.
+- Administrator privileges live in user_roles; every administration function checks has_role through the caller client before loading a privileged client.

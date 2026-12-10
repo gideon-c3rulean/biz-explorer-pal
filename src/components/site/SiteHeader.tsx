@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { MarketSwitcher } from "@/components/site/MarketSwitcher";
 
@@ -29,6 +31,7 @@ export function Logo() {
 export function SiteHeader() {
   const { user, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { data: isAdmin } = useQuery({ queryKey: ["admin-access", user?.id], enabled: !!user, queryFn: async () => { if (!user) return false; const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }); return !error && data === true; } });
 
   return (
     <header className="border-b border-border bg-background/85 backdrop-blur-md sticky top-0 z-40">
@@ -91,6 +94,8 @@ export function SiteHeader() {
                   <Link to="/deal-desk" onClick={() => setMenuOpen(false)} className="py-2">Deal Desk</Link>
                   <Link to="/buyer-book" onClick={() => setMenuOpen(false)} className="py-2">Buyer Book</Link>
                   <Link to="/branding" onClick={() => setMenuOpen(false)} className="py-2">Branding</Link>
+                  <Link to="/import-listings" onClick={() => setMenuOpen(false)} className="py-2">Listing imports</Link>
+                  {isAdmin && <Link to="/acquisition-admin" onClick={() => setMenuOpen(false)} className="py-2">Acquisition administration</Link>}
                   <Link to="/onboarding" onClick={() => setMenuOpen(false)} className="py-2">Broker setup & concierge</Link>
                   <Link to="/buyer-profile" onClick={() => setMenuOpen(false)} className="py-2">Buyer criteria</Link>
                   <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>

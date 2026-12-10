@@ -5,12 +5,12 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
-import { BadgeCheck, Globe, MapPinned } from "lucide-react";
+import { Globe, MapPinned } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/")({
   head: () => {
-    const title = "Australian business brokers directory — Utopia.Broker";
-    const description = "Find a verified business broker in Australia. Browse broker profiles with contact details, service areas and live business-for-sale listings.";
+    const title = "International business brokers directory — Utopia.Broker";
+    const description = "Find business brokers across international markets. Browse broker profiles with contact details, service areas and live business-for-sale listings.";
     const url = "https://utopia.broker/brokers";
     return {
       meta: [
@@ -49,11 +49,11 @@ function BrokersPage() {
     (async () => {
       try {
         const { data: profiles } = await supabase
-          .from("profiles")
+          .from("public_profiles")
           .select("user_id, full_name, company_name, bio, website, logo_url")
           .eq("account_type", "broker")
           .order("created_at", { ascending: true });
-        const rows = profiles ?? [];
+        const rows = (profiles ?? []).filter((p): p is typeof p & { user_id: string } => typeof p.user_id === "string");
         const counts: Record<string, number> = {};
         if (rows.length) {
           const { data: listings } = await supabase
@@ -125,7 +125,7 @@ function BrokersPage() {
                     )}
                     <div className="min-w-0">
                       <div className="font-semibold truncate flex items-center gap-1.5 group-hover:text-brand">
-                        {name} <BadgeCheck className="size-4 text-brand shrink-0" />
+                        {name}
                       </div>
                       {b.company_name && b.full_name && (
                         <div className="text-xs text-muted-foreground truncate">{b.full_name}</div>

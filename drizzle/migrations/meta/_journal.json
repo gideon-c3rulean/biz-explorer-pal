@@ -29,6 +29,27 @@
       "when": 1796859031181,
       "tag": "0003_acquisition_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796862765209,
+      "tag": "0004_safe_public_profiles_and_listing_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796862856038,
+      "tag": "0005_durable_listing_imports_and_admin_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796862995120,
+      "tag": "0006_verified_payment_ledger",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,10 @@
+DROP POLICY IF EXISTS "profiles public read" ON public.profiles;
+CREATE POLICY "profiles owner read" ON public.profiles FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
+CREATE VIEW public.public_profiles AS SELECT p.user_id,p.account_type,p.full_name,p.company_name,p.bio,p.website,p.logo_url,p.country,p.created_at,p.updated_at FROM public.profiles p WHERE p.account_type = 'broker' OR EXISTS (SELECT 1 FROM public.listings l WHERE l.owner_id=p.user_id AND l.status='active' AND NOT l.is_confidential);
+REVOKE ALL ON public.public_profiles FROM PUBLIC;
+GRANT SELECT ON public.public_profiles TO anon,authenticated;
+GRANT ALL ON public.public_profiles TO service_role;
+COMMENT ON VIEW public.public_profiles IS 'Intentional owner-rights public projection: excludes phone and private account fields; underlying profiles remain owner-readable only.';
+DROP POLICY IF EXISTS "Listing images are readable by anyone" ON storage.objects;
+CREATE POLICY "Public published listing photos" ON storage.objects FOR SELECT TO anon USING (bucket_id='listing-images' AND (EXISTS (SELECT 1 FROM public.listings l CROSS JOIN LATERAL unnest(array_append(l.images,l.image_url)) u WHERE l.status='active' AND NOT l.is_confidential AND split_part(split_part(u,'/listing-images/',2),'?',1)=objects.name) OR EXISTS (SELECT 1 FROM public.public_profiles p WHERE split_part(split_part(p.logo_url,'/listing-images/',2),'?',1)=objects.name)));
+CREATE POLICY "Owner or published listing photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='listing-images' AND ((storage.foldername(name))[1]=(select auth.uid())::text OR EXISTS (SELECT 1 FROM public.listings l CROSS JOIN LATERAL unnest(array_append(l.images,l.image_url)) u WHERE l.status='active' AND NOT l.is_confidential AND split_part(split_part(u,'/listing-images/',2),'?',1)=objects.name) OR EXISTS (SELECT 1 FROM public.public_profiles p WHERE split_part(split_part(p.logo_url,'/listing-images/',2),'?',1)=objects.name)));
