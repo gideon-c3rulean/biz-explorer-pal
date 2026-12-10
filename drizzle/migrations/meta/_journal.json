@@ -64,6 +64,13 @@
       "when": 1796863854906,
       "tag": "0008_bind_public_photo_references_to_upload_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796867218788,
+      "tag": "0009_firm_asset_sharing",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as AuthenticatedAcquisitionAdminRouteImport } from './routes/_authenticated/acquisition-admin'
+import { Route as AuthenticatedFirmRouteImport } from './routes/_authenticated/firm'
+import { Route as AuthenticatedFirmJoinRouteImport } from './routes/_authenticated/firm-join'
 import { Route as AuthenticatedImportListingsRouteImport } from './routes/_authenticated/import-listings'
 import { Route as AuthenticatedMarketReadinessRouteImport } from './routes/_authenticated/market-readiness'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -145,6 +147,16 @@ const AuthenticatedAcquisitionAdminRoute =
     path: '/acquisition-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFirmRoute = AuthenticatedFirmRouteImport.update({
+  id: '/firm',
+  path: '/firm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFirmJoinRoute = AuthenticatedFirmJoinRouteImport.update({
+  id: '/firm-join',
+  path: '/firm-join',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedImportListingsRoute =
   AuthenticatedImportListingsRouteImport.update({
     id: '/import-listings',
@@ -245,6 +257,8 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/firm': typeof AuthenticatedFirmRoute
+  '/firm-join': typeof AuthenticatedFirmJoinRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -281,6 +295,8 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/firm': typeof AuthenticatedFirmRoute
+  '/firm-join': typeof AuthenticatedFirmJoinRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -319,6 +335,8 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/valuation': typeof ValuationRoute
   '/_authenticated/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
+  '/_authenticated/firm': typeof AuthenticatedFirmRoute
+  '/_authenticated/firm-join': typeof AuthenticatedFirmJoinRoute
   '/_authenticated/import-listings': typeof AuthenticatedImportListingsRoute
   '/_authenticated/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -357,6 +375,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/valuation'
     | '/acquisition-admin'
+    | '/firm'
+    | '/firm-join'
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
@@ -393,6 +413,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/valuation'
     | '/acquisition-admin'
+    | '/firm'
+    | '/firm-join'
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
@@ -430,6 +452,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/valuation'
     | '/_authenticated/acquisition-admin'
+    | '/_authenticated/firm'
+    | '/_authenticated/firm-join'
     | '/_authenticated/import-listings'
     | '/_authenticated/market-readiness'
     | '/_authenticated/onboarding'
@@ -622,6 +646,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAcquisitionAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/firm': {
+      id: '/_authenticated/firm'
+      path: '/firm'
+      fullPath: '/firm'
+      preLoaderRoute: typeof AuthenticatedFirmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/firm-join': {
+      id: '/_authenticated/firm-join'
+      path: '/firm-join'
+      fullPath: '/firm-join'
+      preLoaderRoute: typeof AuthenticatedFirmJoinRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/import-listings': {
       id: '/_authenticated/import-listings'
       path: '/import-listings'
@@ -732,6 +770,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcquisitionAdminRoute: typeof AuthenticatedAcquisitionAdminRoute
+  AuthenticatedFirmRoute: typeof AuthenticatedFirmRoute
+  AuthenticatedFirmJoinRoute: typeof AuthenticatedFirmJoinRoute
   AuthenticatedImportListingsRoute: typeof AuthenticatedImportListingsRoute
   AuthenticatedMarketReadinessRoute: typeof AuthenticatedMarketReadinessRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -740,6 +780,8 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAcquisitionAdminRoute: AuthenticatedAcquisitionAdminRoute,
+  AuthenticatedFirmRoute: AuthenticatedFirmRoute,
+  AuthenticatedFirmJoinRoute: AuthenticatedFirmJoinRoute,
   AuthenticatedImportListingsRoute: AuthenticatedImportListingsRoute,
   AuthenticatedMarketReadinessRoute: AuthenticatedMarketReadinessRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,

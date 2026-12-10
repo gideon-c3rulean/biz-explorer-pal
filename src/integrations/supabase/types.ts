@@ -598,6 +598,48 @@ export type Database = {
         }
         Relationships: []
       }
+      firm_invites: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          organisation_id: string
+          token: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          organisation_id: string
+          token: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          organisation_id?: string
+          token?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_invites_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_events: {
         Row: {
           created_at: string
@@ -1288,6 +1330,7 @@ export type Database = {
         Args: { p_batch_id: string }
         Returns: string[]
       }
+      create_firm_invite: { Args: Record<PropertyKey, never>; Returns: string }
       create_listing_with_credit:
         | {
             Args: {
@@ -1328,6 +1371,15 @@ export type Database = {
         Args: { p_country: string; p_name: string }
         Returns: string
       }
+      firm_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_name: string
+          full_name: string
+          member_role: string
+          member_user_id: string
+        }[]
+      }
       get_admin_revenue: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1350,6 +1402,7 @@ export type Database = {
         Returns: boolean
       }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
+      join_firm: { Args: { p_token: string }; Returns: string }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
       match_buyers_for_listing: {
         Args: { _listing_id: string }
@@ -1366,6 +1419,9 @@ export type Database = {
           score: number
         }[]
       }
+      remove_firm_member: { Args: { p_user_id: string }; Returns: boolean }
+      shares_a_firm: { Args: { _other: string }; Returns: boolean }
+      user_organisation_ids: { Args: { _user_id: string }; Returns: string[] }
     }
     Enums: {
       account_type: "buyer" | "private_seller" | "broker"
