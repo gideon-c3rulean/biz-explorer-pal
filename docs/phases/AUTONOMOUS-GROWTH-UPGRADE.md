@@ -40,6 +40,16 @@ No email automation was enabled and no competing visitor tracker was introduced.
 - Remaining work includes lifecycle event ingestion/reporting, configurable consent-aware automation, MRR/churn backed by verified subscription events, full registration/recovery acceptance, local commercial approval and production publication. Existing declined payment/Search Console configuration and unconfigured email sender remain release gates, not completed integrations.
 
 ## Verification
+### Activation guidance increment
+- Added a next-action section to existing onboarding, derived server-side from caller-owned profile, logo and listing records plus authenticated email confirmation. Next actions link to existing account, branding, import, dashboard and Buyer Book workflows.
+- Added advisory near-limit guidance at 80% usage of a current dated active subscription. Recommendations only select a higher published plan that preserves recorded capacity; catalogue overflow requires review, never invented terms.
+- Inactive, expired, undated, invalid and unknown-plan subscriptions do not produce commercial recommendations. Free accounts receive no paid-subscription warning. No billing state, credits or publication rights are changed.
+- Ten pure rule tests cover action priority, draft versus published state, the 80% boundary, boosted capacity, expiry, unknown values and preserving actual recorded allowances.
+- Full regression suite passes: 61 tests across eleven files. Preview reports build OK.
+- Verified a temporary authenticated account: profile guidance changed to branding after saving the profile; after uploading and saving a logo it changed to listing imports. The import button opened the existing import page, saved state read back, the free-account allowance warning stayed absent and no page errors occurred. Desktop and 382 × 591 screenshots showed no horizontal overflow.
+- Removed the temporary firm-branding row after verification. No schema, payment-provider or email configuration changes were made.
+- A real near-limit paid-subscription UI check remains pending verified billing acceptance; unit tests are not a claim that the live payment integration works. Configurable consent-aware email orchestration, suppression and administrator overrides are still unfinished.
+
 - Import unit tests cover mappings, required fields, unique source selections, existing-inventory duplicates, market separation, confidentiality, local minor units, 200-row bounds and CSV formula safety.
 - A temporary signed-in broker uploaded custom headers, changed a mapping, staged the report and confirmed one confidential draft at the expected price.
 - A repeated upload was excluded with zero eligible drafts; only one credit was spent.

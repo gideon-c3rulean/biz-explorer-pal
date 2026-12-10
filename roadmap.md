@@ -1,5 +1,10 @@
 # Utopia.Broker — final delivery roadmap
 
+## Activation guidance — current increment
+- [x] Add record-backed next steps to onboarding and contextual subscription allowance recommendations.
+- [x] Test next-step priority, allowance boundaries, expired subscriptions and catalogue limits; verify signed-in profile → branding → import guidance on mobile and desktop. Live paid-subscription prompt acceptance remains in Phase 8.
+- [x] Document remaining consent-aware email automation and live billing gates without enabling either.
+
 ## Renewed autonomous brief — current increment
 - [x] Add record-backed broker activation, country/channel revenue and subscription distribution to private administration.
 - [x] Test currency isolation, unique-broker conversion and demonstration exclusion; verify administrator and non-administrator access.
@@ -33,6 +38,7 @@ Status reconciled 10 December 2026 against the autonomous international growth b
 ## Phase 3 — Automated onboarding and activation
 - [x] Deliver private AI concierge, grounded catalogue recommendations, downloadable proposals and saved support escalation.
 - [x] Link concierge/onboarding to existing listing imports, Buyer Book, branding and verification.
+- [x] Guide brokers to their next saved-record action and show advisory allowance prompts at 80% usage of a dated active subscription; recommendations use existing catalogue capacity and never upgrade or grant credits.
 - [ ] Implement configurable activation rules, consent preferences, suppression, unsubscribe, retry-safe orchestration and administrator override.
 - [ ] Enable and verify onboarding, inactivity and reactivation communications only after sender/service configuration and consent-policy approval.
 - [ ] Verify direct signed-checkout activation after the payment release gate passes.
@@ -79,10 +85,12 @@ Status reconciled 10 December 2026 against the autonomous international growth b
 ## Phase 8 — Full QA and release
 - [x] Delivered-increment regression suite: 41 tests across eight files passed; preview reported build OK.
 - [x] Renewed autonomous brief reporting increment: 51 tests across ten files pass, authenticated administrator readback and ordinary/signed-out denial pass; preview reports build OK.
+- [x] Activation guidance increment: 61 regression tests across eleven files pass; saved profile/branding → import guidance verified on desktop and 382 × 591 mobile, with no page errors or horizontal overflow.
 - [x] Signed-in import checks passed: mapping, draft creation, duplicate rejection, stale-review rejection, credit preservation and Dashboard readback.
 - [x] JavaScript-disabled checks passed for homepage deal links, Anywhere default, US/UK/Indonesia targeting, filtered noindex and page-two canonical URLs.
 - [x] Import mobile review passed at 538 × 579 without horizontal overflow; firm-sharing and verification flows were tested in earlier increments.
 - [ ] Run complete registration → profile → import/create → publish → enquiry → subscription acceptance with real configured services and normal allowances.
+- [ ] Verify near-limit prompts with a real paid subscription after billing acceptance; rule tests do not prove live payment integration.
 - [ ] Complete current 382 × 591 mobile review plus desktop regression across demo, auth, onboarding, branding, listing editor, dashboards and billing.
 - [ ] Refresh dependency/deep security coverage and recheck tenant/document isolation; scanner results alone are not a full security certification.
 - [ ] Publish approved code and verify the production experience separately from preview and database changes.

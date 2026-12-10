@@ -16,6 +16,7 @@
 - New protected acquisition pages belong under the client-gated `_authenticated` layout; server functions independently validate bearer sessions and scope all records to the caller.
 - Acquisition state, proposals and support writes are server-owned; the browser and AI cannot grant paid status, credits, publication or membership roles.
 - Derive onboarding progress from actual profile, branding and listing records rather than self-reported completion flags.
+- Compute onboarding next actions and quota recommendations from caller-owned records on the server; only current dated active subscriptions and published catalogue capacity can produce advisory upgrade prompts, never paid privileges.
 - Recommendations use the existing plan catalogue and shared market conversion helpers; volumes beyond the catalogue require review, not fabricated commercial terms.
 - New AI calls use the typed AI Gateway SDK within server handlers; preserve existing Deal Desk model choices during unrelated changes.
 

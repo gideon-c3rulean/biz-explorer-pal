@@ -1,0 +1,17 @@
+import { describe, test, expect } from 'bun:test';
+import { nextActivationStep, allowanceGuidance, type AllowanceState } from '../src/lib/activation-guidance';
+const now = Date.parse('2026-12-10T03:05:00Z');
+const subscription: AllowanceState = { status: 'active', plan_code: 'sub-base', standard_quota: 10, boosted_quota: 0, used_standard: 8, used_boosted: 0, current_period_end: '2027-01-01T00:00:00Z' };
+const ready = { emailVerified: true, profileReady: true, logoReady: true, listingCount: 0, publishedCount: 0 };
+describe('record-backed activation guidance', () => {
+  test('email confirmation comes before optional setup', () => { expect(nextActivationStep({ ...ready, emailVerified: false, profileReady: false }).kind).toBe('email'); });
+  test('profile and branding are grounded in saved completion state', () => { expect(nextActivationStep({ ...ready, profileReady: false }).to).toBe('/account'); expect(nextActivationStep({ ...ready, logoReady: false }).to).toBe('/branding'); });
+  test('empty inventory goes to import and existing drafts go to review', () => { expect(nextActivationStep(ready).to).toBe('/import-listings'); expect(nextActivationStep({ ...ready, listingCount: 1 }).to).toBe('/dashboard'); });
+  test('an actual published listing moves guidance to buyer matching', () => { expect(nextActivationStep({ ...ready, listingCount: 1, publishedCount: 1 }).to).toBe('/buyer-book'); });
+  test('80 percent threshold recommends the existing next catalogue plan', () => { expect(allowanceGuidance(subscription, now)?.plan).toEqual({ code: 'sub-standard', name: 'Standard', standard: 25, boosted: 0 }); expect(allowanceGuidance({ ...subscription, used_standard: 7 }, now)).toBeNull(); });
+  test('expired, inactive or undated subscriptions never prompt an upgrade', () => { expect(allowanceGuidance({ ...subscription, current_period_end: '2026-12-10T03:05:00Z' }, now)).toBeNull(); expect(allowanceGuidance({ ...subscription, status: 'canceled' }, now)).toBeNull(); expect(allowanceGuidance({ ...subscription, current_period_end: null }, now)).toBeNull(); });
+  test('boosted capacity selects a plan that actually increases boosted allowance', () => { expect(allowanceGuidance({ ...subscription, plan_code: 'sub-pro', standard_quota: 50, boosted_quota: 10, used_standard: 1, used_boosted: 8 }, now)?.plan?.code).toBe('sub-boosted'); });
+  test('top catalogue plan requires review, never fabricated capacity', () => { expect(allowanceGuidance({ ...subscription, plan_code: 'sub-boosted', standard_quota: 100, used_standard: 100 }, now)?.needsReview).toBe(true); expect(allowanceGuidance({ ...subscription, plan_code: 'sub-boosted', standard_quota: 100, used_standard: 100 }, now)?.standardRemaining).toBe(0); });
+  test('invalid counters and unknown plans do not generate commercial recommendations', () => { expect(allowanceGuidance({ ...subscription, used_standard: -1 }, now)).toBeNull(); expect(allowanceGuidance({ ...subscription, plan_code: 'unapproved' }, now)).toBeNull(); });
+  test('recommendations never reduce the actual recorded allowance', () => { expect(allowanceGuidance({ ...subscription, standard_quota: 50, used_standard: 40 }, now)?.plan?.code).toBe('sub-boosted'); expect(allowanceGuidance({ ...subscription, standard_quota: 150, used_standard: 120 }, now)?.needsReview).toBe(true); });
+});

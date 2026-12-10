@@ -17,6 +17,7 @@ import { pageMeta } from '@/lib/seo';
 import { supabase } from '@/integrations/supabase/client';
 import { Progress } from '@/components/ui/progress';
 import { useMarket } from '@/components/site/MarketSwitcher';
+import { ActivationGuidance } from '@/components/site/ActivationGuidance';
 
 export const Route = createFileRoute('/_authenticated/onboarding')({
   head: () => { const head = pageMeta({ title: 'Broker onboarding & concierge — Utopia.Broker', description: 'Set up your brokerage, get a catalogue-based plan recommendation and prepare your first listing with the Utopia.Broker concierge.', path: '/onboarding' }); return { ...head, meta: [...head.meta, { name: 'robots', content: 'noindex,nofollow' }] }; },
@@ -96,6 +97,7 @@ function Onboarding() {
           <Button asChild variant="ghost" className="mt-4 px-0"><Link to="/demo">Explore the demo <ArrowUpRight className="size-4" /></Link></Button>
         </aside>
         <div className="min-w-0">
+          <ActivationGuidance next={data.nextAction} allowance={data.allowance} onPlans={() => choose(lead?.country || data.profile?.country || 'AU')}/>
           {error && <div role="alert" className="mb-5 border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
           {notice && <p role="status" className="mb-5 flex gap-2 text-sm text-foreground"><Check className="size-4 text-brand" />{notice}</p>}
           <div className="flex gap-1 border-b border-border mb-7" role="tablist" aria-label="Broker setup">

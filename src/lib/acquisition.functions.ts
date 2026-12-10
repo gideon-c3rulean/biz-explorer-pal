@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { attributionSchema, qualificationSchema, recommendBrokerPlan, quoteBrokerPlan, CONCIERGE_KNOWLEDGE } from './acquisition';
 import { z } from 'zod';
+import { nextActivationStep, allowanceGuidance } from './activation-guidance';
 
 export const registerAcquisition = createServerFn({ method: 'POST' })
  .middleware([requireSupabaseAuth]).inputValidator(input => attributionSchema.parse(input))
@@ -31,10 +32,13 @@ export const getAcquisitionWorkspace = createServerFn({ method: 'GET' }).middlew
      s.from('support_tickets').select('id,subject,status,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(10),
      s.from('brokerage_verifications').select('status,reviewed_at').eq('user_id',uid).maybeSingle(),
      s.auth.getUser(),
+     s.from('subscriptions').select('status,plan_code,standard_quota,boosted_quota,used_standard,used_boosted,current_period_end').eq('user_id',uid).eq('status','active').order('created_at',{ascending:false}).limit(1).maybeSingle(),
    ]);
-   const [lead, profile, brand, all, published, messages, proposals, tickets, verification, auth] = results;
-   if ([lead,profile,brand,all,published,messages,proposals,tickets,verification].some(r=>r.error)) throw new Error('Your workspace could not be loaded. Please try again.');
-   return { lead:lead.data, profile:profile.data, brand:brand.data, listingCount:all.count ?? 0, publishedCount:published.count ?? 0, messages:(messages.data ?? []).reverse(), proposals:proposals.data ?? [], tickets:tickets.data ?? [], verification:verification.data ?? null, emailVerified:!!auth.data.user?.email_confirmed_at };
+   const [lead, profile, brand, all, published, messages, proposals, tickets, verification, auth, subscription] = results;
+   if ([lead,profile,brand,all,published,messages,proposals,tickets,verification,auth,subscription].some(r=>r.error)) throw new Error('Your workspace could not be loaded. Please try again.');
+   const nextAction = nextActivationStep({ emailVerified: !!auth.data.user?.email_confirmed_at, profileReady: !!(profile.data?.full_name?.trim() && profile.data?.bio?.trim()), logoReady: !!(brand.data?.logo_url || profile.data?.logo_url), listingCount: all.count ?? 0, publishedCount: published.count ?? 0 });
+   const allowance = allowanceGuidance(subscription.data, Date.now());
+   return { nextAction, allowance, lead:lead.data, profile:profile.data, brand:brand.data, listingCount:all.count ?? 0, publishedCount:published.count ?? 0, messages:(messages.data ?? []).reverse(), proposals:proposals.data ?? [], tickets:tickets.data ?? [], verification:verification.data ?? null, emailVerified:!!auth.data.user?.email_confirmed_at };
  });
 
 export const qualifyBroker = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth])
