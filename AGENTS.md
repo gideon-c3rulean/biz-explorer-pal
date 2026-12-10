@@ -38,6 +38,7 @@
 - Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.
 - Spreadsheet column mapping uses the shared import schema; duplicate identities are checked against the caller's inventory during review and under an owner-scoped transaction lock at confirmation to prevent repeated imports without exposing colleagues' records.
 - Administrator privileges live in user_roles; every administration function checks has_role through the caller client before loading a privileged client.
+- Broker growth reporting uses paginated existing records, distinct broker cohorts and currency-separated paid amounts; fail visibly rather than truncate totals, and never infer MRR or sequential visitor conversion from purchase records.
 
 ## Verified billing and readiness
 - The new webhook validates signed provider events and catalogue amounts before an atomic private payment transaction; the legacy activation path stays in place until signed live integration passes its release gate.

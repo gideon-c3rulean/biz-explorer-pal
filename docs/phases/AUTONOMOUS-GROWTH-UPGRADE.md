@@ -28,6 +28,17 @@ The uploaded eight-phase brief extends the existing platform, not a replacement 
 ## Automation and analytics
 No email automation was enabled and no competing visitor tracker was introduced. Existing first-touch attribution and acquisition events are reusable, but do not yet form a complete lifecycle funnel. This increment does not claim automated sending, MRR, churn or campaign results.
 
+### Renewed autonomous brief — private growth reporting
+- Extended existing acquisition administration with lifetime broker cohorts: account creation, company details, published firm pages, active non-demonstration listings, paid purchasers and active subscribers.
+- Free-to-paid percentage counts distinct broker accounts with a recorded paid purchase, divided by current broker accounts. It is not a sequential visitor funnel or a claim about subscription conversion.
+- Recorded broker payments are grouped by current profile country, earliest saved acquisition source and payment currency. Unknown currency/source stay explicitly unknown; pending purchases and non-broker purchases are excluded.
+- Current subscription distribution preserves plan and recorded status. No MRR, churn, net revenue, refund reconciliation or historical country attribution is inferred from incomplete billing data.
+- Reads paginate existing tables in stable identifier order, cap each source at 20,000 records and fail visibly rather than display truncated totals. No schema changes, new tracking store, sending automation or payment-path changes were introduced.
+- Existing administrator role validation still occurs through the caller's client before privileged reads; only aggregate growth data is returned alongside the existing administration workspace.
+- Six new unit tests cover currency separation, paid-only broker revenue, demonstration exclusion, unique-broker conversion, missing evidence, subscription status and empty data. Full regression suite: 51 tests pass across ten files.
+- Verified live preview as the approved administrator: record-backed activation totals rendered, empty-payment state remained honest and no page errors occurred. At 382 × 591 the page had no horizontal overflow. Signed-out visitors redirected to sign-in; an ordinary authenticated test account received administration denial and no private report.
+- Remaining work includes lifecycle event ingestion/reporting, configurable consent-aware automation, MRR/churn backed by verified subscription events, full registration/recovery acceptance, local commercial approval and production publication. Existing declined payment/Search Console configuration and unconfigured email sender remain release gates, not completed integrations.
+
 ## Verification
 - Import unit tests cover mappings, required fields, unique source selections, existing-inventory duplicates, market separation, confidentiality, local minor units, 200-row bounds and CSV formula safety.
 - A temporary signed-in broker uploaded custom headers, changed a mapping, staged the report and confirmed one confidential draft at the expected price.

@@ -1,5 +1,10 @@
 # Utopia.Broker — final delivery roadmap
 
+## Renewed autonomous brief — current increment
+- [x] Add record-backed broker activation, country/channel revenue and subscription distribution to private administration.
+- [x] Test currency isolation, unique-broker conversion and demonstration exclusion; verify administrator and non-administrator access.
+- [x] Record delivered scope and remaining automation/payment/email gates without claiming full completion in docs/phases/AUTONOMOUS-GROWTH-UPGRADE.md.
+
 ## Broker conversion redesign — active increment
 - [x] Reposition the homepage around free broker registration and preserve marketplace access.
 - [x] Add an explicitly illustrative commission calculator and market-specific broker acquisition pages.
@@ -65,6 +70,7 @@ Status reconciled 10 December 2026 against the autonomous international growth b
 ## Phase 7 — Growth automation and analytics
 - [x] Deliver private acquisition, recorded currency-separated revenue and support administration; approved account access and non-admin denial verified.
 - [x] Reuse first-touch attribution and existing acquisition events; do not create competing visitor tracking or synthetic business statistics.
+- [x] Add lifetime broker activation cohorts, unique-broker free-to-paid conversion, recorded country/source revenue separated by currency and current subscription distribution. Verify existing administrator access, ordinary-account denial and 382 × 591 mobile layout; do not label these figures MRR, churn or an event funnel.
 - [ ] Complete event coverage from visits and registration through profile completion, imports, publication, enquiries, payments and cancellations.
 - [ ] Add transparent behavioral lead scoring and configurable growth rules based on real records.
 - [ ] Expand administration with reliable MRR, churn, country/channel revenue, free-to-paid conversion and subscription distribution; exclude demonstration inventory and never sum unlike currencies.
@@ -72,6 +78,7 @@ Status reconciled 10 December 2026 against the autonomous international growth b
 
 ## Phase 8 — Full QA and release
 - [x] Delivered-increment regression suite: 41 tests across eight files passed; preview reported build OK.
+- [x] Renewed autonomous brief reporting increment: 51 tests across ten files pass, authenticated administrator readback and ordinary/signed-out denial pass; preview reports build OK.
 - [x] Signed-in import checks passed: mapping, draft creation, duplicate rejection, stale-review rejection, credit preservation and Dashboard readback.
 - [x] JavaScript-disabled checks passed for homepage deal links, Anywhere default, US/UK/Indonesia targeting, filtered noindex and page-two canonical URLs.
 - [x] Import mobile review passed at 538 × 579 without horizontal overflow; firm-sharing and verification flows were tested in earlier increments.
