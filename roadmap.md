@@ -1,5 +1,12 @@
 # Utopia.Broker — final delivery roadmap
 
+## Broker conversion redesign — active increment
+- [x] Reposition the homepage around free broker registration and preserve marketplace access.
+- [x] Add an explicitly illustrative commission calculator and market-specific broker acquisition pages.
+- [x] Simplify broker signup entry and clarify free versus paid pricing without changing commercial terms; full new-account confirmation acceptance remains open in Phase 2.
+- [x] Instrument five conversion interactions through existing Lovable events, verify mobile/desktop entry flows and document the headline experiment and remaining reporting work in docs/phases/BROKER-CONVERSION-REDESIGN.md.
+- [ ] Complete live event-ingestion acceptance, conversion dashboard and downstream profile/publication/upgrade/payment coverage; no live conversion results are available for the new experiment yet.
+
 Status reconciled 10 December 2026 against the autonomous international growth brief and the implementation report in `docs/phases/AUTONOMOUS-GROWTH-UPGRADE.md`.
 
 **The roadmap is finalized; the autonomous-platform implementation is not complete.** Checked items are delivered milestones, not a claim that the whole phase or its production acceptance has passed. Existing features, ownership, publication requirements and commercial safeguards remain in force.

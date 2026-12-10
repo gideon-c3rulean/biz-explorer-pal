@@ -15,8 +15,8 @@ const SETUP_FEATURE = "Complimentary account setup & listing migration";
 
 export const Route = createFileRoute("/pricing")({
   head: () => {
-    const title = "Pricing — List your business on Utopia.Broker";
-    const description = "Simple pay-as-you-go and monthly subscription pricing for private sellers, franchise owners and brokers. AUD, ex-GST, no lock-in.";
+    const title = "Free broker accounts & paid listing plans — Utopia.Broker";
+    const description = "Compare free broker accounts, monthly listing allowances, one-off listings and boosted packs. See local currency amounts and applicable tax before checkout.";
     const url = "https://utopia.broker/pricing";
     return {
       meta: [
@@ -70,7 +70,7 @@ function PricingPage() {
       <section className="bg-navy text-navy-foreground py-10">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <h1 className="text-3xl md:text-4xl font-bold">Pricing</h1>
-          <p className="mt-2 text-white/80">
+          <p className="mt-2 text-navy-foreground/80">
             Choose a single listing, an ad pack, or a monthly subscription for brokers. Prices shown in {country.currency}
             {tax.rate > 0 ? `, including ${tax.label} at checkout.` : "."}
           </p>
@@ -83,7 +83,34 @@ function PricingPage() {
       {err && <div className="mx-auto max-w-5xl px-4 mt-6 text-destructive">{err}</div>}
 
       <section className="mx-auto max-w-6xl px-4 py-10">
-        <h2 className="text-2xl font-bold mb-4">Private sellers</h2>
+        <div className="border-y border-border py-8 mb-10 flex flex-wrap justify-between gap-6"><div><p className="text-sm text-muted-foreground">Start here</p><h2 className="text-2xl font-semibold mt-2">Free broker account</h2><p className="text-muted-foreground mt-3 max-w-2xl">Branded profile, directory presence and access to your listing, enquiry and buyer matching workspace. No payment details to register. Publishing listings and promotional capacity use paid products below.</p></div><Button asChild className="self-center bg-brand text-brand-foreground hover:bg-brand/90"><Link to="/auth" search={{mode:'signup',account:'broker',country:countryCode,redirect:'/onboarding'}} onClick={()=>window.__lovableEvents?.track?.('project.broker_cta_clicked',{placement:'pricing_free',destination:'signup'})}>Join for free</Link></Button></div>
+        <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">
+          Choose a monthly allowance for your portfolio. Each plan shows its total monthly price and exact standard and boosted capacity; not a single flat per-listing rate.
+        </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {SUB_PLANS.map((p) => (
+            <PlanCard
+              key={p.code}
+              title={p.name}
+              priceEx={p.priceCents}
+              countryCode={countryCode}
+              recurring
+              highlight={p.highlight}
+              features={[
+                `${p.standard} standard listings / month`,
+                p.boosted ? `${p.boosted} boosted upgrades / month` : "Add Boost ad-hoc",
+                "Cancel anytime",
+                SETUP_FEATURE,
+              ]}
+              cta="Subscribe"
+              busy={busy === p.code}
+              onSelect={() => checkout(p.code)}
+            />
+          ))}
+        </div>
+
+        <h2 className="text-2xl font-bold mt-12 mb-4">Private sellers</h2>
         <div className="grid md:grid-cols-2 gap-5">
           <PlanCard
             title="Single listing"
@@ -122,33 +149,6 @@ function PricingPage() {
           ))}
         </div>
 
-        <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
-        <p className="text-sm text-muted-foreground -mt-2 mb-4">
-          Flat {formatListingPrice(priceInCountry(20000, countryCode), countryCode)} per listing per month
-          {tax.rate > 0 ? `, ex ${tax.label}` : ""}. Boosted upgrades included on higher tiers.
-        </p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {SUB_PLANS.map((p) => (
-            <PlanCard
-              key={p.code}
-              title={p.name}
-              priceEx={p.priceCents}
-              countryCode={countryCode}
-              recurring
-              highlight={p.highlight}
-              features={[
-                `${p.standard} standard listings / month`,
-                p.boosted ? `${p.boosted} boosted upgrades / month` : "Add Boost ad-hoc",
-                "Cancel anytime",
-                SETUP_FEATURE,
-              ]}
-              cta="Subscribe"
-              busy={busy === p.code}
-              onSelect={() => checkout(p.code)}
-            />
-          ))}
-        </div>
-
         <p className="mt-10 text-xs text-muted-foreground text-center">
           Prices shown in {country.currency} ({country.name}) and charged in that currency at checkout
           {tax.rate > 0 ? `, including ${tax.label}` : ""}. Non-AUD prices are converted at an indicative rate.
@@ -170,7 +170,7 @@ function PlanCard(props: {
   const incLocal = Math.round(exLocal * (1 + tax.rate));
   const fmt = (amount: number) => formatListingPrice(amount, props.countryCode);
   return (
-    <div className={`rounded-2xl border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
+    <div className={`rounded-lg border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-lg">{props.title}</h3>
         {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}

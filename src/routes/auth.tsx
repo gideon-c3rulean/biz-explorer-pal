@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ENABLED_COUNTRIES } from '@/lib/geo';
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,25 +10,29 @@ import { pageMeta } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { registerAcquisition } from "@/lib/acquisition.functions";
 
-type Search = { mode?: "signin" | "signup"; redirect?: string };
+type Search = { mode?: "signin" | "signup"; redirect?: string; account?: 'broker'; country?: string };
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     mode: s.mode === "signup" ? "signup" : "signin",
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
+    account: s['account']==='broker'?'broker':undefined,
+    country: typeof s['country']==='string'&&ENABLED_COUNTRIES.some(c=>c.code===s['country'])?s['country']:undefined,
   }),
   head: () => { const head = pageMeta({ title: "Sign in — Utopia.Broker", description: "Sign in or create your Utopia.Broker account to save listings, contact sellers and set up your brokerage.", path: "/auth" }); return { ...head, meta: [...head.meta, { name: "robots", content: "noindex,nofollow" }] }; },
   component: AuthPage,
 });
 
 function AuthPage() {
-  const { mode = "signin", redirect } = useSearch({ from: "/auth" });
+  const { mode = "signin", redirect, account, country:market } = useSearch({ from: "/auth" });
   const nav = useNavigate();
   const register = useServerFn(registerAcquisition);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [accountType, setAccountType] = useState<"buyer" | "private_seller" | "broker">("buyer");
+  const [accountType, setAccountType] = useState<"buyer" | "private_seller" | "broker">(account==='broker'?'broker':'buyer');
+  const [country,setCountry]=useState(market??'AU');
+  useEffect(()=>{if(account==='broker')setAccountType('broker');},[account]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState(false);
@@ -37,11 +42,13 @@ function AuthPage() {
     setBusy(true); setErr(null);
     try {
       if (mode === "signup") {
+        window.__lovableEvents?.track?.('project.registration_started',{account_type:accountType,country});
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { full_name: fullName, account_type: accountType, acquisition_attribution: readAttribution() }, emailRedirectTo: `${window.location.origin}/auth?mode=signin&redirect=${encodeURIComponent(safeReturnPath(redirect, accountType === "broker" ? "/onboarding" : "/dashboard"))}` },
+          options: { data: { full_name: fullName, account_type: accountType, country, acquisition_attribution: readAttribution() }, emailRedirectTo: `${window.location.origin}/auth?mode=signin&redirect=${encodeURIComponent(safeReturnPath(redirect, accountType === "broker" ? "/onboarding" : "/dashboard"))}` },
         });
         if (error) throw error;
+        if(data.user)window.__lovableEvents?.track?.('project.registration_completed',{account_type:accountType,country,email_confirmation_required:!data.session});
         if (!data.session) { setConfirmation(true); return; }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -60,7 +67,7 @@ function AuthPage() {
         <Link to="/" className="text-sm text-brand hover:underline">← Back to Utopia.Broker</Link>
         <h1 className="text-2xl font-bold mt-3">{mode === "signup" ? "Create account" : "Sign in"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {mode === "signup" ? "Buy, sell or set up your brokerage." : "Welcome back."}
+          {mode === "signup" ? accountType==='broker'?'Step 1 of 2 · Free account. No payment details.':'Buy, sell or set up your brokerage.' : "Welcome back."}
         </p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -70,7 +77,7 @@ function AuthPage() {
                 <Label htmlFor="full-name">Full name</Label>
                 <Input id="full-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </div>
-              <div>
+              {account!=='broker'&&<div>
                 <Label>I'm signing up as</Label>
                 <div className="grid grid-cols-3 gap-2 mt-1">
                   {([
@@ -86,7 +93,8 @@ function AuthPage() {
                     >{opt.label}</Button>
                   ))}
                 </div>
-              </div>
+              </div>}
+              <div><Label htmlFor="signup-country">Country</Label><select id="signup-country" value={country} onChange={e=>setCountry(e.target.value)} className="mt-1 h-10 w-full border border-input rounded-md bg-background px-3 text-sm">{ENABLED_COUNTRIES.map(c=><option value={c.code} key={c.code}>{c.name}</option>)}</select></div>
             </>
           )}
           <div>

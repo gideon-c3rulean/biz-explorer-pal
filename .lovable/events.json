@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.broker_cta_clicked": {
+      "event_schema_version": 2,
+      "description": "A broker acquisition call to action is clicked.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "destination": {
+            "enum": [
+              "signup",
+              "demo",
+              "pricing"
+            ],
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          },
+          "variant": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "placement",
+          "destination"
+        ],
+        "type": "object"
+      }
+    },
+    "project.broker_experiment_exposed": {
+      "event_schema_version": 1,
+      "description": "A browser visit is assigned a broker headline experiment variant, not a returning-user identity.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "experiment": {
+            "enum": [
+              "broker_headline_v1"
+            ],
+            "type": "string"
+          },
+          "variant": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "experiment",
+          "variant"
+        ],
+        "type": "object"
+      }
+    },
+    "project.growth_calculator_changed": {
+      "event_schema_version": 1,
+      "description": "A broker changes an illustrative growth calculator input; no fee or personal values are collected.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "field": {
+            "enum": [
+              "activeListings",
+              "averageSuccessFee",
+              "additionalDeals"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "country"
+        ],
+        "type": "object"
+      }
+    },
+    "project.registration_completed": {
+      "event_schema_version": 1,
+      "description": "Account creation returns a user; email confirmation may still be required.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "broker",
+              "buyer",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "email_confirmation_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_type",
+          "country",
+          "email_confirmation_required"
+        ],
+        "type": "object"
+      }
+    },
+    "project.registration_started": {
+      "event_schema_version": 1,
+      "description": "A visitor submits the existing registration form.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "broker",
+              "buyer",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "country"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

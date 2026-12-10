@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { LIVE_LOCALES, SITE_URL, localizedPath } from "@/lib/i18n";
-import { MARKET_PATHS } from "@/lib/geo";
+import { MARKET_PATHS, ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
 
 interface SitemapEntry {
   path: string; // canonical, unprefixed (e.g. "/listings")
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/terms", changefreq: "yearly", priority: "0.3" },
           ...MARKET_PATHS.map((path) => ({ path, changefreq: "daily" as const, priority: "0.9" })),
+          ...ENABLED_COUNTRIES.map(country=>({path:`/for-brokers/${countrySlug(country)}`,changefreq:'monthly' as const,priority:'0.8'})),
         ];
 
         try {

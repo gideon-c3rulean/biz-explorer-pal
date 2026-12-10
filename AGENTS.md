@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Acquisition engine
+- Public broker conversion pages share one presentation component and market content module; free account CTAs carry broker/country intent into existing registration and never grant paid listing capacity.
+- Illustrative commission calculations are pure validated arithmetic using entered fees and deals; analytics calls use the injected Lovable events contract directly in interaction handlers, without a competing visitor store.
 - Extend existing profiles, listings, subscriptions, purchases and credit stores rather than duplicating them, so customer data and workflows remain compatible.
 - New protected acquisition pages belong under the client-gated `_authenticated` layout; server functions independently validate bearer sessions and scope all records to the caller.
 - Acquisition state, proposals and support writes are server-owned; the browser and AI cannot grant paid status, credits, publication or membership roles.

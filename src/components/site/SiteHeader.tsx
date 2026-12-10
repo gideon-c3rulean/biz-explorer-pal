@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { MarketSwitcher } from "@/components/site/MarketSwitcher";
+import { Button } from '@/components/ui/button';
 
 const NAV = [
   { to: "/listings", label: "Buy a business", search: undefined as Record<string, unknown> | undefined },
@@ -38,7 +39,7 @@ export function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
         <Logo />
         <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14px] text-muted-foreground">
-          {NAV.map((n) => (
+          {(user?NAV:NAV.filter(n=>['Buy a business','Brokers','Demo','Pricing'].includes(n.label))).map((n) => (
             <Link
               key={n.label}
               to={n.to}
@@ -68,10 +69,10 @@ export function SiteHeader() {
             <>
               <Link to="/auth" search={{ mode: "signin" }} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Sign in</Link>
               <span className="hidden lg:inline h-5 w-px bg-border" />
-              <Link to="/auth" search={{ mode: "signup" }} className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Register</Link>
+              <Button asChild className="bg-brand text-brand-foreground hover:bg-brand/90"><Link to="/auth" search={{ mode: "signup", account:'broker',redirect:'/onboarding' }} onClick={()=>window.__lovableEvents?.track?.('project.broker_cta_clicked',{placement:'header',destination:'signup'})}>Join for free</Link></Button>
             </>
           )}
-          <Link to="/sell" className={`${user ? "hidden sm:inline-flex lg:hidden 2xl:inline-flex" : "hidden sm:inline-flex"} whitespace-nowrap items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition`}>
+          <Link to="/sell" className={`${user ? "hidden sm:inline-flex lg:hidden 2xl:inline-flex" : "hidden"} whitespace-nowrap items-center bg-foreground px-5 py-2.5 text-[13px] font-medium tracking-wide text-background hover:bg-foreground/90 transition`}>
             Sell a business
           </Link>
           <button aria-label="Menu" onClick={() => setMenuOpen((v) => !v)} className="lg:hidden p-2">
@@ -109,7 +110,7 @@ export function SiteHeader() {
               ) : (
                 <>
                   <Link to="/auth" search={{ mode: "signin" }} onClick={() => setMenuOpen(false)} className="py-2">Sign in</Link>
-                  <Link to="/auth" search={{ mode: "signup" }} onClick={() => setMenuOpen(false)} className="py-2">Register</Link>
+                  <Link to="/auth" search={{ mode: "signup",account:'broker',redirect:'/onboarding' }} onClick={() => setMenuOpen(false)} className="py-2">Join for free</Link>
                 </>
               )}
               <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2.5 bg-foreground text-background text-center font-medium">Sell a business</Link>
