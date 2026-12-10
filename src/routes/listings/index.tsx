@@ -13,6 +13,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { publicListingsOptions } from "@/lib/public-listings-query";
 import { publicListingsSchema } from "@/lib/public-listings";
 import { useAuth } from "@/hooks/use-auth";
+import { shouldIndexListingSearch } from '@/lib/search-indexing';
 
 type Sort = "newest" | "price_asc" | "price_desc";
 type S = {
@@ -48,10 +49,12 @@ export const Route = createFileRoute("/listings/")({
   loader: async ({ context, deps }) => { await context.queryClient.ensureQueryData(publicListingsOptions(deps)); },
   errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/">Return home</Link></main>,
   notFoundComponent: () => <main className="p-8"><h1>Listings not found</h1><Link to="/">Return home</Link></main>,
-  head: () => {
+  head: ({ match }) => {
     const title = "Businesses for sale worldwide — Utopia.Broker";
     const description = "Browse businesses and franchises for sale across 9 markets. Filter by country, industry, region, price and franchise — every listing priced in its local currency.";
-    const url = "https://utopia.broker/listings";
+    const page=match.search.page??1;
+    const indexable=shouldIndexListingSearch(match.search);
+    const url = `https://utopia.broker/listings${indexable&&page>1?`?page=${page}`:''}`;
     return {
       meta: [
         { title },
@@ -64,6 +67,7 @@ export const Route = createFileRoute("/listings/")({
         ...ogLocaleMeta(),
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
+        ...(!indexable ? [{name:'robots',content:'noindex,follow'}] : []),
       ],
       links: [{ rel: "canonical", href: url }, ...hreflangLinks("/listings")],
     };

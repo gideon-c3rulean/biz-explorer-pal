@@ -71,6 +71,13 @@
       "when": 1796867218788,
       "tag": "0009_firm_asset_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796869554833,
+      "tag": "0010_prevent_duplicate_listing_imports",
+      "breakpoints": true
     }
   ]
 }

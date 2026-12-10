@@ -1,5 +1,11 @@
 # Autonomous acquisition engine roadmap
 
+## Autonomous international growth brief — 10 December 2026
+- [x] Audit the new eight-phase brief against existing features and release gates; maintain the current implementation report in docs/phases/AUTONOMOUS-GROWTH-UPGRADE.md without rebuilding the platform.
+- [x] Upgrade self-service spreadsheet migration with field mapping and owner-scoped existing-listing duplicate checks, preserving credit-backed private drafts.
+- [x] Verify the upgraded import flow with a signed-in broker, regression tests and mobile review.
+- [x] Correct homepage search rendering, unsupported claims, country collection targeting and filtered-search indexing; keep remaining engineering gaps explicitly listed in the implementation report.
+
 - [x] Phase 0: inspect existing architecture, schema, auth, billing, AI, imports and integration gaps; document reuse and release gates.
 - [x] Phase 1: private acquisition/conversation/proposal/support foundation and opt-in organisation membership; verified live schema and owner isolation.
 - [x] Phase 2: persistent qualification, registration attribution and resumable onboarding at /onboarding.

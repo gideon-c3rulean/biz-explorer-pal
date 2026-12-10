@@ -20,6 +20,8 @@
 ## Public search inventory
 - Public collection routes share a paginated anonymous server read and Query cache; project safe card fields only and exclude confidential listings so search rendering cannot expose private deal data.
 - Mark seeded demonstration inventory from its existing explicit description; never treat seeded deals as verified commercial opportunities.
+- Homepage inventory uses the same anonymous paginated query as search so confidential records stay excluded and deal links are server-rendered.
+- English country collection alternates target their actual country URLs; filtered search combinations and empty collection pages are noindex, while unfiltered pagination keeps self-referencing canonical URLs.
 
 - Country search guidance is supplied by one browser-safe content module and links to existing workflows; avoid duplicating country routes or making unverified local commercial claims.
 - Sitemap reads use anonymous public access, exclude confidential inventory and fail visibly on query errors; lastmod remains sourced from page-specific content timestamps.
@@ -32,6 +34,7 @@
 
 ## Import and administrator boundaries
 - Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.
+- Spreadsheet column mapping uses the shared import schema; duplicate identities are checked against the caller's inventory during review and under an owner-scoped transaction lock at confirmation to prevent repeated imports without exposing colleagues' records.
 - Administrator privileges live in user_roles; every administration function checks has_role through the caller client before loading a privileged client.
 
 ## Verified billing and readiness

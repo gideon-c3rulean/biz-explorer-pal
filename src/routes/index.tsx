@@ -2,8 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, ChevronDown, Briefcase, Calculator, Users, Globe } from "lucide-react";
 import { ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
 import { useMarket } from "@/components/site/MarketSwitcher";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { publicListingsOptions } from '@/lib/public-listings-query';
 import { INDUSTRIES } from "@/lib/plans";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -12,6 +13,7 @@ import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(publicListingsOptions({})),
   head: () => {
     const title = "Utopia.Broker — The AI Deal Distribution Platform for Business Brokers";
     const description = "Upload a deal once. Utopia turns the financials into buyer-ready content, builds the listing and information memorandum, and matches it with relevant buyers across 9 markets.";
@@ -35,20 +37,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const fallbackListings = [
-  { title: "Full-service Marketing Agency in the Illawarra Region", price_label: "$290,000 + SAV", summary: "Premier Full-Service Marketing Agency in the Illawarra Region.", image_url: "https://images.seekbusiness.com.au/client/original/24085/260x195/e8d91bf1-c20c-433c-80a6-9547adee6b06.jpg", location_state: "NSW", location_city: "Wollongong", is_franchise: false, boosted: false, slug: null },
-  { title: "Sydney North After-Hours Office Cleaning — Guaranteed Clients", price_label: "$19,750 - $32,700", summary: "Earn great after-hours income with flexible work and guaranteed initial contracts.", image_url: "https://images.seekbusiness.com.au/client/original/12508/260x195/5702add2-fc89-48c2-b9e4-3a79750fc10e.jpg", location_state: "NSW", location_city: "Sydney", is_franchise: true, boosted: true, slug: null },
-  { title: "Turnkey Premium Fishing & Whale Watching Cruise Business", price_label: "$450,000 - $500,000", summary: "Purpose Built to AMSA requirements. NSW 2C / 2D / 3C Survey.", image_url: "https://images.seekbusiness.com.au/client/original/81877/260x195/aa34f521-d63e-456e-820f-1fa79ed79efc.jpg", location_state: "NSW", location_city: "Sydney", is_franchise: false, boosted: false, slug: null },
-  { title: "NDIS Support Coordination Provider — 330 Active Participants", price_label: "P.O.A", summary: "Profitable NDIS-registered provider with 330 active participants.", image_url: "https://images.seekbusiness.com.au/client/original/3739/260x195/dd86d974-cff7-4b7f-af98-c97659a70e94.jpg", location_state: "VIC", location_city: "Geelong", is_franchise: false, boosted: false, slug: null },
-  { title: "JAX Tyres & Auto Franchise — Edwardstown", price_label: "P.O.A", summary: "Drive your future to success with JAX Tyres & Auto.", image_url: "https://images.seekbusiness.com.au/client/original/20170/260x195/60b24e21-0dac-4c54-9c4c-78c4245a8cda.jpg", location_state: "SA", location_city: "Edwardstown", is_franchise: true, boosted: false, slug: null },
-  { title: "Jamaica Blue Cafe — Noosa Civic Shopping Centre", price_label: "P.O.A", summary: "An existing Jamaica Blue cafe in a prime Noosa shopping centre.", image_url: "https://images.seekbusiness.com.au/client/original/1270/260x195/dfc9e947-140f-442f-89d2-04b6dd7690f8.jpg", location_state: "QLD", location_city: "Noosa Heads", is_franchise: true, boosted: true, slug: null },
-];
-
 const globalStats = [
-  { value: "9", label: "markets live" },
-  { value: "6", label: "currencies supported" },
-  { value: "24/7", label: "cross-border enquiries" },
-  { value: "180+", label: "verified brokers" },
+  { value: String(ENABLED_COUNTRIES.length), label: "browsable markets" },
+  { value: String(new Set(ENABLED_COUNTRIES.map(country => country.currency)).size), label: "listing currencies" },
+  { value: "Your brand", label: "broker profiles" },
+  { value: "Buyer matching", label: "deal preparation" },
 ];
 
 const subIndustries = [
@@ -63,21 +56,14 @@ const majorCities = ["Sydney", "Melbourne", "Auckland", "London", "New York", "L
 
 function Index() {
   const nav = useNavigate();
-  const [items, setItems] = useState<any[]>([]);
+  const { data } = useSuspenseQuery(publicListingsOptions({}));
+  const items = data.items.slice(0, 8);
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
-  const { code: market, choose } = useMarket();
+  const { choose } = useMarket();
   const [country, setCountry] = useState("");
 
-  useEffect(() => {
-    supabase.from("listings").select("*").eq("status", "active")
-      .order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(8)
-      .then(({ data }) => setItems(data ?? []));
-  }, []);
-
-  useEffect(() => { setCountry(market); }, [market]);
-
-  const display = items.length > 0 ? items : fallbackListings;
+  const display = items;
 
   function search(e: React.FormEvent) {
     e.preventDefault();
@@ -132,7 +118,7 @@ function Index() {
               Try the live demo
             </Link>
             <span className="text-sm text-muted-foreground">
-              Valuation, teaser, IM and matched buyers — in under a minute. No sign-up.
+              Financials, teaser, IM and buyer matching. No sign-up for the demo.
             </span>
           </div>
 
@@ -202,7 +188,7 @@ function Index() {
           <div className="flex items-end justify-between mb-6 gap-4">
             <div>
               <span className="micro-label">Marketplace</span>
-              <h2 className="text-2xl md:text-3xl font-medium tracking-tight mt-2">{items.length ? "Latest listings" : "Recommended for you"}</h2>
+              <h2 className="text-2xl md:text-3xl font-medium tracking-tight mt-2">Latest listings</h2>
             </div>
             <Link to="/listings" className="hidden sm:inline text-sm text-muted-foreground hover:text-foreground shrink-0">View all ›</Link>
           </div>
@@ -211,6 +197,7 @@ function Index() {
               <ListingCard key={l.id ?? idx} listing={l} />
             ))}
           </div>
+          {display.length===0&&<p className="text-muted-foreground">No public listings available yet.</p>}
           <div className="mt-10 text-center">
             <Link to="/listings" className="inline-flex items-center border border-foreground/20 px-8 py-3.5 text-sm font-medium hover:bg-foreground hover:text-background transition">
               View all listings →
@@ -244,7 +231,7 @@ function Index() {
               <div className="size-10 border border-border text-foreground grid place-items-center shrink-0"><Briefcase className="size-5" /></div>
               <div>
                 <h3 className="font-medium text-base tracking-tight">Buying & selling guides</h3>
-                <p className="text-sm text-muted-foreground mt-1">Step-by-step guides to due diligence, negotiation and settlement, localised for every market we operate in.</p>
+                <p className="text-sm text-muted-foreground mt-1">Guides to due diligence, negotiation and settlement. Confirm local requirements with your advisers.</p>
               </div>
             </Link>
           </div>

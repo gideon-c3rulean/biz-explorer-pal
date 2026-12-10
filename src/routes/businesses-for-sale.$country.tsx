@@ -10,6 +10,7 @@ import { pageMeta, SITE_URL } from "@/lib/seo";
 import { ENABLED_COUNTRIES, countrySlug, getCountryBySlug } from "@/lib/geo";
 import { INDUSTRIES } from "@/lib/plans";
 import { getMarketSearchContent } from "@/lib/market-search-content";
+import { marketCollectionAlternates } from '@/lib/search-indexing';
 import { Button } from "@/components/ui/button";
 import { Globe, ArrowRight } from "lucide-react";
 
@@ -22,19 +23,25 @@ export const Route = createFileRoute("/businesses-for-sale/$country")({
   loader: async ({ context, params, deps }) => {
     const country = getCountryBySlug(params.country);
     if (!country) throw notFound();
-    await context.queryClient.ensureQueryData(publicListingsOptions({ country: country.code, page: deps.page }));
+    const data = await context.queryClient.ensureQueryData(publicListingsOptions({ country: country.code, page: deps.page }));
+    return { empty: data.items.length === 0 };
   },
   errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/listings">Browse all markets</Link></main>,
   notFoundComponent: () => <main className="p-8"><h1>Market not found</h1><Link to="/listings">Browse all markets</Link></main>,
-  head: ({ params, match }) => {
+  head: ({ params, match, loaderData }) => {
     const c = getCountryBySlug(params.country);
     if (!c) return {};
     const path = `/businesses-for-sale/${countrySlug(c)}`;
-    return pageMeta({
+    const head = pageMeta({
       title: `Businesses for sale in ${c.name} — Utopia.Broker`,
       description: `Browse businesses and franchises for sale in ${c.name}. Filter by industry, ${c.regionLabel.toLowerCase()} and price — every listing priced in ${c.currency} with direct contact to the seller or broker.`,
       path: (match.search.page ?? 1) > 1 ? `${path}?page=${match.search.page}` : path,
     });
+    return {
+      ...head,
+      meta: [...head.meta.filter(meta => meta['property'] !== 'og:locale' && meta['property'] !== 'og:locale:alternate'), { property: 'og:locale', content: `en_${c.code}` }, ...(loaderData?.empty ? [{name:'robots',content:'noindex,follow'}] : [])],
+      links: [...head.links.filter(link => link['rel'] !== 'alternate'), ...marketCollectionAlternates(match.search.page ?? 1)],
+    };
   },
   component: MarketPage,
 });
