@@ -57,6 +57,13 @@
       "when": 1796863222645,
       "tag": "0007_payment_defaults_and_admin_revenue",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796863854906,
+      "tag": "0008_bind_public_photo_references_to_upload_owner",
+      "breakpoints": true
     }
   ]
 }

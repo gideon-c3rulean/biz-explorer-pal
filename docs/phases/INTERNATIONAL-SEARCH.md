@@ -29,7 +29,7 @@ Preview verification precedes publishing. Initial-render visibility is not proof
 
 ## Rollout status — 10 December 2026
 - Eight targeted tests passed; initial HTML contains 24 deal links on each tested market page. Browser checks passed for the US demo preset, buyer-book signup destination and 382px mobile layout. Sitemap returns 200 and includes the public demo. Preview build is OK.
-- Publication requested for the primary domain; deployment was scheduled, not yet confirmed live.
+- The international search updates were confirmed published at the primary domain on 10 December 2026.
 - Search Console connection was declined; no property setup or Google reporting was performed.
-- Publish reported two pre-existing critical security findings: public profile phone visibility and listing-image download policy. Review in Security; publication scheduling did not resolve these findings.
+- Completion pass restricted profile phones to owner reads and scoped public photo reads to same-owner active non-confidential inventory or public profile logos. Behavioral checks passed. The scanner still flags intended public-photo access; ignoring those exceptions requires approval.
 - Translation requires audience evidence; external ecosystem changes require access and approval. Post-release measurement needs fresh data after deployment.

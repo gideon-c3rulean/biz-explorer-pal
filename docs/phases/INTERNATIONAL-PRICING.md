@@ -17,3 +17,6 @@ United Kingdom, Singapore, Canada, United States and Australia first; New Zealan
 
 ## Approval inputs still required
 Approved fixed local amounts (or explicit approval of a conversion policy), applicable tax treatment, launch-ready countries, and any annual billing terms. Do not invent any of these to finish the interface.
+
+## Implementation status — 10 December 2026
+The private /market-readiness page exposes the existing catalogue and shared conversions, lists launch-review requirements and downloads a CSV. Only administrators can read it. The approved administrator downloaded the review and the UK Base total matched 12,480 minor units. No fixed local prices, annual terms or market-launch approvals were fabricated. The production legacy checkout still uses its existing duplicated catalogue; migrating it awaits the verified-payment release gate.
