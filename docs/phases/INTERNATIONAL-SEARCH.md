@@ -26,3 +26,10 @@ Preview verification precedes publishing. Initial-render visibility is not proof
 - Existing US, Singapore, Ireland and South Africa pages have country-specific buying guidance and links to the broker demo and acquisition criteria. No new prices, market facts, regulatory claims or deal verification are invented.
 - Demo is included in the existing sitemap. Anonymous sitemap reads now handle opaque publishable keys, exclude confidential listings and return 503 instead of silently serving partial XML on query errors. Existing page-specific updated_at lastmod sources are preserved.
 - Publication and Search Console authorization remain rollout gates.
+
+## Rollout status — 10 December 2026
+- Eight targeted tests passed; initial HTML contains 24 deal links on each tested market page. Browser checks passed for the US demo preset, buyer-book signup destination and 382px mobile layout. Sitemap returns 200 and includes the public demo. Preview build is OK.
+- Publication requested for the primary domain; deployment was scheduled, not yet confirmed live.
+- Search Console connection was declined; no property setup or Google reporting was performed.
+- Publish reported two pre-existing critical security findings: public profile phone visibility and listing-image download policy. Review in Security; publication scheduling did not resolve these findings.
+- Translation requires audience evidence; external ecosystem changes require access and approval. Post-release measurement needs fresh data after deployment.

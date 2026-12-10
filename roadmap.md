@@ -17,6 +17,6 @@
 - [ ] Phase 10: international search acquisition — implement existing recommendations without changing commercial market approvals.
   - [x] 10A: server-render paginated public marketplace and country inventory; identify seeded demonstrations and exclude confidential deals from these public collections.
   - [x] 10B: strengthen existing US broker demo and Singapore, Ireland and South Africa country content with verified capabilities and clearly fictional examples; include demo in sitemap.
-  - [ ] 10C: connect Search Console and verify international query/country performance — requires account authorization.
+  - [ ] 10C: connect Search Console and verify international query/country performance — connection declined; waiting for authorization.
   - [ ] 10D: add genuine translations only after audience evidence; ecosystem backlink changes require external-site access and approval.
-  - [ ] 10E: publish approved changes, then compare international search visits and enquiries.
+  - [ ] 10E: publish approved changes, then compare international search visits and enquiries — publication requested 10 December 2026; deployment confirmation and post-release data pending.
