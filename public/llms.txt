@@ -1,0 +1,13 @@
+# Utopia.Broker
+
+> International business marketplace and broker tools for preparing reviewed deal packs and matching a broker's own buyer book.
+
+## Public pages
+- [Marketplace](https://utopia.broker/listings): Paginated public, non-confidential business listings. Listings explicitly labelled demonstration are fictional examples, not verified opportunities.
+- [Broker software demo](https://utopia.broker/demo): Financial document uploads, fictional buyer-matching examples and downloadable deal deliverables.
+- [Business brokers](https://utopia.broker/brokers): Public brokerage profiles and listings.
+- [Pricing](https://utopia.broker/pricing): Existing catalogue; international currencies are indicative conversions rather than separately approved fixed local prices.
+- [Sitemap](https://utopia.broker/sitemap.xml): Public page and listing URLs.
+
+## Important limitations
+Financial and AI-generated material requires broker review. Buyer matching is not a guarantee of qualified enquiries or sales. Private accounts, buyer books, confidential documents and internal administration are not public resources.

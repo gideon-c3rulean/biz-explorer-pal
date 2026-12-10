@@ -1223,14 +1223,14 @@ export type Database = {
           p_amount: number
           p_boosted: number
           p_currency: string
-          p_customer_id: string
+          p_customer_id?: string
           p_event_id: string
           p_kind: string
-          p_period_end: string
+          p_period_end?: string
           p_plan_code: string
           p_session_id: string
           p_standard: number
-          p_subscription_id: string
+          p_subscription_id?: string
           p_user_id: string
         }
         Returns: boolean
@@ -1278,6 +1278,14 @@ export type Database = {
       create_own_brokerage: {
         Args: { p_country: string; p_name: string }
         Returns: string
+      }
+      get_admin_revenue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_minor: number
+          currency: string
+          purchase_count: number
+        }[]
       }
       get_buyer_demand: {
         Args: { p_industry?: string; p_state?: string }

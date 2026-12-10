@@ -30,6 +30,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as AuthenticatedAcquisitionAdminRouteImport } from './routes/_authenticated/acquisition-admin'
 import { Route as AuthenticatedImportListingsRouteImport } from './routes/_authenticated/import-listings'
+import { Route as AuthenticatedMarketReadinessRouteImport } from './routes/_authenticated/market-readiness'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
@@ -149,6 +150,12 @@ const AuthenticatedImportListingsRoute =
     path: '/import-listings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMarketReadinessRoute =
+  AuthenticatedMarketReadinessRouteImport.update({
+    id: '/market-readiness',
+    path: '/market-readiness',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -232,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/valuation': typeof ValuationRoute
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
+  '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -266,6 +274,7 @@ export interface FileRoutesByTo {
   '/valuation': typeof ValuationRoute
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
+  '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -302,6 +311,7 @@ export interface FileRoutesById {
   '/valuation': typeof ValuationRoute
   '/_authenticated/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/_authenticated/import-listings': typeof AuthenticatedImportListingsRoute
+  '/_authenticated/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/acquisition-admin'
     | '/import-listings'
+    | '/market-readiness'
     | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -372,6 +383,7 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/acquisition-admin'
     | '/import-listings'
+    | '/market-readiness'
     | '/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -407,6 +419,7 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/_authenticated/acquisition-admin'
     | '/_authenticated/import-listings'
+    | '/_authenticated/market-readiness'
     | '/_authenticated/onboarding'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
@@ -603,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedImportListingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/market-readiness': {
+      id: '/_authenticated/market-readiness'
+      path: '/market-readiness'
+      fullPath: '/market-readiness'
+      preLoaderRoute: typeof AuthenticatedMarketReadinessRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -693,12 +713,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcquisitionAdminRoute: typeof AuthenticatedAcquisitionAdminRoute
   AuthenticatedImportListingsRoute: typeof AuthenticatedImportListingsRoute
+  AuthenticatedMarketReadinessRoute: typeof AuthenticatedMarketReadinessRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAcquisitionAdminRoute: AuthenticatedAcquisitionAdminRoute,
   AuthenticatedImportListingsRoute: AuthenticatedImportListingsRoute,
+  AuthenticatedMarketReadinessRoute: AuthenticatedMarketReadinessRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
 }
 

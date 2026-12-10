@@ -42,7 +42,7 @@ export function safeReturnPath(path: string | undefined, fallback = '/dashboard'
   return path?.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : fallback;
 }
 export const CONCIERGE_KNOWLEDGE = {
-  capabilities: ['Marketplace listings', 'Buyer Book CSV/Excel upload and buyer matching', 'AI Deal Desk listing copy, anonymous teaser, information memorandum, financials and outreach', 'PDF, Word, Excel and email deliverables', 'Firm-branded documents and public microsite', 'Enquiries, NDAs and deal documents'],
+  capabilities: ['Marketplace listings', 'CSV/Excel listing import with saved validation reports and credit-backed draft confirmation', 'Buyer Book CSV/Excel upload and buyer matching', 'AI Deal Desk listing copy, anonymous teaser, information memorandum, financials and outreach', 'PDF, Word, Excel and email deliverables', 'Firm-branded documents and public microsite', 'Enquiries, NDAs and deal documents'],
   limitations: ['No guaranteed enquiries or sales', 'No automatic subscription upgrades', 'No negotiated discounts or annual pricing', 'Financial outputs require broker review, not professional advice', 'Listing publication requires existing platform requirements', 'International prices are indicative conversions, not approved fixed market prices', 'Support tickets are saved in the app; email follow-ups are not enabled'],
   plans: SUB_PLANS,
   markets: ENABLED_COUNTRIES.map(c => ({ code: c.code, name: c.name, currency: c.currency })),

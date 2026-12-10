@@ -31,3 +31,7 @@
 ## Import and administrator boundaries
 - Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.
 - Administrator privileges live in user_roles; every administration function checks has_role through the caller client before loading a privileged client.
+
+## Verified billing and readiness
+- The new webhook validates signed provider events and catalogue amounts before an atomic private payment transaction; the legacy activation path stays in place until signed live integration passes its release gate.
+- Market-readiness screens only project existing catalogue conversions and approval requirements; they cannot grant launch readiness or change commercial prices.
