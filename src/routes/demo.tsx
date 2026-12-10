@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,22 +14,10 @@ import { extractFinancialFile } from "@/lib/file-extract";
 import { slugify, exportPdf, exportDocx, exportXlsx, exportEml, type DocMeta } from "@/lib/deliverables";
 
 export const Route = createFileRoute("/demo")({
-  head: () => ({
-    meta: [
-      { title: "Interactive demo — turn financials into qualified buyers | Utopia.Broker" },
-      {
-        name: "description",
-        content:
-          "Try the Utopia.Broker deal desk live. Enter a business and its numbers, and watch the AI build the valuation, teaser, information memorandum and a scored buyer shortlist.",
-      },
-      { property: "og:title", content: "Interactive demo — Utopia.Broker deal desk" },
-      {
-        property: "og:description",
-        content: "Enter a business and its numbers. Watch AI produce the valuation, teaser, IM and matched buyers in under a minute.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+  head: () => pageMeta({
+    title: "Business broker software demo — buyer matching & deal packs | Utopia.Broker",
+    description: "Try Utopia.Broker’s business broker software: upload PDF or Excel financials, explore example buyer matches and download a teaser, information memorandum and financial workbook. No sign-up required.",
+    path: "/demo",
   }),
   component: Demo,
 });
@@ -258,14 +247,19 @@ function Demo() {
           <div className="mx-auto max-w-6xl px-4 py-14">
             <span className="micro-label text-[color:var(--brand)]">Live demo</span>
             <h1 className="mt-4 max-w-3xl text-3xl md:text-5xl font-medium leading-[1.08] tracking-tight">
-              From financials to qualified buyers.
-              <span className="block text-muted-foreground">Automatically.</span>
+              Business broker software.
+              <span className="block text-muted-foreground">From financials to buyer matches.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-[15px] text-muted-foreground">
-              Enter a business and its numbers — real or one of ours. The deal desk normalises the earnings, sets a
-              valuation range, writes the teaser and information memorandum, and scores the buyer mandates that fit.
-              No sign-up.
+              Upload PDF or Excel financials, or choose a sample business in Sydney, Auckland or Austin.
+              Review an AI-generated valuation, teaser, information memorandum and scored example buyer mandates,
+              then download the deal pack. No sign-up required.
             </p>
+            <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Sample businesses and buyer mandates are fictional. AI-generated financials and valuations are drafts for review, not verified advice or introductions to real buyers.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Button asChild><Link to="/auth" search={{ mode: "signup", redirect: "/buyer-book" }}>Match your own buyer book</Link></Button>
+              <Link to="/pricing" className="text-sm text-brand underline underline-offset-4">Compare plans</Link>
+            </div>
           </div>
         </section>
 

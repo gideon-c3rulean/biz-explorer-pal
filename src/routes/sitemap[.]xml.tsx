@@ -20,6 +20,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/", changefreq: "daily", priority: "1.0" },
           { path: "/listings", changefreq: "hourly", priority: "0.9" },
           { path: "/brokers", changefreq: "weekly", priority: "0.8" },
+          { path: "/demo", changefreq: "monthly", priority: "0.8" },
           { path: "/pricing", changefreq: "monthly", priority: "0.7" },
           { path: "/valuation", changefreq: "monthly", priority: "0.7" },
           { path: "/advice", changefreq: "weekly", priority: "0.6" },
@@ -33,11 +34,18 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         try {
           const { createClient } = await import("@supabase/supabase-js");
-          const url = process.env.SUPABASE_URL;
-          const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-          if (url && key) {
+          const url = process.env["SUPABASE_URL"];
+          const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+          if (!url || !key) throw new Error("Public sitemap configuration unavailable");
+          {
             const supa = createClient(url, key, {
               auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+              global: { fetch: (input, init) => {
+                const headers = new Headers(init?.headers);
+                if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+                headers.set("apikey", key);
+                return fetch(input, { ...init, headers });
+              } },
             });
             // PostgREST caps a response at 1000 rows, so page through the
             // catalogue up to the sitemap ceiling.
@@ -45,12 +53,14 @@ export const Route = createFileRoute("/sitemap.xml")({
             const MAX_LISTING_URLS = 40000;
             const listings: Array<{ slug: string | null; updated_at: string | null }> = [];
             for (let from = 0; from < MAX_LISTING_URLS; from += PAGE) {
-              const { data: page } = await supa
+              const { data: page, error } = await supa
                 .from("listings")
                 .select("slug, updated_at")
                 .eq("status", "active")
+                .eq("is_confidential", false)
                 .order("updated_at", { ascending: false })
                 .range(from, from + PAGE - 1);
+              if (error) throw new Error("Public listing sitemap read failed");
               if (!page || page.length === 0) break;
               listings.push(...page);
               if (page.length < PAGE) break;
@@ -64,11 +74,12 @@ export const Route = createFileRoute("/sitemap.xml")({
                 priority: "0.8",
               });
             }
-            const { data: brokers } = await supa
+            const { data: brokers, error: brokerError } = await supa
               .from("profiles")
               .select("user_id, updated_at")
               .eq("account_type", "broker")
               .limit(5000);
+            if (brokerError) throw new Error("Public broker sitemap read failed");
             for (const b of brokers ?? []) {
               entries.push({
                 path: `/brokers/${b.user_id}`,
@@ -80,6 +91,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           }
         } catch (e) {
           console.error("sitemap dynamic fetch failed", e);
+          return new Response("Sitemap temporarily unavailable", { status: 503, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
         }
 
         // One <url> per (entry × live locale), each carrying xhtml:link

@@ -9,6 +9,8 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { pageMeta, SITE_URL } from "@/lib/seo";
 import { ENABLED_COUNTRIES, countrySlug, getCountryBySlug } from "@/lib/geo";
 import { INDUSTRIES } from "@/lib/plans";
+import { getMarketSearchContent } from "@/lib/market-search-content";
+import { Button } from "@/components/ui/button";
 import { Globe, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/businesses-for-sale/$country")({
@@ -45,6 +47,7 @@ function MarketPage() {
   if (!c) return null;
   const { items, total } = data;
   const path = `/businesses-for-sale/${countrySlug(c)}`;
+  const marketContent = getMarketSearchContent(c.code);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -158,6 +161,24 @@ function MarketPage() {
           </div>
         </section>
 
+        {marketContent && (
+          <section className="border-b border-border">
+            <div className="mx-auto max-w-7xl px-4 py-12 grid gap-10 md:grid-cols-2">
+              <div>
+                <h2 className="text-xl font-semibold">{marketContent.title}</h2>
+                <p className="mt-4 text-sm leading-7 text-muted-foreground">{marketContent.buyer}</p>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">Demonstration listings show example businesses, not opportunities available for purchase. Confirm availability and financial information directly with the seller of any genuine listing.</p>
+                <Link to="/buyer-profile" className="mt-4 inline-block text-sm text-brand underline underline-offset-4">Set your acquisition criteria</Link>
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold">For business brokers in {c.name}</h2>
+                <p className="mt-4 text-sm leading-7 text-muted-foreground">{marketContent.broker}</p>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">Explore the workflow with fictional examples before using your own records. Review all AI-generated figures and documents before sending them to a buyer.</p>
+                <Button asChild className="mt-5"><Link to="/demo">Try the broker software demo</Link></Button>
+              </div>
+            </div>
+          </section>
+        )}
         <section className="mx-auto max-w-7xl px-4 py-12">
           <h2 className="text-lg font-semibold mb-4">Other markets</h2>
           <div className="flex flex-wrap gap-3 text-sm">

@@ -20,3 +20,9 @@ Grow international discovery for the existing broker tools and marketplace, guid
 
 ## Release gates
 Preview verification precedes publishing. Initial-render visibility is not proof of Google indexing. Seeded inventory must never be represented as genuine deals. International search reach does not approve new commercial launch markets or local fixed prices.
+
+## 10B — Second iteration
+- Existing demo now names the broker-software workflow and available financial uploads/downloads, separates example buyer mandates from real buyers, and links directly to buyer-book signup.
+- Existing US, Singapore, Ireland and South Africa pages have country-specific buying guidance and links to the broker demo and acquisition criteria. No new prices, market facts, regulatory claims or deal verification are invented.
+- Demo is included in the existing sitemap. Anonymous sitemap reads now handle opaque publishable keys, exclude confidential listings and return 503 instead of silently serving partial XML on query errors. Existing page-specific updated_at lastmod sources are preserved.
+- Publication and Search Console authorization remain rollout gates.

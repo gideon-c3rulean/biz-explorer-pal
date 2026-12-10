@@ -20,3 +20,6 @@
 ## Public search inventory
 - Public collection routes share a paginated anonymous server read and Query cache; project safe card fields only and exclude confidential listings so search rendering cannot expose private deal data.
 - Mark seeded demonstration inventory from its existing explicit description; never treat seeded deals as verified commercial opportunities.
+
+- Country search guidance is supplied by one browser-safe content module and links to existing workflows; avoid duplicating country routes or making unverified local commercial claims.
+- Sitemap reads use anonymous public access, exclude confidential inventory and fail visibly on query errors; lastmod remains sourced from page-specific content timestamps.
