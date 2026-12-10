@@ -41,6 +41,7 @@ import { Route as BusinessesForSaleCountryRouteImport } from './routes/businesse
 import { Route as DealsIdRouteImport } from './routes/deals.$id'
 import { Route as EditIdRouteImport } from './routes/edit.$id'
 import { Route as FirmSlugRouteImport } from './routes/firm.$slug'
+import { Route as ForBrokersCountryRouteImport } from './routes/for-brokers.$country'
 import { Route as ListingsIndexRouteImport } from './routes/listings/index'
 import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
@@ -211,6 +212,11 @@ const FirmSlugRoute = FirmSlugRouteImport.update({
   path: '/firm/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForBrokersCountryRoute = ForBrokersCountryRouteImport.update({
+  id: '/for-brokers/$country',
+  path: '/for-brokers/$country',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListingsIndexRoute = ListingsIndexRouteImport.update({
   id: '/listings/',
   path: '/listings/',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/firm/$slug': typeof FirmSlugRoute
+  '/for-brokers/$country': typeof ForBrokersCountryRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/firm/$slug': typeof FirmSlugRoute
+  '/for-brokers/$country': typeof ForBrokersCountryRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
   '/brokers': typeof BrokersIndexRoute
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/deals/$id': typeof DealsIdRoute
   '/edit/$id': typeof EditIdRoute
   '/firm/$slug': typeof FirmSlugRoute
+  '/for-brokers/$country': typeof ForBrokersCountryRoute
   '/listings/$slug': typeof ListingsSlugRoute
   '/report/$token': typeof ReportTokenRoute
   '/brokers/': typeof BrokersIndexRoute
@@ -386,6 +395,7 @@ export interface FileRouteTypes {
     | '/deals/$id'
     | '/edit/$id'
     | '/firm/$slug'
+    | '/for-brokers/$country'
     | '/listings/$slug'
     | '/report/$token'
     | '/brokers/'
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/deals/$id'
     | '/edit/$id'
     | '/firm/$slug'
+    | '/for-brokers/$country'
     | '/listings/$slug'
     | '/report/$token'
     | '/brokers'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/deals/$id'
     | '/edit/$id'
     | '/firm/$slug'
+    | '/for-brokers/$country'
     | '/listings/$slug'
     | '/report/$token'
     | '/brokers/'
@@ -496,6 +508,7 @@ export interface RootRouteChildren {
   DealsIdRoute: typeof DealsIdRoute
   EditIdRoute: typeof EditIdRoute
   FirmSlugRoute: typeof FirmSlugRoute
+  ForBrokersCountryRoute: typeof ForBrokersCountryRoute
   ListingsSlugRoute: typeof ListingsSlugRoute
   ReportTokenRoute: typeof ReportTokenRoute
   BrokersIndexRoute: typeof BrokersIndexRoute
@@ -730,6 +743,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FirmSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/for-brokers/$country': {
+      id: '/for-brokers/$country'
+      path: '/for-brokers/$country'
+      fullPath: '/for-brokers/$country'
+      preLoaderRoute: typeof ForBrokersCountryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listings/': {
       id: '/listings/'
       path: '/listings'
@@ -816,6 +836,7 @@ const rootRouteChildren: RootRouteChildren = {
   DealsIdRoute: DealsIdRoute,
   EditIdRoute: EditIdRoute,
   FirmSlugRoute: FirmSlugRoute,
+  ForBrokersCountryRoute: ForBrokersCountryRoute,
   ListingsSlugRoute: ListingsSlugRoute,
   ReportTokenRoute: ReportTokenRoute,
   BrokersIndexRoute: BrokersIndexRoute,
