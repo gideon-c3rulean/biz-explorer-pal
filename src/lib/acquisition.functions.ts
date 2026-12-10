@@ -29,11 +29,12 @@ export const getAcquisitionWorkspace = createServerFn({ method: 'GET' }).middlew
      s.from('ai_messages').select('id,role,content,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(30),
      s.from('ai_proposals').select('*').eq('user_id',uid).order('created_at',{ascending:false}).limit(5),
      s.from('support_tickets').select('id,subject,status,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(10),
+     s.from('brokerage_verifications').select('status,reviewed_at').eq('user_id',uid).maybeSingle(),
      s.auth.getUser(),
    ]);
-   const [lead, profile, brand, all, published, messages, proposals, tickets, auth] = results;
-   if ([lead,profile,brand,all,published,messages,proposals,tickets].some(r=>r.error)) throw new Error('Your workspace could not be loaded. Please try again.');
-   return { lead:lead.data, profile:profile.data, brand:brand.data, listingCount:all.count ?? 0, publishedCount:published.count ?? 0, messages:(messages.data ?? []).reverse(), proposals:proposals.data ?? [], tickets:tickets.data ?? [], emailVerified:!!auth.data.user?.email_confirmed_at };
+   const [lead, profile, brand, all, published, messages, proposals, tickets, verification, auth] = results;
+   if ([lead,profile,brand,all,published,messages,proposals,tickets,verification].some(r=>r.error)) throw new Error('Your workspace could not be loaded. Please try again.');
+   return { lead:lead.data, profile:profile.data, brand:brand.data, listingCount:all.count ?? 0, publishedCount:published.count ?? 0, messages:(messages.data ?? []).reverse(), proposals:proposals.data ?? [], tickets:tickets.data ?? [], verification:verification.data ?? null, emailVerified:!!auth.data.user?.email_confirmed_at };
  });
 
 export const qualifyBroker = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth])

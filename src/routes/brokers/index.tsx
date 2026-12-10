@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { Globe, MapPinned } from "lucide-react";
+import { VerifiedBadge } from "@/components/site/VerifiedBadge";
 
 export const Route = createFileRoute("/brokers/")({
   head: () => {
@@ -38,6 +39,7 @@ type BrokerRow = {
   bio: string | null;
   website: string | null;
   logo_url: string | null;
+  verified: boolean;
   listingCount: number;
 };
 
@@ -50,7 +52,7 @@ function BrokersPage() {
       try {
         const { data: profiles } = await supabase
           .from("public_profiles")
-          .select("user_id, full_name, company_name, bio, website, logo_url")
+          .select("user_id, full_name, company_name, bio, website, logo_url, verified")
           .eq("account_type", "broker")
           .order("created_at", { ascending: true });
         const rows = (profiles ?? []).filter((p): p is typeof p & { user_id: string } => typeof p.user_id === "string");
@@ -63,7 +65,7 @@ function BrokersPage() {
             .in("owner_id", rows.map((r) => r.user_id));
           for (const l of listings ?? []) counts[l.owner_id] = (counts[l.owner_id] ?? 0) + 1;
         }
-        setBrokers(rows.map((r) => ({ ...r, listingCount: counts[r.user_id] ?? 0 })));
+        setBrokers(rows.map((r) => ({ ...r, verified: r.verified ?? false, listingCount: counts[r.user_id] ?? 0 })));
       } catch { /* network failure — show empty state */ }
       setLoading(false);
     })();
@@ -124,8 +126,9 @@ function BrokersPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="font-semibold truncate flex items-center gap-1.5 group-hover:text-brand">
-                        {name}
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-semibold group-hover:text-brand">{name}</span>
+                        {b.verified && <VerifiedBadge />}
                       </div>
                       {b.company_name && b.full_name && (
                         <div className="text-xs text-muted-foreground truncate">{b.full_name}</div>

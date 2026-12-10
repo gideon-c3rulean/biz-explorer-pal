@@ -7,7 +7,8 @@
 - [ ] Phase 3B: concierge now links to persisted recommendation, listing-import and buyer-book actions; direct verified checkout and follow-up orchestration remain blocked by payment configuration and email service.
 - [ ] Phase 4: signed payment endpoint and atomic deduplication ledger prepared; signing-secret request declined, so live provider-event tests and production replacement remain blocked.
 - [ ] Phase 4B: private downloadable market-readiness catalogue delivered; fixed local prices/conversion policy, taxes and commercial launch approvals remain required.
-- [ ] Phase 5: shared brokerage assets and verification — waiting for asset-transfer approval and verification requirements.
+- [x] Phase 5A: LinkedIn company-page verification — a firm submits its LinkedIn company page, an administrator approves or rejects it, and only an approved row marks the firm verified on public profiles; submission, admin review and the public badge verified end to end.
+- [ ] Phase 5B: shared brokerage assets — waiting for asset-transfer approval.
 - [x] Phase 6: durable CSV/Excel listing import, server validation, downloadable review, atomic credit-backed draft creation and retry safety; signed-in flow and mobile verified.
 - [ ] Phase 7: lifecycle follow-ups — waiting for email service, verified sender and consent policy.
 - [x] Phase 8: private acquisition, currency-separated recorded revenue and support dashboard; approved Hello@utopiacapfin.com access verified, non-admin denied.
@@ -32,5 +33,5 @@
 - [ ] Photo policy scan exceptions: intentional public photos now require same-owner active non-confidential references; behavioral privacy checks passed, but scanner exceptions require user approval.
 - [ ] Current completion-pass code publication: preview verified; not yet requested while security review is outstanding.
 - [ ] Full acceptance: real signed payment events, subscription renewals/refunds and email events cannot be verified without configured services.
-- [ ] Brokerage transfers/verification: waiting for asset-transfer approval and verification evidence requirements.
+- [ ] Brokerage transfers: waiting for asset-transfer approval. Verification evidence is settled — a LinkedIn company page approved by an administrator.
 - [ ] Email notifications: no sender domain configured; marketing lifecycle campaigns also require a dedicated marketing service and approved consent rules.

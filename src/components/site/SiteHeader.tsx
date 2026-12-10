@@ -57,6 +57,7 @@ export function SiteHeader() {
             <>
               <Link to="/deal-desk" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Deal Desk</Link>
               <Link to="/buyer-book" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Buyer Book</Link>
+              <Link to="/verification" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Verification</Link>
               <Link to="/onboarding" className="hidden 2xl:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Get started</Link>
               <Link to="/dashboard" className="hidden lg:inline whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">Dashboard</Link>
               <span className="hidden lg:inline h-5 w-px bg-border" />
@@ -94,6 +95,7 @@ export function SiteHeader() {
                   <Link to="/deal-desk" onClick={() => setMenuOpen(false)} className="py-2">Deal Desk</Link>
                   <Link to="/buyer-book" onClick={() => setMenuOpen(false)} className="py-2">Buyer Book</Link>
                   <Link to="/branding" onClick={() => setMenuOpen(false)} className="py-2">Branding</Link>
+                  <Link to="/verification" onClick={() => setMenuOpen(false)} className="py-2">Firm verification</Link>
                   <Link to="/import-listings" onClick={() => setMenuOpen(false)} className="py-2">Listing imports</Link>
                   {isAdmin && <Link to="/market-readiness" onClick={() => setMenuOpen(false)} className="py-2">International pricing review</Link>}
                   {isAdmin && <Link to="/acquisition-admin" onClick={() => setMenuOpen(false)} className="py-2">Acquisition administration</Link>}

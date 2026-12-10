@@ -49,6 +49,7 @@ function Onboarding() {
   const checklist = [
     { label: 'Verify your email', done: data.emailVerified, to: '/account' as const },
     { label: 'Confirm brokerage details', done: !!lead?.brokerage_name, to: '/onboarding' as const },
+    { label: 'Verify your firm on LinkedIn', done: data.verification?.status === 'approved', to: '/verification' as const },
     { label: 'Complete your broker profile', done: !!(data.profile?.full_name && data.profile?.bio), to: '/account' as const },
     { label: 'Add your firm logo', done: !!(data.brand?.logo_url || data.profile?.logo_url), to: '/branding' as const },
     { label: 'Add contact information', done: !!(data.profile?.phone || data.brand?.contact_email), to: '/account' as const },

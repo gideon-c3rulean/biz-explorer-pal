@@ -27,6 +27,7 @@
 ## Private profiles and public media
 - Public pages read only the safe public_profiles view; profiles stays owner-readable, so private phone numbers cannot leak through a broad table policy.
 - Public storage reads require a photo reference from active non-confidential inventory or a public profile logo; owners retain read access to their own uploads.
+- Brokerage verification is administrator-owned: the public verified flag comes only from an approved row in brokerage_verifications surfaced through public_profiles, so no browser, AI or self-declared path can grant it.
 
 ## Import and administrator boundaries
 - Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.

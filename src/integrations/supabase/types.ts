@@ -258,6 +258,52 @@ export type Database = {
         }
         Relationships: []
       }
+      brokerage_verifications: {
+        Row: {
+          created_at: string
+          firm_name: string
+          id: string
+          linkedin_company_url: string
+          linkedin_profile_url: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          website_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          firm_name: string
+          id?: string
+          linkedin_company_url: string
+          linkedin_profile_url?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          website_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          firm_name?: string
+          id?: string
+          linkedin_company_url?: string
+          linkedin_profile_url?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
       buyer_criteria: {
         Row: {
           active: boolean
@@ -1187,6 +1233,7 @@ export type Database = {
           logo_url: string | null
           updated_at: string | null
           user_id: string | null
+          verified: boolean | null
           website: string | null
         }
         ComputedFields: never
@@ -1200,6 +1247,7 @@ export type Database = {
           logo_url?: string | null
           updated_at?: string | null
           user_id?: string | null
+          verified?: never
           website?: string | null
         }
         Update: {
@@ -1212,6 +1260,7 @@ export type Database = {
           logo_url?: string | null
           updated_at?: string | null
           user_id?: string | null
+          verified?: never
           website?: string | null
         }
         Relationships: []

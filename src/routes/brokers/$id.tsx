@@ -5,13 +5,14 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { ListingCard } from "@/components/site/ListingCard";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
+import { VerifiedBadge } from "@/components/site/VerifiedBadge";
 import { Globe } from "lucide-react";
 
 export const Route = createFileRoute("/brokers/$id")({
   loader: async ({ params }) => {
     const { data: broker, error } = await supabase
       .from("public_profiles")
-      .select("user_id, account_type, full_name, company_name, bio, website, logo_url")
+      .select("user_id, account_type, full_name, company_name, bio, website, logo_url, verified")
       .eq("user_id", params.id)
       .eq("account_type", "broker")
       .maybeSingle();
@@ -88,6 +89,7 @@ function BrokerProfile() {
             <div className="min-w-0">
               <h1 className="text-2xl md:text-3xl font-semibold flex items-center gap-2">
                 {name}
+                {broker.verified && <VerifiedBadge />}
               </h1>
               <p className="text-white/70 text-sm mt-1">
                 Business broker{broker.company_name && broker.full_name ? ` · ${broker.full_name}` : ""} · {listings.length} active listing{listings.length === 1 ? "" : "s"}

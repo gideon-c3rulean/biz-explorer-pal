@@ -32,6 +32,7 @@ import { Route as AuthenticatedAcquisitionAdminRouteImport } from './routes/_aut
 import { Route as AuthenticatedImportListingsRouteImport } from './routes/_authenticated/import-listings'
 import { Route as AuthenticatedMarketReadinessRouteImport } from './routes/_authenticated/market-readiness'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedVerificationRouteImport } from './routes/_authenticated/verification'
 import { Route as BrokersIndexRouteImport } from './routes/brokers/index'
 import { Route as BrokersIdRouteImport } from './routes/brokers/$id'
 import { Route as BusinessesForSaleCountryRouteImport } from './routes/businesses-for-sale.$country'
@@ -161,6 +162,12 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVerificationRoute =
+  AuthenticatedVerificationRouteImport.update({
+    id: '/verification',
+    path: '/verification',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const BrokersIndexRoute = BrokersIndexRouteImport.update({
   id: '/brokers/',
   path: '/brokers/',
@@ -241,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/verification': typeof AuthenticatedVerificationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -276,6 +284,7 @@ export interface FileRoutesByTo {
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/verification': typeof AuthenticatedVerificationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -313,6 +322,7 @@ export interface FileRoutesById {
   '/_authenticated/import-listings': typeof AuthenticatedImportListingsRoute
   '/_authenticated/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/verification': typeof AuthenticatedVerificationRoute
   '/brokers/$id': typeof BrokersIdRoute
   '/businesses-for-sale/$country': typeof BusinessesForSaleCountryRoute
   '/deals/$id': typeof DealsIdRoute
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
+    | '/verification'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
+    | '/verification'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -421,6 +433,7 @@ export interface FileRouteTypes {
     | '/_authenticated/import-listings'
     | '/_authenticated/market-readiness'
     | '/_authenticated/onboarding'
+    | '/_authenticated/verification'
     | '/brokers/$id'
     | '/businesses-for-sale/$country'
     | '/deals/$id'
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/verification': {
+      id: '/_authenticated/verification'
+      path: '/verification'
+      fullPath: '/verification'
+      preLoaderRoute: typeof AuthenticatedVerificationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/brokers/': {
       id: '/brokers/'
       path: '/brokers'
@@ -715,6 +735,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedImportListingsRoute: typeof AuthenticatedImportListingsRoute
   AuthenticatedMarketReadinessRoute: typeof AuthenticatedMarketReadinessRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedVerificationRoute: typeof AuthenticatedVerificationRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -722,6 +743,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedImportListingsRoute: AuthenticatedImportListingsRoute,
   AuthenticatedMarketReadinessRoute: AuthenticatedMarketReadinessRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedVerificationRoute: AuthenticatedVerificationRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
