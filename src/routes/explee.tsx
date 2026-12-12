@@ -101,22 +101,22 @@ function ExpleePage() {
 
       <main>
         {stage === 'choose' && (
-          <section className="mx-auto max-w-5xl px-5 py-8 md:py-14">
+          <section className="mx-auto max-w-5xl px-5 py-5 md:py-14">
             <p className="text-sm font-medium text-brand">Choose your journey</p>
-            <h1 className="mt-3 text-3xl font-medium md:text-4xl">Your next business opportunity starts here.</h1>
-            <p className="mt-3 text-muted-foreground">One platform to grow your brokerage or put your business in front of buyers. Get started online, choose the service you need and manage everything in one place.</p>
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
-              <Button variant="outline" disabled={busy} onClick={() => choose('broker')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-6 text-left hover:border-brand">
-                <Building2 className="size-7 text-brand" />
-                <h2 className="mt-5 text-2xl font-semibold">I’m a business broker</h2>
-                <p className="mt-3 leading-7 text-muted-foreground">Build your brokerage profile, publish business listings, manage buyer enquiries and grow your business with one integrated platform.</p>
-                <p className="mt-4 text-sm text-muted-foreground">Free account · Plans from A$99/month + GST</p><span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Grow my brokerage<ArrowRight className="size-4" /></span>
+            <h1 className="mt-2 text-2xl font-medium md:text-4xl">Your next business opportunity starts here.</h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground md:text-base">One platform to grow your brokerage or put your business in front of buyers. Get started online, choose the service you need and manage everything in one place.</p>
+            <div className="mt-5 grid gap-3 md:grid-cols-2 md:gap-5">
+              <Button variant="outline" disabled={busy} onClick={() => choose('broker')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-4 text-left hover:border-brand md:p-7">
+                <Building2 className="hidden size-7 text-brand md:block" />
+                <h2 className="text-xl font-semibold md:mt-5 md:text-2xl">I’m a business broker</h2>
+                <p className="mt-3 hidden leading-7 text-muted-foreground md:block">Build your brokerage profile, publish business listings, manage buyer enquiries and grow your business with one integrated platform.</p>
+                <p className="mt-2 text-xs text-muted-foreground md:mt-4 md:text-sm">Free account · Plans from A$99/month + GST</p><span className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand md:mt-6">Grow my brokerage<ArrowRight className="size-4" /></span>
               </Button>
-              <Button variant="outline" disabled={busy} onClick={() => choose('private_seller')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-6 text-left hover:border-brand">
-                <Store className="size-7 text-brand" />
-                <h2 className="mt-5 text-2xl font-semibold">I’m selling a business</h2>
-                <p className="mt-3 leading-7 text-muted-foreground">Advertise your business directly to buyers, prepare your listing and manage enquiries without paying a sale commission.</p>
-                <p className="mt-4 text-sm text-muted-foreground">A$249 including GST · 180 days · One-time payment</p><span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Advertise my business<ArrowRight className="size-4" /></span>
+              <Button variant="outline" disabled={busy} onClick={() => choose('private_seller')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-4 text-left hover:border-brand md:p-7">
+                <Store className="hidden size-7 text-brand md:block" />
+                <h2 className="text-xl font-semibold md:mt-5 md:text-2xl">I’m selling a business</h2>
+                <p className="mt-3 hidden leading-7 text-muted-foreground md:block">Advertise your business directly to buyers, prepare your listing and manage enquiries without paying a sale commission.</p>
+                <p className="mt-2 text-xs text-muted-foreground md:mt-4 md:text-sm">A$249 including GST · 180 days · One-time payment</p><span className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand md:mt-6">Advertise my business<ArrowRight className="size-4" /></span>
               </Button>
             </div>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">{["Transparent pricing", "Secure checkout", "No sales calls required", "No sale commission for private listings", "Manage everything online"].map(text => <p key={text} className="flex items-center gap-2 text-sm"><Check className="size-4 text-brand" />{text}</p>)}</div><p className="mt-6 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />You can go back and correct this choice. Neither option creates a paid subscription or publishes anything automatically.</p>

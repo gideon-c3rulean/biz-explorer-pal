@@ -241,7 +241,7 @@ function Dashboard() {
             <h1 className="text-2xl font-bold">Welcome{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}</h1>
             <p className="text-sm text-muted-foreground">{accountLabel} · {user.email}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button asChild className="bg-brand hover:bg-brand/90 text-brand-foreground"><Link to="/sell">+ Post a listing</Link></Button>
             <Button asChild variant="outline"><Link to="/account">Edit profile</Link></Button>
             <Button asChild variant="outline"><Link to="/pricing">Plans & billing</Link></Button>

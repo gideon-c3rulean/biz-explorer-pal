@@ -24,7 +24,7 @@ export function ImportListings() {
       </div>
       <p className="mt-4 flex items-start gap-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-        Duplicate checks run again at confirmation. Imports never publish automatically and use your existing listing capacity.
+        Duplicate checks run again at confirmation. Imports create free private drafts. Paid capacity is checked only when you publish.
       </p>
     </div>
   );

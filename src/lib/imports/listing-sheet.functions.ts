@@ -30,6 +30,6 @@ export const stageListingImport = createServerFn({method:'POST'}).middleware([re
 });
 export const confirmListingImport = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input=>z.object({id:z.string().uuid()}).parse(input)).handler(async({data,context})=>{
  const {data:ids,error}=await context.supabase.rpc('confirm_listing_import',{p_batch_id:data.id});
- if(error) throw new Error(error.message.includes('Insufficient') ? 'You need one existing listing credit per valid row before confirming.' : error.message.includes('Duplicate listing') ? 'One of these listings now exists in your account. Upload the spreadsheet again for a fresh review; no credits were used.' : 'This import could not be confirmed. Refresh and try again.');
+ if(error) throw new Error(error.message.includes('Duplicate listing') ? 'One of these listings now exists in your account. Upload the spreadsheet again for a fresh review; no credits were used.' : 'This import could not be confirmed. Refresh and try again.');
  return {ids};
 });

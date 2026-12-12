@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
+import { summarizeExpleeFunnels } from './explee-reporting';
 import { summarizeBrokerGrowth } from './admin-growth';
 export const getAdminWorkspace = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  const {data:allowed,error:roleError}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});
@@ -35,8 +36,13 @@ export const getAdminWorkspace = createServerFn({method:'GET'}).middleware([requ
   readAll((from,to)=>s.from('subscriptions').select('user_id,plan_code,status').order('id').range(from,to)),
   readAll((from,to)=>s.from('acquisition_leads').select('user_id,source,utm_source,created_at').order('id').range(from,to)),
  ]);
+ const [funnelSessions,funnelEvents]=await Promise.all([
+  readAll((from,to)=>s.from('explee_onboarding_sessions').select('id,customer_type,user_id').order('id').range(from,to)),
+  readAll((from,to)=>s.from('explee_funnel_events').select('session_id,event_name,properties').order('id').range(from,to)),
+ ]);
+ const funnel=summarizeExpleeFunnels(funnelSessions,funnelEvents);
  const growth=summarizeBrokerGrowth({profiles:brokerProfiles,branding,listings:listingRecords,purchases:purchaseRecords,subscriptions:subscriptionRecords,leads:leadRecords});
- return {growth,revenue:revenue.data??[],leads:leads.data??[],tickets:tickets.data??[],verifications:verifications.data??[],paidPurchases:paid.count??0,activeSubscriptions:subscriptions.count??0};
+ return {funnel,growth,revenue:revenue.data??[],leads:leads.data??[],tickets:tickets.data??[],verifications:verifications.data??[],paidPurchases:paid.count??0,activeSubscriptions:subscriptions.count??0};
 });
 export const updateSupportStatus = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input=>z.object({id:z.string().uuid(),status:z.enum(['open','in_review','resolved'])}).parse(input)).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});

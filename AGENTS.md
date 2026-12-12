@@ -41,11 +41,15 @@
 - Firm sharing is read-only: organisation membership grants fellow members SELECT on a broker's listings and buyer criteria through security-definer predicates, while owner_id and user_id stay unchanged so only the owning broker can edit or delete a record.
 
 ## Import and administrator boundaries
-- Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked database transaction that consumes existing credits once and creates drafts only.
+- Spreadsheet batches are server-validated, owner-scoped and confirmed through a locked transaction that creates free private drafts; paid capacity is checked at publication.
 - Spreadsheet column mapping uses the shared import schema; duplicate identities are checked against the caller's inventory during review and under an owner-scoped transaction lock at confirmation to prevent repeated imports without exposing colleagues' records.
 - Administrator privileges live in user_roles; every administration function checks has_role through the caller client before loading a privileged client.
 - Broker growth reporting uses paginated existing records, distinct broker cohorts and currency-separated paid amounts; fail visibly rather than truncate totals, and never infer MRR or sequential visitor conversion from purchase records.
 
 ## Verified billing and readiness
-- The new webhook validates signed provider events and catalogue amounts before an atomic private payment transaction; the legacy activation path stays in place until signed live integration passes its release gate.
+- The shared catalogue is authoritative for new sales; historical entries are read-only compatibility records. Verified provider events alone activate purchases; legacy checkout is retired and return verification is read-only to prevent competing entitlement writes.
 - Market-readiness screens only project existing catalogue conversions and approval requirements; they cannot grant launch readiness or change commercial prices.
+
+- New broker subscriptions enforce concurrent active listing slots and firm seats through database locks and triggers; historical contracts remain unchanged. Explicit drafts never consume paid capacity.
+- Provider prices use stable catalogue lookup keys; owner-authorised plan changes verify capacity and paid provider state, and refunds, payment references and approved seller fulfilment commit atomically.
+- Explee conversion reporting uses saved session cohorts and unique outcomes per session, with currency-separated recorded revenue and no inferred retention metrics.
