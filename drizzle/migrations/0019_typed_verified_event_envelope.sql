@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.apply_commerce_event(p_data jsonb) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN RETURN public.apply_verified_checkout(p_data->>'event_id',p_data->>'session_id',(p_data->>'user_id')::uuid,p_data->>'plan_code',p_data->>'kind',(p_data->>'standard')::integer,(p_data->>'boosted')::integer,(p_data->>'amount')::integer,p_data->>'currency',p_data->>'subscription_id',p_data->>'customer_id',(p_data->>'period_end')::timestamptz,(p_data->>'explee_session_id')::uuid); END; $$;
+REVOKE ALL ON FUNCTION public.apply_commerce_event(jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_commerce_event(jsonb) TO service_role;
+CREATE UNIQUE INDEX IF NOT EXISTS explee_provider_event_once ON public.explee_funnel_events(session_id,event_name,(properties->>'provider_event_id')) WHERE properties->>'provider_event_id' IS NOT NULL;

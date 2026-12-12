@@ -102,6 +102,8 @@ export type Database = {
       ad_credits: {
         Row: {
           boosted_remaining: number
+          legacy_unlimited: boolean
+          private_remaining: number
           standard_remaining: number
           updated_at: string
           user_id: string
@@ -109,12 +111,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           boosted_remaining?: number
+          legacy_unlimited?: boolean
+          private_remaining?: number
           standard_remaining?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           boosted_remaining?: number
+          legacy_unlimited?: boolean
+          private_remaining?: number
           standard_remaining?: number
           updated_at?: string
           user_id?: string
@@ -849,6 +855,7 @@ export type Database = {
           description: string | null
           ebitda_cents: number | null
           employees: number | null
+          entitlement_model: string
           established_year: number | null
           expires_at: string | null
           id: string
@@ -883,6 +890,7 @@ export type Database = {
           description?: string | null
           ebitda_cents?: number | null
           employees?: number | null
+          entitlement_model?: string
           established_year?: number | null
           expires_at?: string | null
           id?: string
@@ -916,6 +924,7 @@ export type Database = {
           description?: string | null
           ebitda_cents?: number | null
           employees?: number | null
+          entitlement_model?: string
           established_year?: number | null
           expires_at?: string | null
           id?: string
@@ -1170,7 +1179,9 @@ export type Database = {
           amount_cents: number
           created_at: string
           currency: string | null
+          fulfilled_listing_id: string | null
           id: string
+          payment_intent_id: string | null
           plan_code: string
           status: string
           stripe_session_id: string | null
@@ -1182,7 +1193,9 @@ export type Database = {
           amount_cents: number
           created_at?: string
           currency?: string | null
+          fulfilled_listing_id?: string | null
           id?: string
+          payment_intent_id?: string | null
           plan_code: string
           status?: string
           stripe_session_id?: string | null
@@ -1193,7 +1206,9 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string | null
+          fulfilled_listing_id?: string | null
           id?: string
+          payment_intent_id?: string | null
           plan_code?: string
           status?: string
           stripe_session_id?: string | null
@@ -1275,10 +1290,14 @@ export type Database = {
       subscriptions: {
         Row: {
           boosted_quota: number
+          cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
+          entitlement_model: string
           id: string
           plan_code: string
+          provider_event_created: number
+          seat_limit: number
           standard_quota: number
           status: string
           stripe_customer_id: string | null
@@ -1291,10 +1310,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           boosted_quota?: number
+          cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
+          entitlement_model?: string
           id?: string
           plan_code: string
+          provider_event_created?: number
+          seat_limit?: number
           standard_quota?: number
           status: string
           stripe_customer_id?: string | null
@@ -1306,10 +1329,14 @@ export type Database = {
         }
         Update: {
           boosted_quota?: number
+          cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
+          entitlement_model?: string
           id?: string
           plan_code?: string
+          provider_event_created?: number
+          seat_limit?: number
           standard_quota?: number
           status?: string
           stripe_customer_id?: string | null
@@ -1415,6 +1442,23 @@ export type Database = {
       }
     }
     Functions: {
+      apply_commerce_event: { Args: { p_data: Json }; Returns: boolean }
+      apply_listing_refund: {
+        Args: { p_event_id: string; p_payment_intent: string }
+        Returns: boolean
+      }
+      apply_subscription_snapshot: {
+        Args: {
+          p_cancel: boolean
+          p_created: number
+          p_event_id: string
+          p_period_end: string
+          p_plan_code: string
+          p_status: string
+          p_subscription_id: string
+        }
+        Returns: boolean
+      }
       apply_verified_checkout:
         | {
             Args: {
@@ -1456,6 +1500,7 @@ export type Database = {
         Returns: string[]
       }
       create_firm_invite: { Args: Record<PropertyKey, never>; Returns: string }
+      create_listing_draft: { Args: { p_listing: Json }; Returns: string }
       create_listing_with_credit:
         | {
             Args: {
@@ -1531,6 +1576,10 @@ export type Database = {
           member_user_id: string
         }[]
       }
+      fulfil_paid_explee_listing: {
+        Args: { p_session_id: string }
+        Returns: string
+      }
       get_admin_revenue: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1543,6 +1592,7 @@ export type Database = {
         Args: { p_industry?: string; p_state?: string }
         Returns: Json
       }
+      get_commerce_capacity: { Args: Record<PropertyKey, never>; Returns: Json }
       get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       has_role: {
@@ -1615,6 +1665,7 @@ export type Database = {
         Returns: string
       }
       shares_a_firm: { Args: { _other: string }; Returns: boolean }
+      slot_subscription_owner: { Args: { p_user: string }; Returns: string }
       user_organisation_ids: { Args: { _user_id: string }; Returns: string[] }
     }
     Enums: {

@@ -49,7 +49,7 @@ function SellPage() {
   const [err, setErr] = useState<string | null>(null);
   const [images, setImages] = useState<string[]>([]);
 
-  const unlimited = !!user?.email?.toLowerCase().endsWith("@utopiacapfin.com");
+  const [unlimited, setUnlimited] = useState(false);
 
   const [form, setForm] = useState({
     title: "", summary: "", description: "", industry: INDUSTRIES[0],
@@ -72,7 +72,7 @@ function SellPage() {
   useEffect(() => {
     if (!user) return;
     supabase.from("ad_credits").select("*").eq("user_id", user.id).maybeSingle()
-      .then(({ data }) => setCredits({ standard: data?.standard_remaining ?? 0, boosted: data?.boosted_remaining ?? 0 }));
+      .then(({ data }) => { setCredits({ standard: (data?.standard_remaining ?? 0) + (data?.private_remaining ?? 0), boosted: data?.boosted_remaining ?? 0 }); setUnlimited(data?.legacy_unlimited ?? false); });
   }, [user?.id]);
 
   // Buyer demand for the chosen segment — silently absent if the RPC isn't deployed.
@@ -136,38 +136,22 @@ function SellPage() {
     e.preventDefault();
     if (!user) return;
     if (!unlimited) {
-      if (credits.standard < 1) { setErr("You need at least 1 standard credit. Visit Pricing."); return; }
       if (form.boosted && credits.boosted < 1) { setErr("You don't have a boosted credit available."); return; }
     }
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
-    const { error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
-      p_title: form.title,
-      p_slug: slug,
-      p_summary: form.summary,
-      p_description: form.description,
-      p_industry: form.industry,
-      p_price_label: form.price_label || (null as unknown as string),
-      p_price_cents: (form.price_cents ? toStoredAmount(parseFloat(form.price_cents), form.country) : null) as unknown as number,
-      p_location_city: form.location_city || (null as unknown as string),
-      p_location_state: form.location_state,
-      p_image_url: images[0] || (null as unknown as string),
-      p_is_franchise: form.is_franchise,
-      p_boosted: form.boosted,
-      p_images: images,
-      p_country: form.country,
-      p_is_confidential: form.is_confidential,
-      p_confidential_business_name: null as unknown as string,
-      p_confidential_details: form.confidential_details || (null as unknown as string),
-      p_revenue_cents: null as unknown as number,
-      p_ebitda_cents: null as unknown as number,
-      p_employees: null as unknown as number,
-      p_established_year: null as unknown as number,
-    });
+    const { error: rpcErr } = await supabase.rpc("create_listing_draft", { p_listing: {
+      title: form.title, slug, summary: form.summary, description: form.description, industry: form.industry ?? 'Miscellaneous',
+      country: form.country, price_label: form.price_label || null,
+      price_cents: form.price_cents ? toStoredAmount(parseFloat(form.price_cents), form.country) : null,
+      location_city: form.location_city || null, location_state: form.location_state ?? null,
+      image_url: images[0] ?? null, images, is_franchise: form.is_franchise,
+      is_confidential: form.is_confidential, confidential_details: form.confidential_details,
+    } });
     if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
     setBusy(false);
-    nav({ to: "/listings/$slug", params: { slug } });
+    nav({ to: "/dashboard" });
   }
 
   if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
@@ -177,8 +161,8 @@ function SellPage() {
       <SiteHeader />
 
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Post a listing</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="text-2xl font-bold">Prepare a listing</h1>
+        <p className="text-sm text-muted-foreground mt-1">Drafts are free. Publication requires a paid listing or active broker slot.<br />
           {unlimited ? (
             <>Standard credits: <b>∞</b> · Boosted credits: <b>∞</b> <span className="ml-1 text-brand">(Utopia Capital Finance account)</span></>
           ) : (
@@ -301,7 +285,7 @@ function SellPage() {
 
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button disabled={busy} type="submit" className="bg-brand hover:bg-brand/90 text-brand-foreground">
-            {busy ? "Publishing…" : "Publish listing"}
+            {busy ? "Saving…" : "Save listing"}
           </Button>
         </form>
       </div>

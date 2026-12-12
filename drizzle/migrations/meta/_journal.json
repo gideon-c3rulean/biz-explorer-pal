@@ -120,6 +120,41 @@
       "when": 1797078646850,
       "tag": "0016_deduplicate_explee_account_created_events",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797079619167,
+      "tag": "0017_production_pricing_slots_and_private_duration",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797079661231,
+      "tag": "0018_expiry_visibility_and_paid_seller_fulfilment",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797079801675,
+      "tag": "0019_typed_verified_event_envelope",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797079900910,
+      "tag": "0020_atomic_refunds_and_explicit_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797079960591,
+      "tag": "0021_owner_commerce_capacity",
+      "breakpoints": true
     }
   ]
 }

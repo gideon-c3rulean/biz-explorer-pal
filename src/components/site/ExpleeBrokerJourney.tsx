@@ -5,7 +5,7 @@ import { ArrowRight, BookOpenCheck, Building2, FileSpreadsheet, Files, Play, Use
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ENABLED_COUNTRIES } from '@/lib/geo';
-import { BROKER_SUBSCRIPTION_OFFERS, CASUAL_PACK_OFFERS } from '@/lib/commerce-catalogue';
+import { BROKER_SUBSCRIPTION_OFFERS } from '@/lib/commerce-catalogue';
 import { brokerIdentificationSchema, type BrokerIdentification, type ExpleeSessionView } from '@/lib/explee';
 import { recordExpleeBrokerWorkspacePreview, saveExpleeBrokerIdentification } from '@/lib/explee.functions';
 import { startExpleeCheckout } from '@/lib/explee-commerce.functions';
@@ -97,6 +97,7 @@ export function ExpleeBrokerJourney({ session, userId }: { session: ExpleeSessio
         <p className="text-sm font-medium text-brand">Business broker journey</p>
         <h2 className="mt-3 text-3xl font-medium tracking-tight">Tell us about your brokerage.</h2>
         <p className="mt-3 text-muted-foreground">Only the details needed to set up your workspace and show the right existing products.</p>
+        <div className="mt-6 border-y border-border py-4 text-sm leading-7"><p>Free account — no payment details or published listings.</p><p>Solo: A$99/month + GST · 1 user · 5 active slots</p><p>Growth: A$199/month + GST · 3 users · 15 active slots</p><p>Scale: A$399/month + GST · 10 users · 40 active slots</p></div>
         <form onSubmit={submit} onFocusCapture={identificationStarted} className="mt-8 grid gap-5 rounded-lg border border-border bg-card p-6">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Broker name"><Input required maxLength={120} value={form.brokerName} onChange={(e) => setForm({ ...form, brokerName: e.target.value })} /></Field>
@@ -150,18 +151,12 @@ export function ExpleeBrokerJourney({ session, userId }: { session: ExpleeSessio
 
       <section className="border-t border-border bg-secondary/35">
         <div className="mx-auto max-w-6xl px-5 py-12">
-          <p className="text-sm font-medium text-brand">Existing broker pricing</p>
-          <h2 className="mt-3 text-3xl font-medium tracking-tight">Choose only when the allowance fits.</h2>
-          <p className="mt-3 max-w-3xl text-muted-foreground">Monthly subscriptions renew monthly. Every redeemed standard listing runs for 90 days. No bespoke package or sales call is required.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <p className="text-sm font-medium text-brand">Broker subscriptions</p>
+          <h2 className="mt-3 text-3xl font-medium tracking-tight">Choose the capacity your brokerage needs.</h2>
+          <p className="mt-3 max-w-3xl text-muted-foreground">Monthly subscriptions renew monthly. Only published active listings use slots; drafts and inactive listings do not. No sales call required.</p>
+          <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {BROKER_SUBSCRIPTION_OFFERS.map((offer) => <ExpleeOfferCard key={offer.code} offer={offer} countryCode={form.country} busy={checkoutBusy === offer.code} onSelect={() => beginCheckout(offer.code)} cta="Choose subscription" />)}
           </div>
-          <details className="mt-8 rounded-lg border border-border bg-card p-5">
-            <summary className="cursor-pointer font-semibold">Compare one-off casual and boosted packs</summary>
-            <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-              {CASUAL_PACK_OFFERS.map((offer) => <ExpleeOfferCard key={offer.code} offer={offer} countryCode={form.country} busy={checkoutBusy === offer.code} onSelect={() => beginCheckout(offer.code)} cta="Choose pack" />)}
-            </div>
-          </details>
           {error && <p role="alert" className="mt-6 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
         </div>
       </section>

@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
 import { ImportListings } from "@/components/site/ImportListings";
 import { removeStorageUrls } from "@/lib/storage-paths";
+import { commerceCapacitySchema, type CommerceCapacity } from '@/lib/commerce-capacity';
 import { SITE_URL } from "@/lib/seo";
 import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
 import {
@@ -41,6 +42,8 @@ function Dashboard() {
   const { user, profile, loading } = useAuth();
   const { session_id } = useSearch({ from: "/dashboard" });
   const nav = useNavigate();
+  const [capacity, setCapacity] = useState<CommerceCapacity | null>(null);
+  const [internalUnlimited, setInternalUnlimited] = useState(false);
   const [credits, setCredits] = useState<{ standard: number; boosted: number }>({ standard: 0, boosted: 0 });
   const [listings, setListings] = useState<any[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
@@ -65,23 +68,23 @@ function Dashboard() {
 
   useEffect(() => {
     if (!user || !session_id) return;
-    (async () => {
-      setVerifyMsg("Confirming payment…");
-      const { data, error } = await supabase.functions.invoke("stripe-verify", { body: { session_id } });
-      if (error) { setVerifyMsg(`Could not verify payment: ${error.message}`); return; }
-      if (data?.ok) { setVerifyMsg("Payment confirmed — credits added to your account."); refresh(); }
-      else setVerifyMsg("Payment not yet completed.");
-    })();
+    setVerifyMsg("Checkout returned. Only a verified payment notification activates your purchase. Refresh to see confirmed entitlements.");
+    refresh();
   }, [session_id, user?.id]);
 
   async function refresh() {
+    if (!user) return;
+    const capacityResult = await supabase.rpc("get_commerce_capacity");
+    const parsedCapacity = commerceCapacitySchema.safeParse(capacityResult.data);
+    if (parsedCapacity.success) setCapacity(parsedCapacity.data);
     const [{ data: c }, { data: l }, { data: s }, searchRes] = await Promise.all([
       supabase.from("ad_credits").select("*").eq("user_id", user!.id).maybeSingle(),
       supabase.from("listings").select("*").eq("owner_id", user!.id).order("created_at", { ascending: false }),
       supabase.from("saved_listings").select("listing_id, created_at, listings(*)").eq("user_id", user!.id).order("created_at", { ascending: false }),
       (supabase as any).from("saved_searches").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }),
     ]);
-    setCredits({ standard: c?.standard_remaining ?? 0, boosted: c?.boosted_remaining ?? 0 });
+    setInternalUnlimited(c?.legacy_unlimited ?? false);
+    setCredits({ standard: (c?.standard_remaining ?? 0) + (c?.private_remaining ?? 0), boosted: c?.boosted_remaining ?? 0 });
     setListings(l ?? []);
     setSaved(s ?? []);
     if (searchRes.error) setSearchesAvailable(false);
@@ -134,7 +137,7 @@ function Dashboard() {
     const next = l.status !== "active";
     const { error } = await supabase.rpc("set_listing_publication", { p_listing_id: l.id, p_publish: next });
     if (error) { setVerifyMsg(error.message); return; }
-    setVerifyMsg(next ? "Listing published." : "Listing paused. Its original listing capacity remains redeemed.");
+    setVerifyMsg(next ? "Listing published." : "Listing paused. Its active slot is available for another listing.");
     refresh();
   }
   async function deleteListing(l: any) {
@@ -226,7 +229,7 @@ function Dashboard() {
   if (loading || !user) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
 
   const accountLabel = { buyer: "Buyer", private_seller: "Private seller", broker: "Broker" }[profile?.account_type ?? "buyer"];
-  const unlimited = user.email?.toLowerCase().endsWith("@utopiacapfin.com");
+  const unlimited = internalUnlimited;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -241,10 +244,11 @@ function Dashboard() {
           <div className="flex gap-2">
             <Button asChild className="bg-brand hover:bg-brand/90 text-brand-foreground"><Link to="/sell">+ Post a listing</Link></Button>
             <Button asChild variant="outline"><Link to="/account">Edit profile</Link></Button>
-            <Button asChild variant="outline"><Link to="/pricing">Buy credits</Link></Button>
+            <Button asChild variant="outline"><Link to="/pricing">Plans & billing</Link></Button>
           </div>
         </div>
 
+        {capacity?.model === 'slots' && <div className="mt-5 flex flex-wrap gap-5 border-y border-border py-4 text-sm"><span>Active listings: <strong>{capacity.activeListings} / {capacity.slots}</strong></span><span>Users: <strong>{capacity.activeUsers} / {capacity.seats}</strong></span><span>Paid period ends: {capacity.periodEnd ? new Date(capacity.periodEnd).toLocaleDateString('en-AU') : 'Not confirmed'}</span></div>}
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}
 
         {profile?.account_type === "broker" && !profile?.company_name && (

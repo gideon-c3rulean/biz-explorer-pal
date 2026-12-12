@@ -7,7 +7,7 @@ import { Calculator } from "lucide-react";
 // Mirrors the on-page guides — FAQPage answers must match visible content.
 const FAQ: { q: string; a: string }[] = [
   { q: "How do I buy a business?", a: "Get clear on your budget, preferred industry and how hands-on you want to be, then shortlist by industry, location and price. Before making an offer, request the seller's information memorandum, the last two to three years of BAS and financial statements, and the lease terms, and look for customer concentration, owner-dependence and add-backs in the earnings." },
-  { q: "How do I sell a business?", a: "Invest in preparation: a clean P&L, documented systems and a transferable lease add speed and value. Present real numbers, be upfront about why you're selling, and have figures ready to support the asking price. You can list from AUD $200 ex-GST as a one-off, or brokers can list from $20 per listing per month. Buyers pay a premium for a business that runs without the owner." },
+  { q: "How do I sell a business?", a: "Invest in preparation: a clean P&L, documented systems and a transferable lease add speed and value. Present real numbers, be upfront about why you're selling, and have figures ready to support the asking price. Private business listings cost A$249 including GST for 180 days. Broker plans start at A$99 per month plus GST. Buyers pay a premium for a business that runs without the owner." },
   { q: "What should be on a due diligence checklist?", a: "At a minimum verify financial statements and tax returns, the lease and any assignment terms, employee entitlements and contracts, supplier and customer agreements, licences and permits, and the condition of plant and equipment included in the sale. Engage an accountant and a solicitor experienced in business sales before signing anything binding." },
   { q: "Should I use a business broker?", a: "A good broker manages appraisal, marketing, buyer qualification and negotiation while keeping the deal confidential. On Utopia.Broker every broker has a branded profile with their live listings, so you can see their track record and industry specialisation before you reach out." },
 ];
@@ -61,8 +61,8 @@ function Advice() {
         <Guide title="How to sell a business">
           <p>Most owners under-invest in preparation. A clean P&amp;L, documented systems and a transferable lease can add months of speed and tens of thousands to the final price.</p>
           <p>Present real numbers, be upfront about why you're selling, and have your figures ready to support the asking price. Buyers pay a premium for a business that runs without the owner.</p>
-          <p>List your business from <b>{single}</b> ({singleGst} inc. GST), or use an ad pack or broker subscription — see{" "}
-            <Link to="/pricing" className="text-brand hover:underline">pricing</Link>. Boosted placements lift you above standard listings in search.</p>
+          <p>Advertise your business for <b>A$249 including GST</b> for 180 days, with no sale commission, or choose a broker subscription — see{" "}
+            <Link to="/pricing" className="text-brand hover:underline">pricing</Link>. No automatic private-listing renewal.</p>
         </Guide>
 
         <Guide title="Due diligence checklist">

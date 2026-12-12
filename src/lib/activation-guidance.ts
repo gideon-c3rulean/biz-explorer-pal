@@ -1,4 +1,4 @@
-import { SUB_PLANS } from './plans';
+import { SUB_PLANS, LEGACY_SUB_PLANS } from './plans';
 
 export type ActivationState = {
   emailVerified: boolean;
@@ -37,7 +37,7 @@ export function allowanceGuidance(subscription: AllowanceState | null, now: numb
   const standardNear = subscription.standard_quota > 0 && subscription.used_standard >= subscription.standard_quota * 0.8;
   const boostedNear = subscription.boosted_quota > 0 && subscription.used_boosted >= subscription.boosted_quota * 0.8;
   if (!standardNear && !boostedNear) return null;
-  const current = SUB_PLANS.find(plan => plan.code === subscription.plan_code);
+  const current = [...SUB_PLANS, ...LEGACY_SUB_PLANS].find(plan => plan.code === subscription.plan_code);
   if (!current) return null;
   const next = SUB_PLANS.find(plan => plan.standard > current.standard
     && plan.standard >= subscription.standard_quota && plan.standard > subscription.used_standard

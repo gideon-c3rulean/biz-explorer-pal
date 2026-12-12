@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatListingPrice, getCountry } from '@/lib/geo';
-import { offerPriceInCountry, type ProductOffer } from '@/lib/commerce-catalogue';
+
+import { formatPayable, offerPriceInCountry, type ProductOffer } from '@/lib/commerce-catalogue';
 
 export function ExpleeOfferCard({ offer, countryCode, busy, onSelect, cta }: {
   offer: ProductOffer;
@@ -10,7 +10,7 @@ export function ExpleeOfferCard({ offer, countryCode, busy, onSelect, cta }: {
   onSelect: () => void;
   cta: string;
 }) {
-  const country = getCountry(countryCode);
+
   const price = offerPriceInCountry(offer, countryCode);
   return (
     <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">
@@ -21,22 +21,20 @@ export function ExpleeOfferCard({ offer, countryCode, busy, onSelect, cta }: {
             {offer.billingFrequency === 'monthly' ? 'Monthly subscription' : 'One-off purchase'}
           </p>
         </div>
-        {offer.boostedAllowance > 0 && <span className="rounded-full bg-brand/10 px-2 py-1 text-xs font-medium text-brand">Includes boost</span>}
+        {offer.popular && <span className="bg-brand/10 px-2 py-1 text-xs font-medium text-brand">Most Popular</span>}
       </div>
       <div className="mt-5">
         <p className="text-3xl font-semibold tracking-tight">
-          {formatListingPrice(price.includingTax, countryCode)}
+          {formatPayable(offer.kind === "sub" ? price.exTax : price.includingTax)}
           {offer.renewsMonthly && <span className="text-sm font-normal text-muted-foreground"> / month</span>}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {formatListingPrice(price.exTax, countryCode)} ex {price.tax.label} · {country.currency}
+          {countryCode === "AU" ? offer.kind === "sub" ? `+ GST · ${formatPayable(price.includingTax)} total / month` : "Including GST · AUD" : "Payable in AUD · International tax confirmation pending"}
         </p>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm">
-        <div><dt className="text-xs text-muted-foreground">Standard listings</dt><dd className="mt-1 font-medium">{offer.standardAllowance}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Boosted listings</dt><dd className="mt-1 font-medium">{offer.boostedAllowance}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Published duration</dt><dd className="mt-1 font-medium">{offer.publicationDays} days</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Credit expiry</dt><dd className="mt-1 font-medium">{offer.creditExpiryMonths} months</dd></div>
+        <div><dt className="text-xs text-muted-foreground">{offer.kind === 'sub' ? 'Active listing slots' : 'Business listings'}</dt><dd className="mt-1 font-medium">{offer.standardAllowance}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">{offer.kind === 'sub' ? 'Users' : 'Duration'}</dt><dd className="mt-1 font-medium">{offer.kind === 'sub' ? offer.seats : `${offer.publicationDays} days`}</dd></div>
       </dl>
       <ul className="mt-4 space-y-2 text-sm">
         {offer.includes.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand" />{item}</li>)}

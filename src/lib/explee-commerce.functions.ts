@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { ENABLED_COUNTRIES, getCountry } from './geo';
 import { customerTypeSchema, EXPLEE_SESSION_COOKIE, expleeSessionPayloadSchema } from './explee';
 import { offerPriceInCountry, requireProductOffer } from './commerce-catalogue';
+import { assertPlanFits, commerceCapacitySchema } from './commerce-capacity';
 
 const checkoutInputSchema = z.object({
   customerType: customerTypeSchema,
@@ -28,11 +29,11 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     setResponseHeader('cache-control', 'no-store');
     const offer = requireProductOffer(data.planCode);
-    if (data.customerType === 'private_seller' && offer.code !== 'single-listing') {
+    if (data.customerType === 'private_seller' && offer.code !== 'private_listing_180d') {
       throw new Error('Choose the private-seller single-listing product.');
     }
     if (data.customerType === 'broker' && offer.customer === 'private_seller') {
-      throw new Error('Choose a broker subscription or casual pack.');
+      throw new Error('Choose a broker subscription.');
     }
 
     const token = getCookie(EXPLEE_SESSION_COOKIE);
@@ -60,6 +61,7 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
     });
     if (eventError) throw new Error(eventError.message);
 
+    if (data.countryCode !== 'AU') throw new Error('AUD pricing is available, but international checkout awaits confirmed tax treatment. No payment has been taken.');
     const key = process.env['STRIPE_SECRET_KEY'];
     const webhookSecret = process.env['STRIPE_WEBHOOK_SECRET'];
     if (!key || !webhookSecret) throw new Error('Verified checkout and fulfilment are not configured. No payment has been taken.');
@@ -69,12 +71,13 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
     try {
       const { default: Stripe } = await import('stripe');
       const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
-      const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-      const customer = customers.data[0]?.id ?? (await stripe.customers.create({
+      const { data: existing } = await context.supabase.from('subscriptions').select('stripe_customer_id,status,current_period_end').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (offer.kind === 'sub' && existing?.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active','canceled','cancelled','past_due'].includes(existing.status)) throw new Error('Manage your existing subscription rather than buying a second one.');
+      const customer = existing?.stripe_customer_id ?? (await stripe.customers.create({
         email: user.email,
         metadata: { user_id: context.userId },
-      })).id;
-      const country = getCountry(data.countryCode);
+      }, { idempotencyKey: `customer:${context.userId}` })).id;
+      
       const price = offerPriceInCountry(offer, data.countryCode);
       const origin = new URL(getRequestUrl()).origin;
       const metadata = {
@@ -83,28 +86,24 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         plan_kind: offer.kind,
         standard: String(offer.standardAllowance),
         boosted: String(offer.boostedAllowance),
-        currency: country.currency,
+        currency: price.currency,
+        country_code: data.countryCode,
+        catalogue_version: "2026-12",
         amount_cents: String(price.includingTax),
         explee_session_id: onboarding.id,
         customer_type: data.customerType,
       };
+      const { cataloguePrice } = await import('./billing/catalogue-price.server');
+      const priceId = await cataloguePrice(stripe, offer);
       const session = await stripe.checkout.sessions.create({
         mode: offer.kind === 'sub' ? 'subscription' : 'payment',
         customer,
-        line_items: [{
-          price_data: {
-            currency: country.currency.toLowerCase(),
-            unit_amount: price.includingTax,
-            product_data: { name: price.tax.rate > 0 ? `${offer.name} (incl. ${price.tax.label})` : offer.name },
-            ...(offer.kind === 'sub' ? { recurring: { interval: 'month' } } : {}),
-          },
-          quantity: 1,
-        }],
+        line_items: [{ price: priceId, quantity: 1 }],
         success_url: `${origin}/explee?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/explee?checkout=cancelled`,
         metadata,
         ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : {}),
-      });
+      }, { idempotencyKey: `explee:${onboarding.id}:${offer.code}:${Math.floor(Date.now() / 1800000)}` });
       if (!session.url) throw new Error('The payment provider did not return a checkout URL.');
       return { url: session.url };
     } catch (error) {
@@ -145,4 +144,76 @@ export const publishApprovedExpleeListing = createServerFn({ method: 'POST' })
       .single();
     if (readError) throw new Error('Your listing was fulfilled but could not be reloaded. Open your dashboard to review it.');
     return { listingId: listing.id, slug: listing.slug, url: `/listings/${listing.slug}` };
+  });
+
+
+export const startCatalogueCheckout = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => checkoutInputSchema.omit({ customerType: true }).parse(input))
+  .handler(async ({ data, context }) => {
+    const offer = requireProductOffer(data.planCode);
+    if (data.countryCode !== 'AU') throw new Error('International checkout awaits confirmed tax treatment. AUD pricing is shown; no payment has been taken.');
+    const key = process.env['STRIPE_SECRET_KEY'];
+    if (!key || !process.env['STRIPE_WEBHOOK_SECRET']) throw new Error('Verified checkout and fulfilment are not configured. No payment has been taken.');
+    const { data: { user } } = await context.supabase.auth.getUser();
+    if (!user?.email || !user.email_confirmed_at) throw new Error('Confirm your account email before payment.');
+    const { data: existing, error } = await context.supabase.from('subscriptions').select('stripe_customer_id,status,current_period_end').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error('Existing billing could not be checked.');
+    if (offer.kind === 'sub' && existing?.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active','canceled','cancelled','past_due'].includes(existing.status)) throw new Error('Use Manage existing subscription to avoid duplicate billing.');
+    const { default: Stripe } = await import('stripe');
+    const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
+    const customer = existing?.stripe_customer_id ?? (await stripe.customers.create({ email: user.email, metadata: { user_id: context.userId } }, { idempotencyKey: `customer:${context.userId}` })).id;
+    const price = offerPriceInCountry(offer, data.countryCode);
+    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: '0', currency: 'AUD', country_code: 'AU', catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer };
+    const origin = new URL(getRequestUrl()).origin;
+    const { cataloguePrice } = await import('./billing/catalogue-price.server');
+    const priceId = await cataloguePrice(stripe, offer);
+    const session = await stripe.checkout.sessions.create({
+      mode: offer.kind === 'sub' ? 'subscription' : 'payment', customer,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/pricing`, metadata,
+      ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : {}),
+    }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${Math.floor(Date.now() / 1800000)}` });
+    if (!session.url) throw new Error('Secure checkout did not return a URL.');
+    return { url: session.url };
+  });
+
+export const openBillingPortal = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const key = process.env['STRIPE_SECRET_KEY'];
+  if (!key) throw new Error('Billing is not configured.');
+  const { data: subscription, error } = await context.supabase.from('subscriptions').select('stripe_customer_id').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error || !subscription?.stripe_customer_id) throw new Error('No existing subscription billing account was found.');
+  const { default: Stripe } = await import('stripe');
+  const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
+  const configuration = await stripe.billingPortal.configurations.create({ business_profile: { headline: 'Utopia.Broker billing' }, features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' }, subscription_update: { enabled: false } } }, { idempotencyKey: 'utopia:billing:cancel-at-period-end:202612' });
+  const portal = await stripe.billingPortal.sessions.create({ configuration: configuration.id, customer: subscription.stripe_customer_id, return_url: `${new URL(getRequestUrl()).origin}/pricing` });
+  return { url: portal.url };
+});
+
+export const changeBrokerSubscription = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ planCode: z.string().max(80) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const offer = requireProductOffer(data.planCode);
+    if (offer.kind !== 'sub') throw new Error('Choose a broker subscription.');
+    const key = process.env['STRIPE_SECRET_KEY'];
+    if (!key || !process.env['STRIPE_WEBHOOK_SECRET']) throw new Error('Verified plan changes are not configured. Your existing plan has not changed.');
+    const { data: capacityData, error } = await context.supabase.rpc('get_commerce_capacity');
+    if (error) throw new Error('Your current capacity could not be checked.');
+    const capacity = commerceCapacitySchema.parse(capacityData);
+    if (!capacity.subscriptionId || !capacity.periodEnd || Date.parse(capacity.periodEnd) <= Date.now()) throw new Error('No current paid subscription found.');
+    assertPlanFits(offer, capacity.activeListings, capacity.activeUsers);
+    const { default: Stripe } = await import('stripe');
+    const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
+    const current = await stripe.subscriptions.retrieve(capacity.subscriptionId);
+    const item = current.items.data[0];
+    if (!item || current.status !== 'active') throw new Error('Resolve your current billing status before changing plan.');
+    const { cataloguePrice } = await import('./billing/catalogue-price.server');
+    const priceId = await cataloguePrice(stripe, offer);
+    const increasing = offer.priceAudCentsExTax > (item.price.unit_amount ?? 0) / 1.1;
+    await stripe.subscriptions.update(current.id, {
+      items: [{ id: item.id, price: priceId, quantity: 1 }],
+      proration_behavior: increasing ? 'always_invoice' : 'none',
+      payment_behavior: 'pending_if_incomplete',
+    }, { idempotencyKey: `change:${current.id}:${offer.code}:${Math.floor(Date.now()/1800000)}` });
+    return { message: 'Plan change requested. Paid capacity changes only after verified provider confirmation. Check your dashboard and billing account.' };
   });

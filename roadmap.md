@@ -1,5 +1,13 @@
 # Utopia.Broker — final delivery roadmap
 
+## Production funnel optimisation — active increment
+- [ ] Audit the public catalogue, checkout, entitlements, cancellation, refunds and both journeys; record gaps.
+- [ ] Replace new-customer public products with the authorised Solo/Growth/Scale and 180-day private listing, preserving historical customers.
+- [ ] Show immediate broker/seller selection and upfront AUD pricing on `/explee`; remove obsolete public packs and prices.
+- [ ] Enforce active-slot/seat limits, private duration and signed payment lifecycle, without migrating existing subscriptions.
+- [ ] Verify synthetic broker/seller/payment/security flows and mobile/desktop; report external release gates honestly.
+
+
 ## Universal Explee acquisition and commerce — delivered increment
 - [x] Audit every existing acquisition, marketplace, AI, account, catalogue, payment and analytics path; identify operational, demonstration and incomplete capabilities without duplicating them.
 - [x] Build permanent public `/explee` entry with broker/private-seller selection, expiring hashed onboarding sessions and no anonymous access to imported Explee records.

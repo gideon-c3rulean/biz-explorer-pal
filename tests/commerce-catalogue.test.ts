@@ -8,12 +8,12 @@ import {
 } from '../src/lib/commerce-catalogue';
 
  describe('authoritative Explee product offers', () => {
-  test('private seller single listing remains A$200 ex GST and A$220 including GST for 90 days', () => {
+  test('private seller single listing is A$249 including GST for 180 days', () => {
     const price = offerPriceInCountry(PRIVATE_SELLER_OFFER, 'AU');
-    expect(PRIVATE_SELLER_OFFER.priceAudCentsExTax).toBe(20000);
-    expect(price.exTax).toBe(20000);
-    expect(price.includingTax).toBe(22000);
-    expect(PRIVATE_SELLER_OFFER.publicationDays).toBe(90);
+    expect(PRIVATE_SELLER_OFFER.priceAudCentsExTax).toBe(22636);
+    expect(price.exTax).toBe(22636);
+    expect(price.includingTax).toBe(24900);
+    expect(PRIVATE_SELLER_OFFER.publicationDays).toBe(180);
     expect(PRIVATE_SELLER_OFFER.renewsMonthly).toBe(false);
   });
 
@@ -22,12 +22,11 @@ import {
     expect(PRIVATE_SELLER_OFFER.excludes.join(' ')).toContain('No guaranteed buyer');
   });
 
-  test('published broker tier prices and allowances are unchanged', () => {
+  test('authorised broker tier prices and active slots', () => {
     expect(BROKER_SUBSCRIPTION_OFFERS.map((offer) => [offer.code, offer.priceAudCentsExTax, offer.standardAllowance, offer.boostedAllowance])).toEqual([
-      ['sub-base', 20000, 10, 0],
-      ['sub-standard', 50000, 25, 0],
-      ['sub-pro', 110000, 50, 10],
-      ['sub-boosted', 250000, 100, 50],
+      ['broker_solo_monthly', 9900, 5, 0],
+      ['broker_growth_monthly', 19900, 15, 0],
+      ['broker_scale_monthly', 39900, 40, 0],
     ]);
   });
 
@@ -35,12 +34,13 @@ import {
     for (const offer of BROKER_SUBSCRIPTION_OFFERS) {
       expect(offer.billingFrequency).toBe('monthly');
       expect(offer.renewsMonthly).toBe(true);
-      expect(offer.cancellation).toContain('end of the paid month');
-      expect(offer.rollover).toContain('12 months');
-      expect(offer.includes.join(' ')).toContain(`${offer.standardAllowance} standard listing credits`);
+      expect(offer.includes.join(' ')).toContain(`${offer.standardAllowance} active listing slots`);
     }
   });
 
+  test('seat limits are 1, 3 and 10 users', () => { expect(BROKER_SUBSCRIPTION_OFFERS.map(o => o.seats)).toEqual([1,3,10]); });
+  test('old public products cannot be purchased', () => { for (const code of ['single-listing','sub-base','sub-standard','sub-pro','sub-boosted','casual-6','boost-6','featured_listing_30d']) expect(() => requireProductOffer(code)).toThrow('Unknown product'); });
+  test('unconfigured international pricing stays in AUD without exchange rates', () => { const price = offerPriceInCountry(PRIVATE_SELLER_OFFER, 'GB'); expect(price.currency).toBe('AUD'); expect(price.exTax).toBe(22636); });
   test('unknown products fail closed instead of creating a bespoke package', () => {
     expect(getProductOffer('custom-negotiated')).toBeNull();
     expect(() => requireProductOffer('custom-negotiated')).toThrow('Unknown product');

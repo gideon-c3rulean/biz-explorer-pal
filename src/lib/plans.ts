@@ -1,4 +1,4 @@
-// Utopia.Broker pricing (AUD, ex-GST in cents). GST 10% added at checkout.
+// Public AUD catalogue. Historical products are read-only compatibility entries.
 export type AdPack = {
   code: string;
   name: string;
@@ -14,10 +14,11 @@ export type SubPlan = {
   standard: number;
   boosted: number;
   priceCents: number; // monthly, ex GST
+  seats?: number;
   highlight?: boolean;
 };
 
-export const AD_PACKS: AdPack[] = [
+export const LEGACY_AD_PACKS: AdPack[] = [
   { code: "casual-6", name: "Casual 6 Pack", type: "casual", standard: 6, boosted: 0, priceCents: 12000 },
   { code: "casual-12", name: "Casual 12 Pack", type: "casual", standard: 12, boosted: 0, priceCents: 24000 },
   { code: "casual-25", name: "Casual 25 Pack", type: "casual", standard: 25, boosted: 0, priceCents: 50000 },
@@ -28,14 +29,22 @@ export const AD_PACKS: AdPack[] = [
   { code: "boost-50", name: "Boosted 50 Pack", type: "boosted", standard: 50, boosted: 50, priceCents: 150000 },
 ];
 
-export const SUB_PLANS: SubPlan[] = [
+export const LEGACY_SUB_PLANS: SubPlan[] = [
   { code: "sub-base", name: "Base", standard: 10, boosted: 0, priceCents: 20000 },
   { code: "sub-standard", name: "Standard", standard: 25, boosted: 0, priceCents: 50000, highlight: true },
   { code: "sub-pro", name: "Pro", standard: 50, boosted: 10, priceCents: 110000 },
   { code: "sub-boosted", name: "Boosted", standard: 100, boosted: 50, priceCents: 250000 },
 ];
 
-export const SINGLE_LISTING_CENTS = 20000; // one-off pay-per-listing for private sellers, ex GST
+export const AD_PACKS: AdPack[] = []; // Retired from new sales, not from purchase history.
+export const SUB_PLANS: SubPlan[] = [
+  { code: "broker_solo_monthly", name: "Solo", standard: 5, boosted: 0, seats: 1, priceCents: 9900 },
+  { code: "broker_growth_monthly", name: "Growth", standard: 15, boosted: 0, seats: 3, priceCents: 19900, highlight: true },
+  { code: "broker_scale_monthly", name: "Scale", standard: 40, boosted: 0, seats: 10, priceCents: 39900 },
+];
+export const PRIVATE_LISTING_TOTAL_CENTS = 24900;
+export const SINGLE_LISTING_CENTS = 22636; // Rounded ex-GST component of A$249 inclusive.
+export const PRIVATE_LISTING_DAYS = 180;
 
 
 export const GST_RATE = 0.1;
@@ -67,10 +76,10 @@ export function formatAud(cents: number) {
 }
 
 export function findPlan(code: string): { kind: "pack" | "sub" | "single"; plan: AdPack | SubPlan | null } {
-  if (code === "single-listing") return { kind: "single", plan: null };
-  const pack = AD_PACKS.find((p) => p.code === code);
+  if (code === "single-listing" || code === "private_listing_180d") return { kind: "single", plan: null };
+  const pack = LEGACY_AD_PACKS.find((p) => p.code === code);
   if (pack) return { kind: "pack", plan: pack };
-  const sub = SUB_PLANS.find((p) => p.code === code);
+  const sub = [...SUB_PLANS, ...LEGACY_SUB_PLANS].find((p) => p.code === code);
   if (sub) return { kind: "sub", plan: sub };
   return { kind: "pack", plan: null };
 }

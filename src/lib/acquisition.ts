@@ -1,6 +1,7 @@
 import { SUB_PLANS } from './plans';
-import { ENABLED_COUNTRIES, getCountry, priceInCountry, taxFor } from './geo';
+import { ENABLED_COUNTRIES, getCountry } from './geo';
 import { z } from 'zod';
+import { offerPriceInCountry, requireProductOffer } from './commerce-catalogue';
 
 export const qualificationSchema = z.object({
   brokerage_name: z.string().trim().min(2).max(200),
@@ -35,15 +36,15 @@ export function quoteBrokerPlan(code: string, countryCode: string) {
   const plan = SUB_PLANS.find(p => p.code === code);
   if (!plan || !ENABLED_COUNTRIES.some(c => c.code === countryCode)) throw new Error('Unknown plan or country');
   const country = getCountry(countryCode);
-  const amount = priceInCountry(plan.priceCents, countryCode);
-  return { plan, country: country.code, currency: country.currency, amount, total: Math.round(amount * (1 + taxFor(countryCode).rate)), priceBasis: countryCode === 'AU' ? 'catalogue' : 'indicative_fx' };
+  const price = offerPriceInCountry(requireProductOffer(code), countryCode);
+  return { plan, country: country.code, currency: 'AUD', amount: price.exTax, total: price.includingTax, priceBasis: countryCode === 'AU' ? 'catalogue' : 'aud_payable_tax_pending' };
 }
 export function safeReturnPath(path: string | undefined, fallback = '/dashboard') {
   return path?.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : fallback;
 }
 export const CONCIERGE_KNOWLEDGE = {
   capabilities: ['Marketplace listings', 'CSV/Excel listing import with saved validation reports and credit-backed draft confirmation', 'Buyer Book CSV/Excel upload and buyer matching', 'AI Deal Desk listing copy, anonymous teaser, information memorandum, financials and outreach', 'PDF, Word, Excel and email deliverables', 'Firm-branded documents and public microsite', 'Enquiries, NDAs and deal documents'],
-  limitations: ['No guaranteed enquiries or sales', 'No automatic subscription upgrades', 'No negotiated discounts or annual pricing', 'Financial outputs require broker review, not professional advice', 'Listing publication requires existing platform requirements', 'International prices are indicative conversions, not approved fixed market prices', 'Support tickets are saved in the app; email follow-ups are not enabled'],
+  limitations: ['No guaranteed enquiries or sales', 'No automatic subscription upgrades', 'No negotiated discounts or annual pricing', 'Financial outputs require broker review, not professional advice', 'Listing publication requires existing platform requirements', 'Prices are payable in AUD; international checkout awaits confirmed tax treatment', 'Support tickets are saved in the app; email follow-ups are not enabled'],
   plans: SUB_PLANS,
   markets: ENABLED_COUNTRIES.map(c => ({ code: c.code, name: c.name, currency: c.currency })),
 };

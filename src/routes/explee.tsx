@@ -18,7 +18,7 @@ export const Route = createFileRoute('/explee')({
     session_id: typeof search.session_id === 'string' ? search.session_id : undefined,
   }),
   head: () => {
-    const title = 'Grow your brokerage or sell your business — Utopia.Broker Explee';
+    const title = 'Your next business opportunity — Utopia.Broker Explee';
     const description = 'Choose the business broker or private seller journey. Prepare listings, reach buyers, manage opportunities and choose transparent existing products online.';
     const url = 'https://utopia.broker/explee';
     return {
@@ -43,7 +43,7 @@ function ExpleePage() {
   const { checkout } = Route.useSearch();
   const { user, loading: authLoading } = useAuth();
   const [session, setSession] = useState<ExpleeSessionView | null>(null);
-  const [stage, setStage] = useState<'welcome' | 'choose' | 'journey'>('welcome');
+  const [stage, setStage] = useState<'choose' | 'journey'>('choose');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const start = useServerFn(startExpleeSession);
@@ -74,24 +74,11 @@ function ExpleePage() {
       .finally(() => { linking.current = false; });
   }, [authLoading, user, session?.customerType, session?.hasAccount]);
 
-  async function getStarted() {
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await start({ data: { country: 'AU' } });
-      setSession(created);
-      setStage('choose');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function choose(customerType: ExpleeCustomerType) {
     setBusy(true);
     setError(null);
     try {
+      if (!session) await start({ data: { country: 'AU' } });
       const updated = await select({ data: { customerType } });
       setSession(updated);
       setStage('journey');
@@ -113,60 +100,26 @@ function ExpleePage() {
       </header>
 
       <main>
-        {stage === 'welcome' && (
-          <>
-            <section className="border-b border-border bg-primary text-primary-foreground">
-              <div className="mx-auto max-w-6xl px-5 py-16 md:py-24">
-                <p className="font-mono text-sm text-primary-foreground/70">One platform. Two ways to move forward.</p>
-                <h1 className="mt-6 max-w-4xl text-4xl font-medium leading-tight tracking-tight md:text-6xl">Grow your brokerage. Or get your business in front of buyers.</h1>
-                <p className="mt-6 max-w-2xl text-base leading-7 text-primary-foreground/75 md:text-lg">Utopia.Broker gives business brokers and private sellers the tools to market businesses, reach buyers and manage opportunities online.</p>
-                <Button size="lg" onClick={getStarted} disabled={busy} className="mt-8 bg-brand text-brand-foreground hover:bg-brand/90">{busy ? 'Starting…' : 'Get started'}<ArrowRight className="size-4" /></Button>
-                <p className="mt-4 text-xs text-primary-foreground/65">No sales call required. Your progress is saved for seven days.</p>
-              </div>
-            </section>
-            <section className="border-b border-border">
-              <div className="mx-auto grid max-w-6xl gap-4 px-5 py-6 sm:grid-cols-2 lg:grid-cols-5">
-                {[
-                  { icon: Check, text: 'Transparent pricing' },
-                  { icon: Building2, text: 'Online account management' },
-                  { icon: Globe2, text: 'International marketplace' },
-                  { icon: Store, text: 'No sales calls required' },
-                  { icon: CreditCard, text: 'Secure online payments' },
-                ].map((item) => <div key={item.text} className="flex items-center gap-2 text-sm"><item.icon className="size-4 shrink-0 text-brand" />{item.text}</div>)}
-              </div>
-            </section>
-            <section className="mx-auto max-w-3xl px-5 py-14">
-              <h2 className="text-2xl font-medium">Not sure which journey fits?</h2>
-              <Accordion type="single" collapsible className="mt-5">
-                <AccordionItem value="difference">
-                  <AccordionTrigger className="text-left">Advertise independently or work with a business broker?</AccordionTrigger>
-                  <AccordionContent className="leading-7 text-muted-foreground">A private listing lets an owner advertise directly and manage enquiries. A business broker provides professional services to their own clients and uses Utopia.Broker to manage a portfolio, buyer criteria and deal materials. Choosing private advertising does not engage a broker, and choosing a broker account does not make Utopia your broker.</AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </section>
-          </>
-        )}
-
         {stage === 'choose' && (
-          <section className="mx-auto max-w-5xl px-5 py-14">
+          <section className="mx-auto max-w-5xl px-5 py-8 md:py-14">
             <p className="text-sm font-medium text-brand">Choose your journey</p>
-            <h1 className="mt-3 text-3xl font-medium tracking-tight md:text-4xl">How are you looking to use Utopia.Broker?</h1>
-            <p className="mt-3 text-muted-foreground">You can continue without an account. Your choice only selects the relevant product journey.</p>
+            <h1 className="mt-3 text-3xl font-medium md:text-4xl">Your next business opportunity starts here.</h1>
+            <p className="mt-3 text-muted-foreground">One platform to grow your brokerage or put your business in front of buyers. Get started online, choose the service you need and manage everything in one place.</p>
             <div className="mt-8 grid gap-5 md:grid-cols-2">
-              <button disabled={busy} onClick={() => choose('broker')} className="rounded-lg border border-border bg-card p-7 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Button variant="outline" disabled={busy} onClick={() => choose('broker')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-6 text-left hover:border-brand">
                 <Building2 className="size-7 text-brand" />
                 <h2 className="mt-5 text-2xl font-semibold">I’m a business broker</h2>
-                <p className="mt-3 leading-7 text-muted-foreground">Grow your brokerage, manage your portfolio, connect with buyers and prepare deals using one platform.</p>
-                <span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Continue as a broker<ArrowRight className="size-4" /></span>
-              </button>
-              <button disabled={busy} onClick={() => choose('private_seller')} className="rounded-lg border border-border bg-card p-7 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <p className="mt-3 leading-7 text-muted-foreground">Build your brokerage profile, publish business listings, manage buyer enquiries and grow your business with one integrated platform.</p>
+                <p className="mt-4 text-sm text-muted-foreground">Free account · Plans from A$99/month + GST</p><span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Grow my brokerage<ArrowRight className="size-4" /></span>
+              </Button>
+              <Button variant="outline" disabled={busy} onClick={() => choose('private_seller')} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border border-border bg-card p-6 text-left hover:border-brand">
                 <Store className="size-7 text-brand" />
-                <h2 className="mt-5 text-2xl font-semibold">I’m selling my business</h2>
-                <p className="mt-3 leading-7 text-muted-foreground">Advertise your business, reach potential buyers and manage enquiries directly.</p>
-                <span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Continue as a private seller<ArrowRight className="size-4" /></span>
-              </button>
+                <h2 className="mt-5 text-2xl font-semibold">I’m selling a business</h2>
+                <p className="mt-3 leading-7 text-muted-foreground">Advertise your business directly to buyers, prepare your listing and manage enquiries without paying a sale commission.</p>
+                <p className="mt-4 text-sm text-muted-foreground">A$249 including GST · 180 days · One-time payment</p><span className="mt-6 inline-flex items-center gap-2 font-medium text-brand">Advertise my business<ArrowRight className="size-4" /></span>
+              </Button>
             </div>
-            <p className="mt-6 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />You can go back and correct this choice. Neither option creates a paid subscription or publishes anything automatically.</p>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">{["Transparent pricing", "Secure checkout", "No sales calls required", "No sale commission for private listings", "Manage everything online"].map(text => <p key={text} className="flex items-center gap-2 text-sm"><Check className="size-4 text-brand" />{text}</p>)}</div><p className="mt-6 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />You can go back and correct this choice. Neither option creates a paid subscription or publishes anything automatically.</p>
           </section>
         )}
 

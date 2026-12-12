@@ -1,194 +1,54 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { AD_PACKS, SUB_PLANS, SINGLE_LISTING_CENTS } from "@/lib/plans";
-import { formatListingPrice, priceInCountry, taxFor } from "@/lib/geo";
-import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
-import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
-import { SiteHeader } from "@/components/site/SiteHeader";
-import { SiteFooter } from "@/components/site/SiteFooter";
-import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
-
-const SETUP_FEATURE = "Complimentary account setup & listing migration";
-
-export const Route = createFileRoute("/pricing")({
-  head: () => {
-    const title = "Free broker accounts & paid listing plans — Utopia.Broker";
-    const description = "Compare free broker accounts, monthly listing allowances, one-off listings and boosted packs. See local currency amounts and applicable tax before checkout.";
-    const url = "https://utopia.broker/pricing";
-    return {
-      meta: [
-        { title },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: url },
-        ...ogLocaleMeta(),
-        { name: "twitter:title", content: title },
-        { name: "twitter:description", content: description },
-      ],
-      links: [{ rel: "canonical", href: url }, ...hreflangLinks("/pricing")],
-    };
-  },
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { SiteHeader } from '@/components/site/SiteHeader';
+import { SiteFooter } from '@/components/site/SiteFooter';
+import { MarketSwitcher, useMarket } from '@/components/site/MarketSwitcher';
+import { ExpleeOfferCard } from '@/components/site/ExpleeOfferCard';
+import { BROKER_SUBSCRIPTION_OFFERS, PRIVATE_SELLER_OFFER } from '@/lib/commerce-catalogue';
+import { startCatalogueCheckout, openBillingPortal, changeBrokerSubscription } from '@/lib/explee-commerce.functions';
+import { supabase } from '@/integrations/supabase/client';
+import { commerceCapacitySchema, type CommerceCapacity } from '@/lib/commerce-capacity';
+import { useAuth } from '@/hooks/use-auth';
+export const Route = createFileRoute('/pricing')({
+  head: () => ({ meta: [
+    { title: 'Solo, Growth & Scale broker plans — Utopia.Broker pricing' },
+    { name: 'description', content: 'Free broker accounts. Solo A$99, Growth A$199 and Scale A$399 monthly plus GST. Private business listings A$249 including GST for 180 days.' },
+    { property: 'og:title', content: 'Broker subscriptions & private listings — Utopia.Broker' },
+    { property: 'og:description', content: 'Transparent AUD pricing, active listing slots and self-service business advertising. Free registration without payment details.' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
+  ], links: [{ rel: 'canonical', href: 'https://utopia.broker/pricing' }] }),
   component: PricingPage,
 });
-
 function PricingPage() {
   const { user } = useAuth();
+  const { code } = useMarket();
   const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const { code: countryCode, country } = useMarket();
-  const tax = taxFor(countryCode);
-
-  async function checkout(planCode: string) {
-    setErr(null);
-    if (!user) {
-      window.location.href = `/auth?mode=signup&redirect=/pricing`;
-      return;
-    }
-    setBusy(planCode);
-    try {
-      const { data, error } = await supabase.functions.invoke("stripe-checkout", {
-        body: { plan_code: planCode, country_code: countryCode, success_url: `${window.location.origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/pricing?cancelled=1` },
-      });
-      if (error) throw error;
-      if (data?.url) window.location.href = data.url;
-      else throw new Error("No checkout URL returned");
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally { setBusy(null); }
+  const [error, setError] = useState<string | null>(null);
+  const [capacity, setCapacity] = useState<CommerceCapacity | null>(null);
+  const change = useServerFn(changeBrokerSubscription);
+  useEffect(() => { if (!user) return; void supabase.rpc('get_commerce_capacity').then(({ data }) => { const parsed = commerceCapacitySchema.safeParse(data); if (parsed.success) setCapacity(parsed.data); }); }, [user?.id]);
+  const checkout = useServerFn(startCatalogueCheckout);
+  const portal = useServerFn(openBillingPortal);
+  async function select(planCode: string) {
+    if (!user) { window.location.href = `/auth?mode=signup&account=${planCode === PRIVATE_SELLER_OFFER.code ? 'private_seller' : 'broker'}&redirect=/pricing`; return; }
+    setBusy(planCode); setError(null);
+    window.__lovableEvents?.track?.('project.checkout_started', { product: planCode, source: 'pricing' });
+    try { if (planCode !== PRIVATE_SELLER_OFFER.code && capacity?.subscriptionId && capacity.periodEnd && Date.parse(capacity.periodEnd)>Date.now()) { const result = await change({ data: { planCode } }); setError(result.message); setBusy(null); return; } const result = await checkout({ data: { planCode, countryCode: code } }); window.location.href = result.url; }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Secure checkout could not start. No payment has been taken.'); setBusy(null); }
   }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader />
-
-      <section className="bg-navy text-navy-foreground py-10">
-        <div className="mx-auto max-w-5xl px-4 text-center">
-          <h1 className="text-3xl md:text-4xl font-bold">Pricing</h1>
-          <p className="mt-2 text-navy-foreground/80">
-            Choose a single listing, an ad pack, or a monthly subscription for brokers. Prices shown in {country.currency}
-            {tax.rate > 0 ? `, including ${tax.label} at checkout.` : "."}
-          </p>
-          <div className="mt-4 flex justify-center">
-            <MarketSwitcher />
-          </div>
-        </div>
-      </section>
-
-      {err && <div className="mx-auto max-w-5xl px-4 mt-6 text-destructive">{err}</div>}
-
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="border-y border-border py-8 mb-10 flex flex-wrap justify-between gap-6"><div><p className="text-sm text-muted-foreground">Start here</p><h2 className="text-2xl font-semibold mt-2">Free broker account</h2><p className="text-muted-foreground mt-3 max-w-2xl">Branded profile, directory presence and access to your listing, enquiry and buyer matching workspace. No payment details to register. Publishing listings and promotional capacity use paid products below.</p></div><Button asChild className="self-center bg-brand text-brand-foreground hover:bg-brand/90"><Link to="/auth" search={{mode:'signup',account:'broker',country:countryCode,redirect:'/onboarding'}} onClick={()=>window.__lovableEvents?.track?.('project.broker_cta_clicked',{placement:'pricing_free',destination:'signup'})}>Join for free</Link></Button></div>
-        <h2 className="text-2xl font-bold mt-12 mb-4">Broker monthly subscriptions</h2>
-        <p className="text-sm text-muted-foreground -mt-2 mb-4">
-          Choose a monthly allowance for your portfolio. Each plan shows its total monthly price and exact standard and boosted capacity; not a single flat per-listing rate.
-        </p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {SUB_PLANS.map((p) => (
-            <PlanCard
-              key={p.code}
-              title={p.name}
-              priceEx={p.priceCents}
-              countryCode={countryCode}
-              recurring
-              highlight={p.highlight}
-              features={[
-                `${p.standard} standard listings / month`,
-                p.boosted ? `${p.boosted} boosted upgrades / month` : "Add Boost ad-hoc",
-                "Cancel anytime",
-                SETUP_FEATURE,
-              ]}
-              cta="Subscribe"
-              busy={busy === p.code}
-              onSelect={() => checkout(p.code)}
-            />
-          ))}
-        </div>
-
-        <h2 className="text-2xl font-bold mt-12 mb-4">Private sellers</h2>
-        <div className="grid md:grid-cols-2 gap-5">
-          <PlanCard
-            title="Single listing"
-            priceEx={SINGLE_LISTING_CENTS}
-            countryCode={countryCode}
-            features={["List one business for 90 days", "Buyer enquiry inbox", "Edit anytime", SETUP_FEATURE]}
-            cta="List a business"
-            busy={busy === "single-listing"}
-            onSelect={() => checkout("single-listing")}
-          />
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h3 className="font-bold text-lg">Need more?</h3>
-            <p className="text-sm text-muted-foreground mt-1">Buy a casual ad pack below or talk to us about a broker subscription.</p>
-          </div>
-        </div>
-
-        <h2 className="text-2xl font-bold mt-12 mb-4">Casual & boosted ad packs</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {AD_PACKS.map((p) => (
-            <PlanCard
-              key={p.code}
-              title={p.name}
-              priceEx={p.priceCents}
-              countryCode={countryCode}
-              badge={p.type === "boosted" ? "Boosted" : undefined}
-              features={[
-                `${p.standard} standard listings`,
-                p.boosted ? `${p.boosted} boosted upgrades` : "Add Boost separately",
-                "12 months to use",
-                SETUP_FEATURE,
-              ]}
-              cta="Buy pack"
-              busy={busy === p.code}
-              onSelect={() => checkout(p.code)}
-            />
-          ))}
-        </div>
-
-        <p className="mt-10 text-xs text-muted-foreground text-center">
-          Prices shown in {country.currency} ({country.name}) and charged in that currency at checkout
-          {tax.rate > 0 ? `, including ${tax.label}` : ""}. Non-AUD prices are converted at an indicative rate.
-          Credits are valid for 12 months; broker subscriptions renew monthly and can be cancelled anytime.
-        </p>
-      </section>
-      <SiteFooter />
-    </div>
-  );
-}
-
-function PlanCard(props: {
-  title: string; priceEx: number; features: string[]; cta: string; busy: boolean;
-  onSelect: () => void; recurring?: boolean; highlight?: boolean; badge?: string;
-  countryCode: string;
-}) {
-  const tax = taxFor(props.countryCode);
-  const exLocal = priceInCountry(props.priceEx, props.countryCode);
-  const incLocal = Math.round(exLocal * (1 + tax.rate));
-  const fmt = (amount: number) => formatListingPrice(amount, props.countryCode);
-  return (
-    <div className={`rounded-lg border bg-card p-5 flex flex-col ${props.highlight ? "border-brand ring-1 ring-brand" : "border-border"}`}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-lg">{props.title}</h3>
-        {props.badge && <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-0.5 rounded-full">{props.badge}</span>}
-      </div>
-      <div className="mt-3">
-        <div className="text-2xl font-bold">{fmt(incLocal)}<span className="text-sm font-normal text-muted-foreground">{props.recurring ? " /mo" : ""}</span></div>
-        <div className="text-xs text-muted-foreground">
-          {tax.rate > 0 ? `${fmt(exLocal)} ex ${tax.label}` : `${fmt(exLocal)} + local tax if applicable`}
-        </div>
-      </div>
-      <ul className="mt-4 space-y-2 text-sm flex-1">
-        {props.features.map((f) => (
-          <li key={f} className="flex gap-2"><Check className="size-4 text-brand mt-0.5 shrink-0" /><span>{f}</span></li>
-        ))}
-      </ul>
-      <Button disabled={props.busy} onClick={props.onSelect} className="mt-5 bg-brand hover:bg-brand/90 text-brand-foreground">
-        {props.busy ? "Redirecting…" : props.cta}
-      </Button>
-    </div>
-  );
+  async function manage() {
+    setBusy('portal'); setError(null);
+    try { const result = await portal(); window.location.href = result.url; }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Billing could not be opened.'); setBusy(null); }
+  }
+  return <div className="min-h-screen bg-background"><SiteHeader />
+    <section className="border-b border-border"><div className="mx-auto max-w-6xl px-5 py-12"><p className="text-sm font-medium text-brand">Utopia.Broker pricing</p><h1 className="mt-3 text-4xl font-medium">Your business. Your next move.</h1><p className="mt-4 max-w-2xl leading-7 text-muted-foreground">Free registration. Transparent subscriptions for brokers. One-time advertising for private business owners. All payable amounts are in AUD.</p><div className="mt-5"><MarketSwitcher /></div>{code !== 'AU' && <p className="mt-3 text-sm text-muted-foreground">Local pricing is not configured. AUD prices are shown; international checkout awaits confirmed tax treatment.</p>}</div></section>
+    <main className="mx-auto max-w-6xl px-5 py-10">
+      <section className="flex flex-wrap items-center justify-between gap-5 border-b border-border pb-8"><div><h2 className="text-2xl font-semibold">Free broker account</h2><p className="mt-3 max-w-2xl text-muted-foreground">Broker profile, basic dashboard and draft preparation. No payment details required. Publishing requires paid capacity.</p></div><Button asChild><Link to="/auth" search={{ mode: 'signup', account: 'broker', country: code, redirect: '/onboarding' }}>Join for free</Link></Button></section>
+      {error && <p role="alert" className="mt-6 border border-destructive/30 p-4 text-destructive">{error}</p>}
+      <section className="py-10"><div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-2xl font-semibold">Broker subscriptions</h2>{user && <Button variant="outline" disabled={busy === 'portal'} onClick={manage}>Manage existing subscription</Button>}</div><p className="mt-3 text-muted-foreground">One published active listing uses one slot. Drafts, paused and sold listings use none. Cancel at the end of your paid period. Existing customer plans remain unchanged.</p><div className="mt-6 grid gap-5 md:grid-cols-3">{BROKER_SUBSCRIPTION_OFFERS.map(offer => <ExpleeOfferCard key={offer.code} offer={offer} countryCode={code} busy={busy === offer.code} onSelect={() => select(offer.code)} cta={capacity?.subscriptionId ? capacity.planCode === offer.code ? "Current plan" : "Change to this plan" : "Choose plan"} />)}</div></section>
+      <section className="border-t border-border py-10"><h2 className="text-2xl font-semibold">Private sellers</h2><div className="mt-6 grid gap-8 md:grid-cols-2"><ExpleeOfferCard offer={PRIVATE_SELLER_OFFER} countryCode={code} busy={busy === PRIVATE_SELLER_OFFER.code} onSelect={() => select(PRIVATE_SELLER_OFFER.code)} cta="Buy private listing" /><div><h3 className="text-xl font-semibold">Self-service advertising, not brokerage.</h3><p className="mt-4 leading-7 text-muted-foreground">Prepare and approve your advertisement, publish after verified payment, then manage enquiries and performance in your account. You remain responsible for accuracy, authority to advertise and responding to buyers. No sale commission or automatic renewal.</p><Button asChild variant="outline" className="mt-5"><Link to="/explee">Prepare my listing first</Link></Button></div></div></section>
+    </main><SiteFooter /></div>;
 }
