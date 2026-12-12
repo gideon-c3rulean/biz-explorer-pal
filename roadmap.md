@@ -1,5 +1,13 @@
 # Utopia.Broker — final delivery roadmap
 
+## Universal Explee acquisition and commerce — delivered increment
+- [x] Audit every existing acquisition, marketplace, AI, account, catalogue, payment and analytics path; identify operational, demonstration and incomplete capabilities without duplicating them.
+- [x] Build permanent public `/explee` entry with broker/private-seller selection, expiring hashed onboarding sessions and no anonymous access to imported Explee records.
+- [x] Use direct Explee hyperlink attribution and ordinary onboarding without identity matching; the user advised API/webhook/import integration is unnecessary because leads click the link. Any future imported-record matching requires a separate approved data source.
+- [x] Reuse broker registration, workspace preview, portfolio import, Buyer Book, Deal Desk and existing catalogue; reuse private-seller listing preparation, editable preview and existing single-listing checkout.
+- [x] Unify product/entitlement descriptions and funnel instrumentation; keep prices server-authoritative and signed-payment activation gated on the missing webhook secret.
+- [x] Add synthetic-data acceptance tests for selection, sessions, privacy, pricing, listing preparation and commerce boundaries; document deferred custom throttling plus external payment/email/market release blockers in `docs/phases/EXPLEE-UNIVERSAL-COMMERCE.md`. Live paid activation, email, hosted-registration acceptance and publication remain open in their existing phases.
+
 ## Activation guidance — current increment
 - [x] Add record-backed next steps to onboarding and contextual subscription allowance recommendations.
 - [x] Test next-step priority, allowance boundaries, expired subscriptions and catalogue limits; verify signed-in profile → branding → import guidance on mobile and desktop. Live paid-subscription prompt acceptance remains in Phase 8.

@@ -58,7 +58,7 @@ export function formatMoney(
     style: "currency",
     currency,
     maximumFractionDigits: 0,
-  }).format(amount / divisor);
+  }).format(amount / divisor).replace(/[\u00a0\u202f]/g, " ");
 }
 
 /** AUD convenience wrapper — the default market. */

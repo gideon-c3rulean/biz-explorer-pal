@@ -54,13 +54,14 @@ function dealRef(l: ListingCardData) {
   return `UB-${seed.slice(0, 4).padEnd(4, "X")}`;
 }
 
-export function ListingCard({ listing: l }: { listing: ListingCardData }) {
+export function ListingCard({ listing: l, preview = false }: { listing: ListingCardData; preview?: boolean }) {
   const place = [l.location_city, l.location_state].filter(Boolean).join(", ");
   const multiple =
     l.price_cents && l.ebitda_cents ? `${(l.price_cents / l.ebitda_cents).toFixed(1)}×` : "—";
 
   const inner = (
     <>
+      {preview && <p className="border-b border-border bg-brand/10 px-3 py-1 text-xs font-medium text-brand">Preview only — not published</p>}
       {l.is_demo && <p className="border-b border-border bg-muted px-3 py-1 text-xs text-muted-foreground">Demonstration listing</p>}
       {/* Visual plate */}
       <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
@@ -137,6 +138,7 @@ export function ListingCard({ listing: l }: { listing: ListingCardData }) {
   const cls =
     "group flex flex-col overflow-hidden border border-border bg-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-[0_18px_40px_-28px_rgba(0,0,0,0.55)]";
 
+  if (preview) return <div className={cls}>{inner}</div>;
   return l.slug ? (
     <Link to="/listings/$slug" params={{ slug: l.slug }} className={cls}>{inner}</Link>
   ) : (

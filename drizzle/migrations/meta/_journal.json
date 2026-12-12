@@ -78,6 +78,48 @@
       "when": 1796869554833,
       "tag": "0010_prevent_duplicate_listing_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797077619883,
+      "tag": "0011_create_explee_onboarding_sessions_and_funnel_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797077712629,
+      "tag": "0012_add_atomic_explee_session_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797077870586,
+      "tag": "0013_enforce_listing_entitlements_and_atomic_confidentiality",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797077949578,
+      "tag": "0014_add_explee_customer_type_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797078055038,
+      "tag": "0015_add_explee_fulfilment_and_payment_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797078646850,
+      "tag": "0016_deduplicate_explee_account_created_events",
+      "breakpoints": true
     }
   ]
 }

@@ -18,7 +18,7 @@ export const Route=createFileRoute('/api/public/stripe-webhook')({server:{handle
    let periodEnd:string|null=null;
    if(subId){const sub=await stripe.subscriptions.retrieve(subId);const item=sub.items.data[0];if(item)periodEnd=new Date(item.current_period_end*1000).toISOString();}
    const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-   const {error}=await supabaseAdmin.rpc('apply_verified_checkout',{p_event_id:event.id,p_session_id:session.id,p_user_id:m.user_id,p_plan_code:m.plan_code,p_kind:m.plan_kind,p_standard:m.standard,p_boosted:m.boosted,p_amount:m.amount_cents,p_currency:m.currency,...(subId ? {p_subscription_id:subId}:{}),...(typeof session.customer==='string' ? {p_customer_id:session.customer}:{}),...(periodEnd ? {p_period_end:periodEnd}:{})});
+   const {error}=await supabaseAdmin.rpc('apply_verified_checkout',{p_event_id:event.id,p_session_id:session.id,p_user_id:m.user_id,p_plan_code:m.plan_code,p_kind:m.plan_kind,p_standard:m.standard,p_boosted:m.boosted,p_amount:m.amount_cents,p_currency:m.currency,p_explee_session_id:m.explee_session_id??null,...(subId ? {p_subscription_id:subId}:{}),...(typeof session.customer==='string' ? {p_customer_id:session.customer}:{}),...(periodEnd ? {p_period_end:periodEnd}:{})});
    if(error)throw new Error('Payment transaction failed');
   }else if(event.type==='customer.subscription.deleted'){
    const {supabaseAdmin}=await import('@/integrations/supabase/client.server');

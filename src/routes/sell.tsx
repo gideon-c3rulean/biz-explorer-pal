@@ -17,7 +17,7 @@ import { Radar } from "lucide-react";
 export const Route = createFileRoute("/sell")({
   head: () => {
     const title = "List your business for sale — Utopia.Broker";
-    const description = "Publish a business-for-sale listing on Utopia.Broker in minutes. Reach thousands of Australian buyers with photos, pricing and full details.";
+    const description = "Create a business-for-sale listing with photos, pricing and full details, then manage buyer enquiries through your Utopia.Broker account.";
     const url = "https://utopia.broker/sell";
     return {
       meta: [
@@ -142,7 +142,7 @@ function SellPage() {
     setBusy(true); setErr(null);
 
     const slug = slugify(form.title);
-    const { data: newId, error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
+    const { error: rpcErr } = await supabase.rpc("create_listing_with_credit", {
       p_title: form.title,
       p_slug: slug,
       p_summary: form.summary,
@@ -156,22 +156,16 @@ function SellPage() {
       p_is_franchise: form.is_franchise,
       p_boosted: form.boosted,
       p_images: images,
-    } as any);
+      p_country: form.country,
+      p_is_confidential: form.is_confidential,
+      p_confidential_business_name: null as unknown as string,
+      p_confidential_details: form.confidential_details || (null as unknown as string),
+      p_revenue_cents: null as unknown as number,
+      p_ebitda_cents: null as unknown as number,
+      p_employees: null as unknown as number,
+      p_established_year: null as unknown as number,
+    });
     if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
-    // The RPC defaults new listings to AU; persist a different market separately.
-    // Swallow schema-cache errors so it still works before the country migration.
-    if (form.country !== DEFAULT_COUNTRY_CODE && newId) {
-      await (supabase as any).from("listings").update({ country: form.country }).eq("id", newId as unknown as string)
-        .then((r: unknown) => r, () => ({}));
-    }
-    if (form.is_confidential && newId) {
-      // Flag the listing and store the gated payload; RLS restricts both to the owner.
-      await supabase.from("listings").update({ is_confidential: true }).eq("id", newId as unknown as string);
-      await supabase.from("listing_confidential").upsert({
-        listing_id: newId as unknown as string,
-        details: form.confidential_details || null,
-      }, { onConflict: "listing_id" });
-    }
     setBusy(false);
     nav({ to: "/listings/$slug", params: { slug } });
   }

@@ -20,6 +20,11 @@
 - Recommendations use the existing plan catalogue and shared market conversion helpers; volumes beyond the catalogue require review, not fabricated commercial terms.
 - New AI calls use the typed AI Gateway SDK within server handlers; preserve existing Deal Desk model choices during unrelated changes.
 
+## Universal Explee commerce
+- `/explee` is the permanent two-journey entry; use direct hyperlink attribution and shared account/catalogue/listing/credit stores, with no CRM, identity lookup or bespoke package.
+- Onboarding tokens are hashed, expiring and server-owned; AI supplies editable copy only, while supplied financial facts, deterministic checks, approval, payment and entitlement state remain authoritative outside AI output.
+- Paid activation fails closed without signed webhook verification; approved private listings publish only through atomic existing-credit fulfilment.
+
 ## Public search inventory
 - Public collection routes share a paginated anonymous server read and Query cache; project safe card fields only and exclude confidential listings so search rendering cannot expose private deal data.
 - Mark seeded demonstration inventory from its existing explicit description; never treat seeded deals as verified commercial opportunities.

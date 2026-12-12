@@ -540,6 +540,106 @@ export type Database = {
           },
         ]
       }
+      explee_funnel_events: {
+        Row: {
+          country: string | null
+          created_at: string
+          customer_type: string | null
+          event_name: string
+          id: string
+          properties: NonNullable<Json>
+          session_id: string
+          source: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          created_at?: string
+          customer_type?: string | null
+          event_name: string
+          id?: string
+          properties?: NonNullable<Json>
+          session_id: string
+          source?: string
+          user_id?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          customer_type?: string | null
+          event_name?: string
+          id?: string
+          properties?: NonNullable<Json>
+          session_id?: string
+          source?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "explee_funnel_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "explee_onboarding_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      explee_onboarding_sessions: {
+        Row: {
+          completed_at: string | null
+          country: string
+          created_at: string
+          customer_type: string | null
+          expires_at: string
+          fulfilled_listing_id: string | null
+          id: string
+          last_seen_at: string
+          payload: NonNullable<Json>
+          revoked_at: string | null
+          source: string
+          status: string
+          token_hash: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          country?: string
+          created_at?: string
+          customer_type?: string | null
+          expires_at: string
+          fulfilled_listing_id?: string | null
+          id?: string
+          last_seen_at?: string
+          payload?: NonNullable<Json>
+          revoked_at?: string | null
+          source?: string
+          status?: string
+          token_hash: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          country?: string
+          created_at?: string
+          customer_type?: string | null
+          expires_at?: string
+          fulfilled_listing_id?: string | null
+          id?: string
+          last_seen_at?: string
+          payload?: NonNullable<Json>
+          revoked_at?: string | null
+          source?: string
+          status?: string
+          token_hash?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       firm_branding: {
         Row: {
           about: string | null
@@ -742,6 +842,7 @@ export type Database = {
       }
       listings: {
         Row: {
+          boost_credit_consumed_at: string | null
           boosted: boolean
           country: string
           created_at: string
@@ -765,6 +866,7 @@ export type Database = {
           revenue_cents: number | null
           slug: string
           source_url: string | null
+          standard_credit_consumed_at: string | null
           status: Database["public"]["Enums"]["listing_status"]
           summary: string | null
           title: string
@@ -774,6 +876,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          boost_credit_consumed_at?: string | null
           boosted?: boolean
           country?: string
           created_at?: string
@@ -797,6 +900,7 @@ export type Database = {
           revenue_cents?: number | null
           slug: string
           source_url?: string | null
+          standard_credit_consumed_at?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title: string
@@ -805,6 +909,7 @@ export type Database = {
           views?: number
         }
         Update: {
+          boost_credit_consumed_at?: string | null
           boosted?: boolean
           country?: string
           created_at?: string
@@ -828,6 +933,7 @@ export type Database = {
           revenue_cents?: number | null
           slug?: string
           source_url?: string | null
+          standard_credit_consumed_at?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           summary?: string | null
           title?: string
@@ -1309,23 +1415,42 @@ export type Database = {
       }
     }
     Functions: {
-      apply_verified_checkout: {
-        Args: {
-          p_amount: number
-          p_boosted: number
-          p_currency: string
-          p_customer_id?: string
-          p_event_id: string
-          p_kind: string
-          p_period_end?: string
-          p_plan_code: string
-          p_session_id: string
-          p_standard: number
-          p_subscription_id?: string
-          p_user_id: string
-        }
-        Returns: boolean
-      }
+      apply_verified_checkout:
+        | {
+            Args: {
+              p_amount: number
+              p_boosted: number
+              p_currency: string
+              p_customer_id?: string
+              p_event_id: string
+              p_kind: string
+              p_period_end?: string
+              p_plan_code: string
+              p_session_id: string
+              p_standard: number
+              p_subscription_id?: string
+              p_user_id: string
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              p_amount: number
+              p_boosted: number
+              p_currency: string
+              p_customer_id: string
+              p_event_id: string
+              p_explee_session_id: string
+              p_kind: string
+              p_period_end: string
+              p_plan_code: string
+              p_session_id: string
+              p_standard: number
+              p_subscription_id: string
+              p_user_id: string
+            }
+            Returns: boolean
+          }
       confirm_listing_import: {
         Args: { p_batch_id: string }
         Returns: string[]
@@ -1361,6 +1486,32 @@ export type Database = {
               p_location_state: string
               p_price_cents: number
               p_price_label: string
+              p_slug: string
+              p_summary: string
+              p_title: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_boosted: boolean
+              p_confidential_business_name: string
+              p_confidential_details: string
+              p_country: string
+              p_description: string
+              p_ebitda_cents: number
+              p_employees: number
+              p_established_year: number
+              p_image_url: string
+              p_images: string[]
+              p_industry: string
+              p_is_confidential: boolean
+              p_is_franchise: boolean
+              p_location_city: string
+              p_location_state: string
+              p_price_cents: number
+              p_price_label: string
+              p_revenue_cents: number
               p_slug: string
               p_summary: string
               p_title: string
@@ -1403,6 +1554,14 @@ export type Database = {
       }
       increment_listing_views: { Args: { p_slug: string }; Returns: undefined }
       join_firm: { Args: { p_token: string }; Returns: string }
+      link_explee_session: {
+        Args: {
+          p_expected_customer_type: string
+          p_token_hash: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
       match_buyers_for_listing: {
         Args: { _listing_id: string }
@@ -1419,7 +1578,42 @@ export type Database = {
           score: number
         }[]
       }
+      mutate_explee_session: {
+        Args: {
+          p_event_name: string
+          p_expected_customer_type: string
+          p_payload: Json
+          p_properties?: Json
+          p_token_hash: string
+        }
+        Returns: string
+      }
+      publish_explee_private_listing: {
+        Args: { p_slug: string; p_token_hash: string }
+        Returns: string
+      }
       remove_firm_member: { Args: { p_user_id: string }; Returns: boolean }
+      select_explee_customer_type: {
+        Args: { p_customer_type: string; p_token_hash: string }
+        Returns: string
+      }
+      set_listing_boost: {
+        Args: { p_boosted: boolean; p_listing_id: string }
+        Returns: string
+      }
+      set_listing_confidentiality: {
+        Args: {
+          p_business_name: string
+          p_details: string
+          p_is_confidential: boolean
+          p_listing_id: string
+        }
+        Returns: string
+      }
+      set_listing_publication: {
+        Args: { p_listing_id: string; p_publish: boolean }
+        Returns: string
+      }
       shares_a_firm: { Args: { _other: string }; Returns: boolean }
       user_organisation_ids: { Args: { _user_id: string }; Returns: string[] }
     }

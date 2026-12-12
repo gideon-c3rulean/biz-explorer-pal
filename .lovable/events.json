@@ -1,6 +1,41 @@
 {
   "schema_version": 1,
   "events": {
+    "project.account_created": {
+      "event_schema_version": 1,
+      "description": "An Explee visitor created an account; the properties distinguish email-confirmation requirements.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "maxLength": 2,
+            "minLength": 2,
+            "type": "string"
+          },
+          "customer_type": {
+            "enum": [
+              "buyer",
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "email_confirmation_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_type",
+          "country",
+          "email_confirmation_required"
+        ],
+        "type": "object"
+      }
+    },
     "project.broker_cta_clicked": {
       "event_schema_version": 2,
       "description": "A broker acquisition call to action is clicked.",
@@ -68,6 +103,187 @@
         "type": "object"
       }
     },
+    "project.broker_workspace_previewed": {
+      "event_schema_version": 1,
+      "description": "An Explee broker opened the real interactive product demonstration.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.business_identification_completed": {
+      "event_schema_version": 1,
+      "description": "A visitor saved valid business identification details in the Explee journey.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "maxLength": 2,
+            "minLength": 2,
+            "type": "string"
+          },
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source",
+          "country"
+        ],
+        "type": "object"
+      }
+    },
+    "project.business_identification_started": {
+      "event_schema_version": 1,
+      "description": "A visitor started entering broker or private-seller business details in the Explee journey.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.checkout_started": {
+      "event_schema_version": 1,
+      "description": "An Explee customer initiated checkout for an existing catalogue product.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "product": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source",
+          "product"
+        ],
+        "type": "object"
+      }
+    },
+    "project.customer_type_selected": {
+      "event_schema_version": 1,
+      "description": "An Explee visitor selected the broker or private-seller journey.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.explee_page_view": {
+      "event_schema_version": 1,
+      "description": "A visitor opened the universal Explee acquisition page.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
+    },
     "project.growth_calculator_changed": {
       "event_schema_version": 1,
       "description": "A broker changes an illustrative growth calculator input; no fee or personal values are collected.",
@@ -92,6 +308,196 @@
         },
         "required": [
           "field",
+          "country"
+        ],
+        "type": "object"
+      }
+    },
+    "project.listing_approved": {
+      "event_schema_version": 1,
+      "description": "An Explee private seller confirmed advertising authority and approved the current listing preview.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.listing_published": {
+      "event_schema_version": 1,
+      "description": "An approved Explee private-seller draft was published through the atomic credit-backed fulfilment workflow.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "maxLength": 2,
+            "minLength": 2,
+            "type": "string"
+          },
+          "customer_type": {
+            "enum": [
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source",
+          "country"
+        ],
+        "type": "object"
+      }
+    },
+    "project.onboarding_completed": {
+      "event_schema_version": 1,
+      "description": "An Explee customer completed the applicable onboarding and fulfilment journey.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.pricing_viewed": {
+      "event_schema_version": 1,
+      "description": "An Explee visitor reached the existing product and pricing choices for their journey.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_type": {
+            "enum": [
+              "broker",
+              "private_seller"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_type",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.private_listing_generated": {
+      "event_schema_version": 1,
+      "description": "The Explee private-seller journey generated a listing draft from supplied facts.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "confidential": {
+            "type": "boolean"
+          },
+          "country": {
+            "maxLength": 2,
+            "minLength": 2,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "country",
+          "confidential"
+        ],
+        "type": "object"
+      }
+    },
+    "project.private_listing_previewed": {
+      "event_schema_version": 1,
+      "description": "An Explee private seller saved changes to the real unpublished listing preview.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "maxLength": 2,
+            "minLength": 2,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "explee"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
           "country"
         ],
         "type": "object"

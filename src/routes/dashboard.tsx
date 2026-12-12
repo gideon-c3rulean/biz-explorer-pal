@@ -131,8 +131,10 @@ function Dashboard() {
   }
 
   async function toggleStatus(l: any) {
-    const next: "active" | "draft" = l.status === "active" ? "draft" : "active";
-    await supabase.from("listings").update({ status: next }).eq("id", l.id);
+    const next = l.status !== "active";
+    const { error } = await supabase.rpc("set_listing_publication", { p_listing_id: l.id, p_publish: next });
+    if (error) { setVerifyMsg(error.message); return; }
+    setVerifyMsg(next ? "Listing published." : "Listing paused. Its original listing capacity remains redeemed.");
     refresh();
   }
   async function deleteListing(l: any) {
@@ -145,8 +147,10 @@ function Dashboard() {
     refresh();
   }
   async function toggleBoost(l: any) {
-    if (!l.boosted && credits.boosted < 1) { alert("No boosted credits available."); return; }
-    await supabase.from("listings").update({ boosted: !l.boosted }).eq("id", l.id);
+    const next = !l.boosted;
+    const { error } = await supabase.rpc("set_listing_boost", { p_listing_id: l.id, p_boosted: next });
+    if (error) { setVerifyMsg(error.message); return; }
+    setVerifyMsg(next ? "Boost applied." : "Boost removed. Its original boost capacity remains redeemed.");
     refresh();
   }
   async function unsave(listingId: string) {
@@ -276,7 +280,7 @@ function Dashboard() {
 
         {tab === "listings" && (
           <section className="mt-5">
-            <ImportListings userId={user.id} onImported={refresh} />
+            <ImportListings />
             {listings.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                 No listings yet. <Link to="/sell" className="text-brand hover:underline">Post your first listing</Link>{" "}
