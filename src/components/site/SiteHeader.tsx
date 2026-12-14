@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { MarketSwitcher } from "@/components/site/MarketSwitcher";
+import { brokerDirectoryOptions } from "@/lib/broker-directory-query";
 import { Button } from '@/components/ui/button';
 
 const NAV = [
@@ -32,6 +33,11 @@ export function Logo() {
 export function SiteHeader() {
   const { user, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { data: directory } = useQuery(brokerDirectoryOptions());
+  const showBrokers = directory?.mode === "open";
+  const brokerAudience = !user && (pathname === "/" || pathname === "/demo" || pathname === "/pricing" || pathname === "/brokers" || pathname.startsWith("/for-brokers"));
+  const nav = NAV.filter((item) => showBrokers || item.label !== "Brokers");
   const { data: isAdmin } = useQuery({ queryKey: ["admin-access", user?.id], enabled: !!user, queryFn: async () => { if (!user) return false; const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }); return !error && data === true; } });
 
   return (
@@ -39,7 +45,7 @@ export function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
         <Logo />
         <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14px] text-muted-foreground">
-          {(user?NAV:NAV.filter(n=>['Buy a business','Brokers','Demo','Pricing'].includes(n.label))).map((n) => (
+          {(user ? nav : nav.filter(n => ['Buy a business', 'Brokers', 'Demo', 'Pricing'].includes(n.label))).map((n) => (
             <Link
               key={n.label}
               to={n.to}
@@ -83,7 +89,7 @@ export function SiteHeader() {
       {menuOpen && (
         <div className="lg:hidden border-t border-border bg-background">
           <nav className="mx-auto max-w-7xl px-4 py-3 flex flex-col gap-2 text-[15px]">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link key={n.label} to={n.to} search={n.search as never} onClick={() => setMenuOpen(false)} className="py-2">
                 {n.label}
               </Link>
@@ -113,7 +119,7 @@ export function SiteHeader() {
                   <Link to="/auth" search={{ mode: "signup",account:'broker',redirect:'/onboarding' }} onClick={() => setMenuOpen(false)} className="py-2">Join for free</Link>
                 </>
               )}
-              <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2.5 bg-foreground text-background text-center font-medium">Sell a business</Link>
+              {!brokerAudience && <Link to="/sell" onClick={() => setMenuOpen(false)} className="py-2.5 bg-foreground text-background text-center font-medium">Sell a business</Link>}
             </div>
           </nav>
         </div>

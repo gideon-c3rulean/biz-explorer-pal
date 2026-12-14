@@ -1,7 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
+import { brokerDirectoryOptions } from "@/lib/broker-directory-query";
 
 export function SiteFooter() {
+  const { data: directory } = useQuery(brokerDirectoryOptions());
+  const showDirectory = directory?.mode === "open";
   return (
     <footer className="bg-secondary/50 text-foreground border-t border-border">
       <div className="mx-auto max-w-7xl px-4 py-14 grid grid-cols-2 md:grid-cols-4 gap-10 text-sm">
@@ -10,7 +14,7 @@ export function SiteFooter() {
           <ul className="space-y-2.5 text-muted-foreground">
             <li><Link to="/listings" className="hover:text-foreground transition-colors">Businesses for sale</Link></li>
             <li><Link to="/listings" search={{ franchise: true }} className="hover:text-foreground transition-colors">Franchises for sale</Link></li>
-            <li><Link to="/brokers" className="hover:text-foreground transition-colors">Find a broker</Link></li>
+            {showDirectory && <li><Link to="/brokers" className="hover:text-foreground transition-colors">Find a broker</Link></li>}
             <li><Link to="/buyer-profile" className="hover:text-foreground transition-colors">Register buyer criteria</Link></li>
             <li><Link to="/advice" className="hover:text-foreground transition-colors">Buying advice</Link></li>
           </ul>
@@ -55,24 +59,9 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto max-w-7xl px-4 py-6">
-          <h4 className="micro-label mb-4">The Utopia ecosystem</h4>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-            <a href="https://utopiacapfin.com/" target="_blank" rel="noopener" className="group border border-border p-4 hover:bg-secondary/60 transition">
-              <p className="font-medium group-hover:text-foreground transition-colors">Utopia Capital</p>
-              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Flat-fee M&amp;A advisory for Australian business owners — sell your business without a 10% success fee.</p>
-            </a>
-            <a href="https://utopiavalue.co/" target="_blank" rel="noopener" className="group border border-border p-4 hover:bg-secondary/60 transition">
-              <p className="font-medium group-hover:text-foreground transition-colors">Utopia Value</p>
-              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Free business valuation calculator for any country — instant range from 12+ methods, with a full PDF report.</p>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Utopia.Broker. All rights reserved.</p>
-          <p>The world's marketplace for buying and selling businesses.</p>
+          <p>Tools for business brokers, worldwide.</p>
         </div>
       </div>
     </footer>

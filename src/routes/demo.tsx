@@ -1,6 +1,9 @@
 import { pageMeta } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { exampleListingsOptions } from "@/lib/public-listings-query";
+import { ListingCard } from "@/components/site/ListingCard";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -14,6 +17,7 @@ import { extractFinancialFile } from "@/lib/file-extract";
 import { slugify, exportPdf, exportDocx, exportXlsx, exportEml, type DocMeta } from "@/lib/deliverables";
 
 export const Route = createFileRoute("/demo")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(exampleListingsOptions()),
   head: () => pageMeta({
     title: "Business broker software demo — buyer matching & deal packs | Utopia.Broker",
     description: "Try Utopia.Broker’s business broker software: upload PDF or Excel financials, explore example buyer matches and download a teaser, information memorandum and financial workbook. No sign-up required.",
@@ -321,6 +325,7 @@ function Demo() {
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
                 {busy ? "Running the deal desk…" : "Run the deal desk"}
               </Button>
+              <p className="text-center text-xs text-muted-foreground">No sign-up required</p>
               {result && !busy && (
                 <button onClick={() => { setResult(null); setErr(null); }} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
                   <RotateCcw className="size-3.5" /> Clear output
@@ -489,10 +494,10 @@ function Demo() {
                   </ul>
                   <div className="flex flex-wrap items-center gap-3 border-t border-border bg-secondary/40 p-5">
                     <p className="text-sm text-muted-foreground flex-1 min-w-[220px]">
-                      In your account this runs on your own buyer book — upload your buyers once and every new listing is matched instantly.
+                      Like what you see? Create a free broker account and run this on your own listings.
                     </p>
-                    <Link to="/auth" search={{ mode: "signup", redirect: "/buyer-book" } as never} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
-                      Upload your buyers
+                    <Link to="/auth" search={{ mode: "signup", account: "broker", redirect: "/onboarding" }} className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
+                      Create your free broker account
                     </Link>
                     <Link to="/pricing" className="text-sm underline underline-offset-4">See pricing</Link>
                   </div>
@@ -501,10 +506,38 @@ function Demo() {
             )}
           </div>
         </div>
+        <ExampleListings />
+        {result && (
+          <div className="sticky bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <p className="text-sm">Like what you see?</p>
+              <Button asChild className="bg-brand text-brand-foreground hover:bg-brand/90">
+                <Link to="/auth" search={{ mode: "signup", account: "broker", redirect: "/onboarding" }}>Create your free broker account</Link>
+              </Button>
+            </div>
+          </div>
+        )}
       </main>
 
       <SiteFooter />
     </div>
+  );
+}
+
+function ExampleListings() {
+  const { data } = useSuspenseQuery(exampleListingsOptions());
+  if (data.length === 0) return null;
+  return (
+    <section className="border-t border-border">
+      <div className="mx-auto max-w-6xl px-4 py-14">
+        <p className="text-sm text-muted-foreground">Example listings — not for sale</p>
+        <h2 className="mt-2 text-2xl font-medium">See how a listing is presented.</h2>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">These businesses are fictional and shown so you can see the public listing. Real listings appear as brokers publish them.</p>
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {data.map((listing) => <ListingCard key={listing.slug ?? listing.title} listing={listing} />)}
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { LIVE_LOCALES, SITE_URL, localizedPath } from "@/lib/i18n";
 import { MARKET_PATHS, ENABLED_COUNTRIES, countrySlug } from "@/lib/geo";
+import { assessBrokerDirectory } from "@/lib/broker-directory";
+import { publicInventoryOrFilter } from "@/lib/public-listings";
 
 interface SitemapEntry {
   path: string; // canonical, unprefixed (e.g. "/listings")
@@ -19,11 +21,9 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "daily", priority: "1.0" },
           { path: "/listings", changefreq: "hourly", priority: "0.9" },
-          { path: "/brokers", changefreq: "weekly", priority: "0.8" },
           { path: "/demo", changefreq: "monthly", priority: "0.8" },
           { path: "/pricing", changefreq: "monthly", priority: "0.7" },
           { path: "/valuation", changefreq: "monthly", priority: "0.7" },
-          { path: "/advice", changefreq: "weekly", priority: "0.6" },
           { path: "/about", changefreq: "monthly", priority: "0.5" },
           { path: "/contact", changefreq: "monthly", priority: "0.5" },
           { path: "/sell", changefreq: "monthly", priority: "0.6" },
@@ -59,6 +59,7 @@ export const Route = createFileRoute("/sitemap.xml")({
                 .select("slug, updated_at")
                 .eq("status", "active")
                 .eq("is_confidential", false)
+                .or(publicInventoryOrFilter())
                 .order("updated_at", { ascending: false })
                 .range(from, from + PAGE - 1);
               if (error) throw new Error("Public listing sitemap read failed");
@@ -75,19 +76,47 @@ export const Route = createFileRoute("/sitemap.xml")({
                 priority: "0.8",
               });
             }
-            const { data: brokers, error: brokerError } = await supa
-              .from("public_profiles")
-              .select("user_id, updated_at")
-              .eq("account_type", "broker")
-              .limit(5000);
-            if (brokerError) throw new Error("Public broker sitemap read failed");
-            for (const b of brokers ?? []) {
-              entries.push({
-                path: `/brokers/${b.user_id}`,
-                lastmod: b.updated_at ? new Date(b.updated_at).toISOString() : undefined,
-                changefreq: "weekly",
-                priority: "0.6",
-              });
+            const profiles: Array<{ user_id: string | null; company_name: string | null; full_name: string | null; website: string | null; verified: boolean | null; updated_at: string | null }> = [];
+            const ownerIds: string[] = [];
+            for (let from = 0; from < 5000; from += PAGE) {
+              const { data: page, error: brokerError } = await supa
+                .from("public_profiles")
+                .select("user_id, company_name, full_name, website, verified, updated_at")
+                .eq("account_type", "broker")
+                .order("created_at", { ascending: true })
+                .range(from, from + PAGE - 1);
+              if (brokerError) throw new Error("Public broker sitemap read failed");
+              if (!page || page.length === 0) break;
+              profiles.push(...page);
+              if (page.length < PAGE) break;
+            }
+            for (let from = 0; from < 5000; from += PAGE) {
+              const { data: page, error: ownerError } = await supa
+                .from("listings")
+                .select("owner_id")
+                .eq("status", "active")
+                .eq("is_confidential", false)
+                .or(publicInventoryOrFilter())
+                .order("id")
+                .range(from, from + PAGE - 1);
+              if (ownerError) throw new Error("Public broker sitemap read failed");
+              if (!page || page.length === 0) break;
+              ownerIds.push(...page.map((row) => row.owner_id));
+              if (page.length < PAGE) break;
+            }
+            const directory = assessBrokerDirectory(profiles, ownerIds);
+            if (directory.mode === "open") {
+              entries.push({ path: "/brokers", changefreq: "weekly", priority: "0.8" });
+              for (const b of directory.brokers) {
+                if (!b.user_id) continue;
+                const updated = profiles.find((profile) => profile.user_id === b.user_id)?.updated_at;
+                entries.push({
+                  path: `/brokers/${b.user_id}`,
+                  lastmod: updated ? new Date(updated).toISOString() : undefined,
+                  changefreq: "weekly",
+                  priority: "0.6",
+                });
+              }
             }
           }
         } catch (e) {

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatAud } from "@/lib/plans";
 import { SITE_URL } from "@/lib/seo";
 import { MapPin } from "lucide-react";
+import { publicInventoryOrFilter } from "@/lib/public-listings";
 
 // Minimal, chrome-free page designed to be iframed into a broker's own website.
 export const Route = createFileRoute("/embed/brokers/$id")({
@@ -19,6 +20,8 @@ export const Route = createFileRoute("/embed/brokers/$id")({
       .select("id, slug, title, summary, image_url, price_label, price_cents, location_city, location_state, is_franchise, boosted")
       .eq("owner_id", broker.user_id)
       .eq("status", "active")
+      .eq("is_confidential", false)
+      .or(publicInventoryOrFilter())
       .order("boosted", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(12);
@@ -67,7 +70,7 @@ function BrokerEmbed() {
               <div className="p-3 flex flex-col flex-1">
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <MapPin className="size-3" />
-                  {[l.location_city, l.location_state].filter(Boolean).join(" · ") || "Australia"}
+                  {[l.location_city, l.location_state].filter(Boolean).join(" · ") || "Location on request"}
                 </div>
                 <h3 className="mt-1 font-semibold text-[13px] leading-snug group-hover:text-brand line-clamp-2">{l.title}</h3>
                 <div className="mt-2 pt-2 border-t border-border text-[13px] font-semibold">

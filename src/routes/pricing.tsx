@@ -12,6 +12,7 @@ import {
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
+import { ENABLED_COUNTRIES } from "@/lib/geo";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ExpleeOfferCard } from "@/components/site/ExpleeOfferCard";
 import {
@@ -78,7 +79,10 @@ function rememberIntent(code: string | null) {
 
 function PricingPage() {
   const { user } = useAuth();
-  const { code } = useMarket();
+  const { code: selectedMarket } = useMarket();
+  const code = ENABLED_COUNTRIES.some((country) => country.code === selectedMarket)
+    ? selectedMarket
+    : "AU";
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [capacity, setCapacity] = useState<CommerceCapacity | null>(null);

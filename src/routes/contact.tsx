@@ -13,7 +13,7 @@ const CONTACT_EMAIL = "hello@utopiacapfin.com";
 export const Route = createFileRoute("/contact")({
   head: () => pageMeta({
     title: "Contact Utopia.Broker — Support for buyers, sellers & brokers",
-    description: "Get in touch with the Utopia.Broker team. Support for buyers, private sellers, franchise owners and business brokers across Australia.",
+    description: "Get in touch with the Utopia.Broker team. Support for buyers, private sellers, franchise owners and business brokers.",
     path: "/contact",
   }),
   component: Contact,
@@ -65,7 +65,7 @@ function Contact() {
             Mention “Broker” in your subject line and our partnerships team will respond within one business day.
           </InfoCard>
           <InfoCard icon={Clock} title="Hours">
-            Monday–Friday, 9am–5pm AEST.
+            Monday–Friday, 9am–5pm Sydney time (AEST/AEDT). We reply to broker enquiries within one business day.
           </InfoCard>
         </aside>
       </div>

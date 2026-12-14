@@ -90,8 +90,9 @@ function MarketPage() {
               Businesses for sale in {c.name}
             </h1>
             <p className="mt-3 text-navy-foreground/75 max-w-2xl text-[15px] text-pretty">
-              {total.toLocaleString()} public listings across {c.name}, including demonstration opportunities marked below. Prices in {c.currency}, regions by{" "}
-              {c.regionLabel.toLowerCase()}, and enquiries that go straight to the seller.
+              {total === 0
+                ? `Live listings in ${c.name} are being added by brokers. Prices in ${c.currency}, regions by ${c.regionLabel.toLowerCase()}.`
+                : `${total.toLocaleString()} public listings across ${c.name}. Prices in ${c.currency}, regions by ${c.regionLabel.toLowerCase()}, and enquiries that go straight to the seller.`}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -122,7 +123,7 @@ function MarketPage() {
             {items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
           {items.length === 0 && (
-            <p className="text-muted-foreground">No live listings in this market yet — check back soon.</p>
+            <p className="text-muted-foreground">Live listings are being added by brokers in this market.</p>
           )}
           <nav aria-label="Listing pages" className="mt-8 flex items-center justify-between gap-4 text-sm">
             {page > 1 ? <Link to="/businesses-for-sale/$country" params={{ country }} search={{ page: page - 1 }} className="text-brand underline">Previous page</Link> : <span />}
@@ -174,7 +175,7 @@ function MarketPage() {
               <div>
                 <h2 className="text-xl font-semibold">{marketContent.title}</h2>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground">{marketContent.buyer}</p>
-                <p className="mt-3 text-sm leading-7 text-muted-foreground">Demonstration listings show example businesses, not opportunities available for purchase. Confirm availability and financial information directly with the seller of any genuine listing.</p>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">Confirm availability and financial information directly with the seller or broker of any listing.</p>
                 <Link to="/buyer-profile" className="mt-4 inline-block text-sm text-brand underline underline-offset-4">Set your acquisition criteria</Link>
               </div>
               <div>

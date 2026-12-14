@@ -78,7 +78,42 @@ export const COUNTRIES: Country[] = [
 ];
 
 export const DEFAULT_COUNTRY_CODE = "AU";
+/** Header market when the visitor has not chosen a country. Prices stay in AUD. */
+export const INTERNATIONAL_MARKET = "INTL";
 export const ENABLED_COUNTRIES = COUNTRIES.filter((c) => c.enabled);
+
+/** "the United States" / "the United Kingdom"; other names stand alone. */
+export function countryNameWithArticle(country: Pick<Country, "code" | "name">) {
+  return country.code === "US" || country.code === "GB" ? `the ${country.name}` : country.name;
+}
+
+/** ISO country from a CDN geo header, or null when it is missing or not a live market. */
+export function visitorCountryFromHeader(value: string | null | undefined) {
+  if (!value) return null;
+  const code = value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  return ENABLED_COUNTRIES.some((country) => country.code === code) ? code : null;
+}
+
+/**
+ * Saved choice wins. Otherwise use a recognised geo country as a browsing label only
+ * (`explicit: false`), so checkout and catalogue amounts stay on the Australian price list.
+ * No geo and no saved choice falls back to International.
+ */
+export function resolveMarket(stored: string | null, visitorCountry: string | null) {
+  if (stored === INTERNATIONAL_MARKET) return { code: INTERNATIONAL_MARKET, explicit: true };
+  if (stored && ENABLED_COUNTRIES.some((country) => country.code === stored)) return { code: stored, explicit: true };
+  if (visitorCountry && ENABLED_COUNTRIES.some((country) => country.code === visitorCountry)) {
+    return { code: visitorCountry, explicit: false };
+  }
+  return { code: INTERNATIONAL_MARKET, explicit: false };
+}
+
+/** Catalogue checkout country. Non-explicit geo browsing does not change the charged price list. */
+export function billingCountryCode(market: { code: string; explicit: boolean }) {
+  if (!market.explicit || market.code === INTERNATIONAL_MARKET) return DEFAULT_COUNTRY_CODE;
+  return market.code;
+}
 
 export function getCountry(code: string | null | undefined): Country {
   return COUNTRIES.find((c) => c.code === code) ?? COUNTRIES[0];

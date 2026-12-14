@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Building2, ArrowUpRight, Lock } from "lucide-react";
 import { formatListingPrice, getCountry } from "@/lib/geo";
+import { EXAMPLE_LISTING_LABEL } from "@/lib/public-listings";
 
 export type ListingCardData = {
   is_demo?: boolean;
@@ -62,7 +63,7 @@ export function ListingCard({ listing: l, preview = false }: { listing: ListingC
   const inner = (
     <>
       {preview && <p className="border-b border-border bg-brand/10 px-3 py-1 text-xs font-medium text-brand">Preview only — not published</p>}
-      {l.is_demo && <p className="border-b border-border bg-muted px-3 py-1 text-xs text-muted-foreground">Demonstration listing</p>}
+      {l.is_demo && <p className="border-b border-border bg-muted px-3 py-1 text-xs font-medium text-foreground">{EXAMPLE_LISTING_LABEL}</p>}
       {/* Visual plate */}
       <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
         {l.image_url ? (
@@ -85,7 +86,7 @@ export function ListingCard({ listing: l, preview = false }: { listing: ListingC
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4">
           <span className="font-mono text-[10px] tracking-[0.18em] text-background/80">{dealRef(l)}</span>
           <span className="flex flex-col items-end gap-1.5">
-            {l.boosted && (
+            {l.boosted && !l.is_demo && (
               <span className="bg-background px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-foreground">Priority</span>
             )}
             {l.is_franchise && (
