@@ -148,32 +148,45 @@ export const publishApprovedExpleeListing = createServerFn({ method: 'POST' })
   });
 
 
+const catalogueCheckoutSchema = checkoutInputSchema.omit({ customerType: true }).extend({ listingId: z.string().uuid().optional() });
+const PAID_BROKER_PLANS = ['broker_solo_monthly', 'broker_growth_monthly', 'broker_scale_monthly'];
+
 export const startCatalogueCheckout = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => checkoutInputSchema.omit({ customerType: true }).parse(input))
+  .inputValidator((input: unknown) => catalogueCheckoutSchema.parse(input))
   .handler(async ({ data, context }) => {
     const offer = requireProductOffer(data.planCode);
     const key = process.env['STRIPE_SECRET_KEY'];
     if (!key || !process.env['STRIPE_WEBHOOK_SECRET']) throw new Error('Verified checkout and fulfilment are not configured. No payment has been taken.');
     const { data: { user } } = await context.supabase.auth.getUser();
     if (!user?.email || !user.email_confirmed_at) throw new Error('Confirm your account email before payment.');
-    const { data: existing, error } = await context.supabase.from('subscriptions').select('stripe_customer_id,status,current_period_end').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const { data: existing, error } = await context.supabase.from('subscriptions').select('stripe_customer_id,status,current_period_end,plan_code').eq('user_id', context.userId).eq('entitlement_model', 'slots').order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error) throw new Error('Existing billing could not be checked.');
-    if (offer.kind === 'sub' && existing?.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active','canceled','cancelled','past_due'].includes(existing.status)) throw new Error('Use Manage existing subscription to avoid duplicate billing.');
+    const baseActive = Boolean(existing?.plan_code && PAID_BROKER_PLANS.includes(existing.plan_code) && existing.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active', 'canceled', 'cancelled'].includes(existing.status));
+    if ((offer.addon || offer.perListing) && !baseActive) throw new Error('An active Solo, Growth or Scale plan is required. No payment has been taken.');
+    if (offer.perListing) {
+      if (!data.listingId) throw new Error('Choose a listing. No payment has been taken.');
+      const { data: listing, error: listingError } = await context.supabase.from('listings').select('id').eq('id', data.listingId).eq('owner_id', context.userId).maybeSingle();
+      if (listingError || !listing) throw new Error('Listing not found. No payment has been taken.');
+      const { data: already } = await context.supabase.rpc('has_deal_pack', { p_listing_id: data.listingId });
+      if (already) throw new Error('This listing already has a Deal Pack. No payment has been taken.');
+    }
+    if (offer.kind === 'sub' && !offer.addon && existing?.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active','canceled','cancelled','past_due'].includes(existing.status)) throw new Error('Use Manage existing subscription to avoid duplicate billing.');
     const { default: Stripe } = await import('stripe');
     const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
     const customer = existing?.stripe_customer_id ?? (await stripe.customers.create({ email: user.email, metadata: { user_id: context.userId } }, { idempotencyKey: `customer:${context.userId}` })).id;
     const price = offerPriceInCountry(offer, data.countryCode);
-    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: String(offer.boostedAllowance), currency: 'AUD', country_code: data.countryCode, catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer };
+    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: String(offer.boostedAllowance), currency: 'AUD', country_code: data.countryCode, catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer, ...(data.listingId ? { listing_id: data.listingId } : {}) };
     const origin = new URL(getRequestUrl()).origin;
     const { cataloguePrice } = await import('./billing/catalogue-price.server');
     const priceId = await cataloguePrice(stripe, offer, data.countryCode);
+    const returnPath = offer.perListing ? '/deal-desk' : offer.addon ? '/broker-tools' : '/dashboard?checkout=success';
     const session = await stripe.checkout.sessions.create({
       mode: offer.kind === 'sub' ? 'subscription' : 'payment', customer,
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/pricing`, metadata,
+      success_url: `${origin}${returnPath}${returnPath.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/pricing`, metadata,
       ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
-    }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
+    }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${data.listingId ?? data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
     if (!session.url) throw new Error('Secure checkout did not return a URL.');
     return { url: session.url };
   });

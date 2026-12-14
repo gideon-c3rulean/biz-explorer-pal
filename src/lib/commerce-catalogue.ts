@@ -5,6 +5,10 @@ export type ProductOffer = {
   priceAudCentsExTax: number; billingFrequency: 'one_off' | 'monthly'; standardAllowance: number;
   boostedAllowance: number; publicationDays: number; seats: number; renewsMonthly: boolean;
   cancellation: string; rollover: string; includes: string[]; excludes: string[]; popular?: boolean;
+  /** Monthly add-on. Does not replace the broker's Solo, Growth or Scale subscription. */
+  addon?: boolean;
+  /** One-off purchase tied to one listing. */
+  perListing?: boolean;
 };
 const NO_OUTCOME = 'No guaranteed buyer, sale or transaction outcome';
 export const PRIVATE_SELLER_OFFER: ProductOffer = {
@@ -25,7 +29,35 @@ export const BROKER_SUBSCRIPTION_OFFERS: ProductOffer[] = SUB_PLANS.map(plan => 
   includes: [`${plan.standard} active listing slots`, `${plan.seats ?? 1} user${plan.seats === 1 ? '' : 's'}`, 'Broker profile', 'Listing management', 'Buyer enquiries', 'Broker dashboard', ...(plan.standard > 5 ? ['Portfolio analytics and reporting'] : [])],
   excludes: [NO_OUTCOME],
 }));
-export const PRODUCT_OFFERS = [PRIVATE_SELLER_OFFER, ...BROKER_SUBSCRIPTION_OFFERS];
+export const DEAL_PACK_OFFER: ProductOffer = {
+  code: 'deal_pack', name: 'Deal Pack', customer: 'broker', kind: 'single', perListing: true,
+  priceAudCentsExTax: 14900, billingFrequency: 'one_off', standardAllowance: 1, boostedAllowance: 0,
+  publicationDays: 0, seats: 1, renewsMonthly: false,
+  cancellation: 'One-time payment for one listing. No recurring charge.',
+  rollover: 'One listing. The drafts stay on that listing for you to review and download.',
+  includes: ['Indicative valuation summary', 'Anonymous teaser', 'Information memorandum', 'PDF download with your firm branding'],
+  excludes: ['Not a formal valuation or financial advice', NO_OUTCOME],
+};
+export const DATA_ROOM_OFFER: ProductOffer = {
+  code: 'data_room_monthly', name: 'Data room', customer: 'broker', kind: 'sub', addon: true,
+  priceAudCentsExTax: 4900, billingFrequency: 'monthly', standardAllowance: 0, boostedAllowance: 0,
+  publicationDays: 0, seats: 1, renewsMonthly: true,
+  cancellation: 'Renews monthly. Ends if you cancel it, or when your broker plan is no longer active.',
+  rollover: 'Documents stay in your account. Buyers cannot open them once the add-on has ended.',
+  includes: ['Document upload per listing', 'Buyer confidentiality acceptance before opening a file', 'A log of who opened each file'],
+  excludes: ['Requires an active Solo, Growth or Scale plan', NO_OUTCOME],
+};
+export const VALUATION_WIDGET_OFFER: ProductOffer = {
+  code: 'valuation_widget_monthly', name: 'Valuation widget', customer: 'broker', kind: 'sub', addon: true,
+  priceAudCentsExTax: 7900, billingFrequency: 'monthly', standardAllowance: 0, boostedAllowance: 0,
+  publicationDays: 0, seats: 1, renewsMonthly: true,
+  cancellation: 'Renews monthly. Ends if you cancel it, or when your broker plan is no longer active.',
+  rollover: 'Saved seller leads remain in your account. The embed stops accepting new enquiries when the add-on ends.',
+  includes: ['Embed for your website', 'Indicative earnings-multiple range', 'Seller name and email saved to your account', 'Your firm name on the embed'],
+  excludes: ['The range is not a formal valuation', 'Requires an active Solo, Growth or Scale plan', NO_OUTCOME],
+};
+export const BROKER_ADDON_OFFERS = [DATA_ROOM_OFFER, VALUATION_WIDGET_OFFER];
+export const PRODUCT_OFFERS = [PRIVATE_SELLER_OFFER, ...BROKER_SUBSCRIPTION_OFFERS, DEAL_PACK_OFFER, ...BROKER_ADDON_OFFERS];
 export function getProductOffer(code: string) { return PRODUCT_OFFERS.find(offer => offer.code === code) ?? null; }
 export function requireProductOffer(code: string): ProductOffer {
   const offer = getProductOffer(code);
@@ -35,7 +67,7 @@ export function requireProductOffer(code: string): ProductOffer {
 /** No approved local price list exists. All new purchases are payable in AUD. */
 export function offerPriceInCountry(offer: ProductOffer, countryCode: string) {
   const tax = countryCode === 'AU' ? { rate: 0.1, label: 'GST' } : { rate: 0, label: 'Australian GST' };
-  const includingTax = countryCode === 'AU' && offer.kind === 'single'
+  const includingTax = countryCode === 'AU' && offer.code === 'private_listing_180d'
     ? PRIVATE_LISTING_TOTAL_CENTS : Math.round(offer.priceAudCentsExTax * (1 + tax.rate));
   return { exTax: offer.priceAudCentsExTax, includingTax, tax, currency: 'AUD' as const };
 }

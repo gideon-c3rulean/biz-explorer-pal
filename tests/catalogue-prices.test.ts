@@ -24,6 +24,9 @@ describe("catalogue Stripe prices", () => {
       "Solo",
       "Growth",
       "Scale",
+      "Deal Pack",
+      "Data room",
+      "Valuation widget",
     ]);
     const keys = setup.products.flatMap((product) =>
       product.prices.map((price) => price.lookup_key),
@@ -38,6 +41,12 @@ describe("catalogue Stripe prices", () => {
       "utopia_202612_broker_growth_monthly_aud_ex_gst",
       "utopia_202612_broker_scale_monthly_aud_gst",
       "utopia_202612_broker_scale_monthly_aud_ex_gst",
+      "utopia_202612_deal_pack_aud_gst",
+      "utopia_202612_deal_pack_aud_ex_gst",
+      "utopia_202612_data_room_monthly_aud_gst",
+      "utopia_202612_data_room_monthly_aud_ex_gst",
+      "utopia_202612_valuation_widget_monthly_aud_gst",
+      "utopia_202612_valuation_widget_monthly_aud_ex_gst",
     ]);
   });
 
@@ -59,6 +68,12 @@ describe("catalogue Stripe prices", () => {
       ["utopia_202612_broker_growth_monthly_aud_ex_gst", 19900, "exclusive", "month"],
       ["utopia_202612_broker_scale_monthly_aud_gst", 43890, "inclusive", "month"],
       ["utopia_202612_broker_scale_monthly_aud_ex_gst", 39900, "exclusive", "month"],
+      ["utopia_202612_deal_pack_aud_gst", 16390, "inclusive", null],
+      ["utopia_202612_deal_pack_aud_ex_gst", 14900, "exclusive", null],
+      ["utopia_202612_data_room_monthly_aud_gst", 5390, "inclusive", "month"],
+      ["utopia_202612_data_room_monthly_aud_ex_gst", 4900, "exclusive", "month"],
+      ["utopia_202612_valuation_widget_monthly_aud_gst", 8690, "inclusive", "month"],
+      ["utopia_202612_valuation_widget_monthly_aud_ex_gst", 7900, "exclusive", "month"],
     ]);
     for (const offer of [...BROKER_SUBSCRIPTION_OFFERS, PRIVATE_SELLER_OFFER]) {
       expect(expectedStripePrice(offer, "AU").unit_amount).toBe(

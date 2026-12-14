@@ -16,6 +16,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdviceRouteImport } from './routes/advice'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BrandingRouteImport } from './routes/branding'
+import { Route as BrokerToolsRouteImport } from './routes/broker-tools'
 import { Route as BuyerBookRouteImport } from './routes/buyer-book'
 import { Route as BuyerProfileRouteImport } from './routes/buyer-profile'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -48,6 +49,7 @@ import { Route as ListingsSlugRouteImport } from './routes/listings/$slug'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
+import { Route as EmbedValuationBrokerIdRouteImport } from './routes/embed.valuation.$brokerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -81,6 +83,11 @@ const AuthRoute = AuthRouteImport.update({
 const BrandingRoute = BrandingRouteImport.update({
   id: '/branding',
   path: '/branding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrokerToolsRoute = BrokerToolsRouteImport.update({
+  id: '/broker-tools',
+  path: '/broker-tools',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuyerBookRoute = BuyerBookRouteImport.update({
@@ -248,6 +255,11 @@ const EmbedBrokersIdRoute = EmbedBrokersIdRouteImport.update({
   path: '/embed/brokers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedValuationBrokerIdRoute = EmbedValuationBrokerIdRouteImport.update({
+  id: '/embed/valuation/$brokerId',
+  path: '/embed/valuation/$brokerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -256,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/branding': typeof BrandingRoute
+  '/broker-tools': typeof BrokerToolsRoute
   '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
@@ -288,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/listings/': typeof ListingsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
+  '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -296,6 +310,7 @@ export interface FileRoutesByTo {
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/branding': typeof BrandingRoute
+  '/broker-tools': typeof BrokerToolsRoute
   '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
@@ -328,6 +343,7 @@ export interface FileRoutesByTo {
   '/listings': typeof ListingsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
+  '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -338,6 +354,7 @@ export interface FileRoutesById {
   '/advice': typeof AdviceRoute
   '/auth': typeof AuthRoute
   '/branding': typeof BrandingRoute
+  '/broker-tools': typeof BrokerToolsRoute
   '/buyer-book': typeof BuyerBookRoute
   '/buyer-profile': typeof BuyerProfileRoute
   '/contact': typeof ContactRoute
@@ -370,6 +387,7 @@ export interface FileRoutesById {
   '/listings/': typeof ListingsIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
+  '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -380,6 +398,7 @@ export interface FileRouteTypes {
     | '/advice'
     | '/auth'
     | '/branding'
+    | '/broker-tools'
     | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
@@ -412,6 +431,7 @@ export interface FileRouteTypes {
     | '/listings/'
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
+    | '/embed/valuation/$brokerId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -420,6 +440,7 @@ export interface FileRouteTypes {
     | '/advice'
     | '/auth'
     | '/branding'
+    | '/broker-tools'
     | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
@@ -452,6 +473,7 @@ export interface FileRouteTypes {
     | '/listings'
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
+    | '/embed/valuation/$brokerId'
   id:
     | '__root__'
     | '/'
@@ -461,6 +483,7 @@ export interface FileRouteTypes {
     | '/advice'
     | '/auth'
     | '/branding'
+    | '/broker-tools'
     | '/buyer-book'
     | '/buyer-profile'
     | '/contact'
@@ -493,6 +516,7 @@ export interface FileRouteTypes {
     | '/listings/'
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
+    | '/embed/valuation/$brokerId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -503,6 +527,7 @@ export interface RootRouteChildren {
   AdviceRoute: typeof AdviceRoute
   AuthRoute: typeof AuthRoute
   BrandingRoute: typeof BrandingRoute
+  BrokerToolsRoute: typeof BrokerToolsRoute
   BuyerBookRoute: typeof BuyerBookRoute
   BuyerProfileRoute: typeof BuyerProfileRoute
   ContactRoute: typeof ContactRoute
@@ -528,6 +553,7 @@ export interface RootRouteChildren {
   ListingsIndexRoute: typeof ListingsIndexRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   EmbedBrokersIdRoute: typeof EmbedBrokersIdRoute
+  EmbedValuationBrokerIdRoute: typeof EmbedValuationBrokerIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -579,6 +605,13 @@ declare module '@tanstack/react-router' {
       path: '/branding'
       fullPath: '/branding'
       preLoaderRoute: typeof BrandingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/broker-tools': {
+      id: '/broker-tools'
+      path: '/broker-tools'
+      fullPath: '/broker-tools'
+      preLoaderRoute: typeof BrokerToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/buyer-book': {
@@ -805,6 +838,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedBrokersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/valuation/$brokerId': {
+      id: '/embed/valuation/$brokerId'
+      path: '/embed/valuation/$brokerId'
+      fullPath: '/embed/valuation/$brokerId'
+      preLoaderRoute: typeof EmbedValuationBrokerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -839,6 +879,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdviceRoute: AdviceRoute,
   AuthRoute: AuthRoute,
   BrandingRoute: BrandingRoute,
+  BrokerToolsRoute: BrokerToolsRoute,
   BuyerBookRoute: BuyerBookRoute,
   BuyerProfileRoute: BuyerProfileRoute,
   ContactRoute: ContactRoute,
@@ -864,6 +905,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListingsIndexRoute: ListingsIndexRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   EmbedBrokersIdRoute: EmbedBrokersIdRoute,
+  EmbedValuationBrokerIdRoute: EmbedValuationBrokerIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

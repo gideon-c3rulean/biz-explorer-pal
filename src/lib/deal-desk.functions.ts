@@ -105,6 +105,11 @@ export const generateDealAsset = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!listing) throw new Error("Listing not found.");
+    if (data.kind === "teaser" || data.kind === "im" || data.kind === "financials") {
+      const { data: allowed, error: packError } = await supabase.rpc("has_deal_pack", { p_listing_id: data.listingId });
+      if (packError) throw new Error(packError.message);
+      if (!allowed) throw new Error("A Deal Pack is required for this listing before the valuation summary, teaser and information memorandum can be prepared.");
+    }
 
     const content = await callAi(
       "You are a senior M&A analyst at a business brokerage. You write precise, buyer-ready deal material. Never invent specific figures that were not supplied — clearly label any estimate as an estimate. Output markdown only.",

@@ -31,7 +31,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
       const { error } = await db.rpc('apply_commerce_event', { p_data: {
         event_id: event.id, session_id: session.id, user_id: m.user_id, plan_code: m.plan_code,
         kind: m.plan_kind, standard: m.standard, boosted: m.boosted, amount: m.amount_cents, currency: m.currency,
-        payment_intent_id: intent ?? null, refunded, explee_session_id: m.explee_session_id ?? null, subscription_id: subId, customer_id: typeof session.customer === 'string' ? session.customer : null, period_end: periodEnd,
+        payment_intent_id: intent ?? null, refunded, explee_session_id: m.explee_session_id ?? null, subscription_id: subId, customer_id: typeof session.customer === 'string' ? session.customer : null, period_end: periodEnd, listing_id: m.listing_id ?? null,
       } });
       if (error) throw new Error('Payment transaction failed');
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted' || event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
@@ -46,12 +46,31 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
       const offer = code ? getProductOffer(code) : null;
       if (offer?.kind === 'sub' && item) {
         if (item.quantity !== 1 || !subscriptionPriceIsApproved(offer, item.price)) throw new Error('Subscription price is not approved');
+        const periodEnd = new Date(item.current_period_end * 1000).toISOString();
+        const status = event.type === 'invoice.payment_failed' ? 'past_due' : sub.status;
+        const stillPaid = ['active', 'canceled', 'cancelled'].includes(status) && Date.parse(periodEnd) > Date.now();
+        const userId = sub.metadata['user_id'];
+        if (offer.addon) {
+          if (!userId) throw new Error('Add-on update failed');
+          const { error } = await db.rpc('sync_broker_addon', { p_subscription_id: id, p_code: offer.code, p_user_id: userId, p_status: status, p_period_end: periodEnd });
+          if (error) throw new Error('Add-on update failed');
+          return Response.json({ received: true });
+        }
         const { error } = await db.rpc('apply_subscription_snapshot', {
           p_event_id: event.id, p_created: event.created, p_subscription_id: id, p_plan_code: offer.code,
-          p_status: event.type === 'invoice.payment_failed' ? 'past_due' : sub.status,
-          p_period_end: new Date(item.current_period_end * 1000).toISOString(), p_cancel: sub.cancel_at_period_end,
+          p_status: status, p_period_end: periodEnd, p_cancel: sub.cancel_at_period_end,
         });
         if (error) throw new Error('Subscription update failed');
+        if (!stillPaid && userId) {
+          const { data: addonIds, error: endError } = await db.rpc('end_broker_addons', { p_user_id: userId });
+          if (endError) throw new Error('Add-on cancellation failed');
+          for (const addonId of Array.isArray(addonIds) ? addonIds : []) {
+            if (typeof addonId !== 'string') continue;
+            await stripe.subscriptions.cancel(addonId);
+            const { error: markError } = await db.rpc('mark_addon_provider_cancelled', { p_subscription_id: addonId });
+            if (markError) throw new Error('Add-on cancellation failed');
+          }
+        }
       } else if (event.type === 'customer.subscription.deleted') {
         // Preserve historical plan structure, updating cancellation only.
         const { error } = await db.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('stripe_subscription_id', id).eq('entitlement_model', 'legacy_credits');

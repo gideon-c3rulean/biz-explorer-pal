@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
 import { INDUSTRIES } from "@/lib/plans";
+import { INDICATIVE_VALUATION_NOTICE, indicativeValuation } from "@/lib/indicative-valuation";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
@@ -31,18 +32,6 @@ export const Route = createFileRoute("/valuation")({
   component: ValuationPage,
 });
 
-// Indicative SDE/EBITDA multiple ranges. Illustrative, not a local appraisal.
-const MULTIPLES: Record<string, [number, number]> = {
-  "Food & Drink": [1.5, 2.5],
-  "Health, Beauty & Fitness": [1.8, 2.8],
-  "Retail": [1.6, 2.6],
-  "Commercial Services": [2.2, 3.2],
-  "Personal Services": [1.7, 2.7],
-  "Cleaning & Maintenance": [1.8, 2.8],
-  "Accommodation, Tourism & Leisure": [2.0, 3.0],
-  "Miscellaneous": [1.7, 2.7],
-};
-
 function ValuationPage() {
   const { code, country } = useMarket();
   const currency = code === "INTL" ? "AUD" : country.currency;
@@ -56,18 +45,7 @@ function ValuationPage() {
 
   const result = useMemo(() => {
     const p = Number(profit.replace(/[^0-9.]/g, ""));
-    if (!p || p <= 0) return null;
-    const [baseLow, baseHigh] = MULTIPLES[industry] ?? [1.7, 2.7];
-    let adj = 0;
-    const yrs = Number(years);
-    if (yrs >= 10) adj += 0.25;
-    else if (yrs >= 5) adj += 0.1;
-    adj += (independence / 100) * 0.4;
-    adj += growth === "growing" ? 0.3 : growth === "declining" ? -0.4 : 0;
-    const low = Math.max(0.5, baseLow + adj);
-    const high = Math.max(low + 0.3, baseHigh + adj);
-    const mid = (low + high) / 2;
-    return { low: p * low, mid: p * mid, high: p * high, multLow: low, multHigh: high, multMid: mid };
+    return indicativeValuation({ industry, profit: p, years: Number(years), independence, growth });
   }, [industry, profit, years, independence, growth]);
 
   return (
@@ -179,7 +157,7 @@ function ValuationPage() {
               </div>
 
               <div className="mt-6 rounded-xl bg-muted/60 p-4 text-xs text-muted-foreground leading-relaxed">
-                Indicative only — based on typical earnings multiples for {industry.toLowerCase()} businesses.
+                {INDICATIVE_VALUATION_NOTICE} Based on typical earnings multiples for {industry.toLowerCase()} businesses.
                 The figure uses the currency you selected and is not a converted market price.
                 Asset values, lease terms, customer concentration and transferability all move the real number.
                 A broker appraisal or accountant's valuation should confirm it.

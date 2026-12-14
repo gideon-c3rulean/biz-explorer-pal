@@ -25,6 +25,9 @@ import {
   Lock,
 } from "lucide-react";
 import { generateDealAsset, findBuyers, launchOutreach, type AssetKind } from "@/lib/deal-desk.functions";
+import { loadBrokerEntitlements } from "@/lib/broker-products.functions";
+import { startCatalogueCheckout } from "@/lib/explee-commerce.functions";
+import { useMarket } from "@/components/site/MarketSwitcher";
 import { formatListingPrice } from "@/lib/geo";
 import { parseMarkdown, slugify, exportPdf, exportDocx, exportXlsx, exportText, exportEml, type DocMeta } from "@/lib/deliverables";
 
@@ -188,6 +191,10 @@ function DealDesk() {
   const { brand } = useBrand();
   const nav = useNavigate();
   const generate = useServerFn(generateDealAsset);
+  const entitlements = useServerFn(loadBrokerEntitlements);
+  const checkout = useServerFn(startCatalogueCheckout);
+  const { code } = useMarket();
+  const [packIds, setPackIds] = useState<string[]>([]);
   const match = useServerFn(findBuyers);
   const send = useServerFn(launchOutreach);
 
@@ -211,6 +218,7 @@ function DealDesk() {
 
   useEffect(() => {
     if (!user) return;
+    void entitlements().then((result) => setPackIds(result.dealPackListingIds ?? [])).catch(() => setPackIds([]));
     supabase
       .from("listings")
       .select("id, title, industry, country, status, price_cents, price_label, location_city")
@@ -238,6 +246,8 @@ function DealDesk() {
   }, [listingId]);
 
   const listing = useMemo(() => listings.find((l) => l.id === listingId) ?? null, [listings, listingId]);
+  const packed = packIds.includes(listingId);
+  const packKind = (kind: AssetKind) => kind === "teaser" || kind === "im" || kind === "financials";
 
   /** Latest asset per kind. */
   const latest = useMemo(() => {
@@ -303,8 +313,25 @@ function DealDesk() {
     }
   }
 
+  async function buyPack() {
+    if (!listingId) return;
+    setBusy("pack-buy");
+    setErr(null);
+    try {
+      const result = await checkout({ data: { planCode: "deal_pack", countryCode: code, listingId } });
+      window.location.href = result.url;
+    } catch (cause) {
+      setErr(cause instanceof Error ? cause.message : "Checkout could not start. No payment has been taken.");
+      setBusy(null);
+    }
+  }
+
   async function run(kind: AssetKind) {
     if (!listingId) return;
+    if (packKind(kind) && !packed) {
+      setErr("A Deal Pack is required for the valuation summary, teaser and information memorandum.");
+      return;
+    }
     setErr(null);
     setBusy(kind);
     try {
@@ -506,6 +533,11 @@ function DealDesk() {
                               {isOpen ? "Hide" : "Preview"}
                             </button>
                           )}
+                          {packKind(s.kind) && !packed ? (
+                            <button type="button" onClick={buyPack} disabled={busy !== null} className="inline-flex h-9 items-center bg-foreground px-4 text-sm font-medium text-background">
+                              {busy === "pack-buy" ? "Starting checkout…" : "Buy Deal Pack"}
+                            </button>
+                          ) : (
                           <button
                             onClick={() => run(s.kind)}
                             disabled={busy !== null}
@@ -522,6 +554,7 @@ function DealDesk() {
                             )}
                             {asset ? "Rebuild" : "Generate"}
                           </button>
+                          )}
                         </div>
                       </div>
 

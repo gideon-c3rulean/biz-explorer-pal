@@ -8,6 +8,7 @@ export const checkoutMetadataSchema = z.object({
   currency: z.string().length(3), amount_cents: z.coerce.number().int().nonnegative(),
   country_code: z.string().length(2).optional(), catalogue_version: z.string().optional(),
   explee_session_id: z.string().uuid().optional(), customer_type: z.enum(['broker','private_seller']).optional(),
+  listing_id: z.string().uuid().optional(),
 });
 export function verifiedCheckout(session: { metadata: unknown; payment_status: string; currency: string | null; amount_total: number | null }) {
   if (session.payment_status !== 'paid') throw new Error('Payment is not paid.');
@@ -22,6 +23,7 @@ export function verifiedCheckout(session: { metadata: unknown; payment_status: s
   let expected: number;
   if (offer) {
     if (m.catalogue_version !== '2026-12' || m.currency !== 'AUD' || !m.country_code || !ENABLED_COUNTRIES.some((country) => country.code === m.country_code)) throw new Error('Unapproved payment market or catalogue.');
+    if (offer.perListing && !m.listing_id) throw new Error('A listing is required for this purchase.');
     expected = offerPriceInCountry(offer, m.country_code).includingTax;
   } else {
     const country = COUNTRIES.find(c => c.currency === m.currency.toUpperCase());
