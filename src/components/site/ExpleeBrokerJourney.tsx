@@ -9,6 +9,7 @@ import { BROKER_SUBSCRIPTION_OFFERS } from '@/lib/commerce-catalogue';
 import { brokerIdentificationSchema, type BrokerIdentification, type ExpleeSessionView } from '@/lib/explee';
 import { recordExpleeBrokerWorkspacePreview, saveExpleeBrokerIdentification } from '@/lib/explee.functions';
 import { startExpleeCheckout } from '@/lib/explee-commerce.functions';
+import { planCta } from '@/lib/pricing-presentation';
 import { ExpleeOfferCard } from './ExpleeOfferCard';
 
 const brokerTypes: Array<[BrokerIdentification['brokerType'], string]> = [
@@ -155,7 +156,7 @@ export function ExpleeBrokerJourney({ session, userId }: { session: ExpleeSessio
           <h2 className="mt-3 text-3xl font-medium tracking-tight">Choose the capacity your brokerage needs.</h2>
           <p className="mt-3 max-w-3xl text-muted-foreground">Monthly subscriptions renew monthly. Only published active listings use slots; drafts and inactive listings do not. No sales call required.</p>
           <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {BROKER_SUBSCRIPTION_OFFERS.map((offer) => <ExpleeOfferCard key={offer.code} offer={offer} countryCode={form.country} busy={checkoutBusy === offer.code} onSelect={() => beginCheckout(offer.code)} cta="Choose subscription" />)}
+            {BROKER_SUBSCRIPTION_OFFERS.map((offer) => <ExpleeOfferCard key={offer.code} offer={offer} countryCode={form.country} busy={checkoutBusy === offer.code} onSelect={() => beginCheckout(offer.code)} cta={planCta(offer, 'new')} />)}
           </div>
           {error && <p role="alert" className="mt-6 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
         </div>

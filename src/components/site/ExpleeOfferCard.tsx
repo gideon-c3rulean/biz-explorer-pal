@@ -1,54 +1,106 @@
-import { Check, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { formatPayable, offerPriceInCountry, type ProductOffer } from "@/lib/commerce-catalogue";
+import { offerBenefits, perLiveListingExGstCents, planAudience } from "@/lib/pricing-presentation";
 
-import { formatPayable, offerPriceInCountry, type ProductOffer } from '@/lib/commerce-catalogue';
-
-export function ExpleeOfferCard({ offer, countryCode, busy, onSelect, cta }: {
+export function ExpleeOfferCard({
+  offer,
+  countryCode,
+  busy,
+  onSelect,
+  cta,
+  disabled = false,
+  disabledReason,
+  className,
+}: {
   offer: ProductOffer;
   countryCode: string;
   busy: boolean;
   onSelect: () => void;
   cta: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  className?: string;
 }) {
-
   const price = offerPriceInCountry(offer, countryCode);
+  const audience = planAudience(offer.code);
+  const perSlot = perLiveListingExGstCents(offer);
+  const benefits = offerBenefits(offer);
   return (
-    <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold">{offer.name}</h3>
-          <p className="mt-1 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            {offer.billingFrequency === 'monthly' ? 'Monthly subscription' : 'One-off purchase'}
+    <article
+      data-plan={offer.code}
+      className={cn(
+        "flex h-full flex-col overflow-hidden rounded-lg border bg-card",
+        offer.popular ? "border-brand ring-1 ring-brand" : "border-border",
+        className,
+      )}
+    >
+      {offer.popular && (
+        <p className="bg-brand px-5 py-2 text-center text-xs font-semibold text-brand-foreground">
+          Recommended
+        </p>
+      )}
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-brand">
+          {audience?.label ??
+            (offer.billingFrequency === "monthly" ? "Monthly subscription" : "One-off purchase")}
+        </p>
+        <h3 className="mt-2 text-xl font-semibold">{offer.name}</h3>
+        {audience && (
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{audience.blurb}</p>
+        )}
+        <div className="mt-5">
+          <p className="text-3xl font-semibold tracking-tight">
+            {formatPayable(offer.kind === "sub" ? price.exTax : price.includingTax)}
+            {offer.renewsMonthly && (
+              <span className="text-sm font-normal text-muted-foreground"> / month</span>
+            )}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {countryCode === "AU"
+              ? offer.kind === "sub"
+                ? `+ GST · ${formatPayable(price.includingTax)} total / month`
+                : "Including GST · AUD"
+              : "Payable in AUD · GST applies to Australian customers only"}
+          </p>
+          {perSlot != null && (
+            <p className="mt-2 text-sm">{formatPayable(perSlot)} per live listing, ex GST</p>
+          )}
         </div>
-        {offer.popular && <span className="bg-brand/10 px-2 py-1 text-xs font-medium text-brand">Most Popular</span>}
+        <ul className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
+          {benefits.map((item) => (
+            <li key={item} className="flex gap-2">
+              <Check className="mt-0.5 size-4 shrink-0 text-brand" />
+              {item}
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-4 space-y-2 text-xs leading-5 text-muted-foreground">
+          {offer.excludes.map((item) => (
+            <li key={item} className="flex gap-2">
+              <X className="mt-0.5 size-3.5 shrink-0" />
+              {item}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-xs leading-5 text-muted-foreground">{offer.cancellation}</p>
+        {disabledReason && (
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">{disabledReason}</p>
+        )}
+        <Button
+          type="button"
+          className={cn(
+            "mt-auto w-full",
+            offer.popular && !disabled && "bg-brand text-brand-foreground hover:bg-brand/90",
+          )}
+          variant={offer.popular && !disabled ? "default" : "outline"}
+          disabled={busy || disabled}
+          onClick={onSelect}
+        >
+          {busy ? "Starting secure checkout…" : cta}
+        </Button>
       </div>
-      <div className="mt-5">
-        <p className="text-3xl font-semibold tracking-tight">
-          {formatPayable(offer.kind === "sub" ? price.exTax : price.includingTax)}
-          {offer.renewsMonthly && <span className="text-sm font-normal text-muted-foreground"> / month</span>}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {countryCode === "AU" ? offer.kind === "sub" ? `+ GST · ${formatPayable(price.includingTax)} total / month` : "Including GST · AUD" : "Payable in AUD · GST applies to Australian customers only"}
-        </p>
-      </div>
-      <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm">
-        <div><dt className="text-xs text-muted-foreground">{offer.kind === 'sub' ? 'Active listing slots' : 'Business listings'}</dt><dd className="mt-1 font-medium">{offer.standardAllowance}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">{offer.kind === 'sub' ? 'Users' : 'Duration'}</dt><dd className="mt-1 font-medium">{offer.kind === 'sub' ? offer.seats : `${offer.publicationDays} days`}</dd></div>
-      </dl>
-      <ul className="mt-4 space-y-2 text-sm">
-        {offer.includes.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand" />{item}</li>)}
-      </ul>
-      <ul className="mt-4 space-y-2 text-xs leading-5 text-muted-foreground">
-        {offer.excludes.map((item) => <li key={item} className="flex gap-2"><X className="mt-0.5 size-3.5 shrink-0" />{item}</li>)}
-      </ul>
-      <div className="mt-5 space-y-2 text-xs leading-5 text-muted-foreground">
-        <p>{offer.rollover}</p>
-        <p>{offer.cancellation}</p>
-      </div>
-      <Button className="mt-6 w-full bg-brand text-brand-foreground hover:bg-brand/90" disabled={busy} onClick={onSelect}>
-        {busy ? 'Starting secure checkout…' : cta}
-      </Button>
     </article>
   );
 }
