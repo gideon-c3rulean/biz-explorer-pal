@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BROKER_ADDON_OFFERS,
   BROKER_SUBSCRIPTION_OFFERS,
+  DEAL_PACK_OFFER,
   PRIVATE_SELLER_OFFER,
   offerPriceInCountry,
 } from "../src/lib/commerce-catalogue";
@@ -82,6 +84,26 @@ describe("pricing presentation", () => {
     expect(offerBenefits(recommendedBrokerOffer()).join(" ")).toContain("Portfolio analytics");
     expect(offerBenefits(PRIVATE_SELLER_OFFER).join(" ")).toContain("180 days");
     expect(offerBenefits(PRIVATE_SELLER_OFFER).join(" ")).toContain("No sale commission");
+  });
+
+  test("add-on cards use their own inclusions and never the plan or listing templates", () => {
+    const forbidden = /0 days|0 businesses|saved-search|One login|Standard placement|Help preparing the advertisement|Keep \d+ businesses/;
+    for (const offer of [DEAL_PACK_OFFER, ...BROKER_ADDON_OFFERS]) {
+      const lines = offerBenefits(offer);
+      expect(lines).toEqual(offer.includes);
+      expect(lines.join(" ")).not.toMatch(forbidden);
+      expect(lines.length).toBeGreaterThan(0);
+    }
+    expect(offerBenefits(DEAL_PACK_OFFER)).toEqual([
+      "An indicative valuation summary, a teaser and an information memorandum",
+      "Branded PDFs for one of your listings",
+      "Requires an active Solo, Growth or Scale plan",
+    ]);
+    expect(offerBenefits(BROKER_ADDON_OFFERS[0]!)).toContain("Upload files to a listing's data room");
+    expect(offerBenefits(BROKER_ADDON_OFFERS[1]!).join(" ")).toContain("broker tools page");
+    expect(() =>
+      offerBenefits({ ...DEAL_PACK_OFFER, code: "unlisted_addon", includes: [] }),
+    ).toThrow("No inclusions are defined");
   });
 
   test("calls to action name the plan and do not charge the current plan again", () => {
