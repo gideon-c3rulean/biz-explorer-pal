@@ -36,6 +36,7 @@ import {
   pricingFaqs,
   pricingOfferCatalog,
   recommendedBrokerOffer,
+  SHOW_PRICING_CUSTOMER_STORIES,
   validPricingIntent,
 } from "@/lib/pricing-presentation";
 
@@ -85,7 +86,6 @@ function PricingPage() {
   const change = useServerFn(changeBrokerSubscription);
   const checkout = useServerFn(startCatalogueCheckout);
   const portal = useServerFn(openBillingPortal);
-  const checkoutOpen = code === "AU";
   const growth = recommendedBrokerOffer();
   const growthPrice = offerPriceInCountry(growth, code);
   const comparison = brokerPlanComparison(code);
@@ -142,18 +142,6 @@ function PricingPage() {
         country: code,
       });
       window.location.href = signupHref(account);
-      return;
-    }
-    if (!checkoutOpen) {
-      setError(
-        "International checkout awaits confirmed tax treatment. AUD prices are shown and no payment has been taken.",
-      );
-      track("project.broker_cta_clicked", {
-        placement: "pricing_plan",
-        destination: "checkout_unavailable",
-        product: planCode,
-        country: code,
-      });
       return;
     }
     setBusy(planCode);
@@ -214,7 +202,7 @@ function PricingPage() {
   }
 
   const growthAction = brokerPlanAction(growth, capacity);
-  const growthDisabled = growthAction === "current" || (Boolean(user) && !checkoutOpen);
+  const growthDisabled = growthAction === "current";
 
   return (
     <div className="min-h-screen bg-background">
@@ -228,7 +216,8 @@ function PricingPage() {
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
             Business brokers subscribe monthly for active listing slots and colleague logins. Owners
-            selling one business pay once, for 180 days. Amounts are in AUD. Annual billing is not
+            selling one business pay once, for 180 days. Amounts are in AUD. Australian customers
+            pay 10% GST on top. Other countries pay the ex-GST amount. Annual billing is not
             offered.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -239,7 +228,7 @@ function PricingPage() {
               disabled={busy === growth.code || growthDisabled}
               onClick={() => select(growth.code)}
             >
-              {!checkoutOpen && user ? "Available in Australia" : planCta(growth, growthAction)}
+              {planCta(growth, growthAction)}
               <ArrowRight className="size-4" />
             </Button>
             <Button asChild size="lg" variant="outline">
@@ -267,7 +256,7 @@ function PricingPage() {
             {growth.name} is {formatPayable(growthPrice.exTax)}/month ex GST
             {code === "AU"
               ? ` · ${formatPayable(growthPrice.includingTax)} including GST`
-              : " · payable in AUD"}
+              : " · no GST · this is the amount charged"}
             . Registration does not charge you. Secure checkout is the next step.
           </p>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -287,8 +276,7 @@ function PricingPage() {
           </div>
           {code !== "AU" && (
             <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-              Local prices are not configured. AUD amounts are shown. Checkout outside Australia
-              waits for confirmed tax treatment, and no payment is taken.
+              You are charged the AUD amount shown, with no GST. There is no local-currency price.
             </p>
           )}
           <p className="mt-5 text-sm">
@@ -373,13 +361,11 @@ function PricingPage() {
           >
             <p className="text-sm leading-6">
               {user
-                ? checkoutOpen
-                  ? `${intentOffer.name} is saved on this browser. Secure checkout is the next step.`
-                  : `${intentOffer.name} is saved. Australian checkout is not open for this market, so no payment can be taken.`
+                ? `${intentOffer.name} is saved on this browser. Secure checkout is the next step.`
                 : `${intentOffer.name} is saved on this browser. Create your account, then return here to pay. Registration does not charge you.`}
             </p>
             <div className="flex flex-wrap gap-2">
-              {user && checkoutOpen && brokerPlanAction(intentOffer, capacity) !== "current" && (
+              {user && brokerPlanAction(intentOffer, capacity) !== "current" && (
                 <Button
                   type="button"
                   className="bg-brand text-brand-foreground hover:bg-brand/90"
@@ -435,7 +421,6 @@ function PricingPage() {
           <div className="mt-8 grid items-stretch gap-5 md:grid-cols-3">
             {BROKER_SUBSCRIPTION_OFFERS.map((offer) => {
               const action = brokerPlanAction(offer, capacity);
-              const blocked = Boolean(user) && !checkoutOpen;
               return (
                 <ExpleeOfferCard
                   key={offer.code}
@@ -443,14 +428,9 @@ function PricingPage() {
                   offer={offer}
                   countryCode={code}
                   busy={busy === offer.code}
-                  disabled={action === "current" || blocked}
-                  disabledReason={
-                    blocked
-                      ? "Checkout charges in Australia. This button will not take payment from another market."
-                      : undefined
-                  }
+                  disabled={action === "current"}
                   onSelect={() => select(offer.code)}
-                  cta={blocked ? "Available in Australia" : planCta(offer, action)}
+                  cta={planCta(offer, action)}
                 />
               );
             })}
@@ -577,18 +557,8 @@ function PricingPage() {
               offer={PRIVATE_SELLER_OFFER}
               countryCode={code}
               busy={busy === PRIVATE_SELLER_OFFER.code}
-              disabled={Boolean(user) && !checkoutOpen}
-              disabledReason={
-                user && !checkoutOpen
-                  ? "Checkout charges in Australia. This button will not take payment from another market."
-                  : undefined
-              }
               onSelect={() => select(PRIVATE_SELLER_OFFER.code)}
-              cta={
-                user && !checkoutOpen
-                  ? "Available in Australia"
-                  : planCta(PRIVATE_SELLER_OFFER, "new")
-              }
+              cta={planCta(PRIVATE_SELLER_OFFER, "new")}
             />
             <div>
               <h3 className="text-xl font-semibold">
@@ -649,14 +619,16 @@ function PricingPage() {
           ))}
         </section>
 
-        <aside className="rounded-lg border border-dashed border-border p-5">
-          <h2 className="text-lg font-medium">Customer stories</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            TODO: Add verified broker quotes, firm names or outcome figures here. Do not publish
-            testimonials, customer counts or logos until they are approved. Nothing in this slot is
-            a customer claim.
-          </p>
-        </aside>
+        {SHOW_PRICING_CUSTOMER_STORIES ? (
+          <aside className="rounded-lg border border-dashed border-border p-5">
+            <h2 className="text-lg font-medium">Customer stories</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              TODO: Add verified broker quotes, firm names or outcome figures here. Do not publish
+              testimonials, customer counts or logos until they are approved. Nothing in this slot
+              is a customer claim.
+            </p>
+          </aside>
+        ) : null}
 
         <section id="pricing-faq" className="scroll-mt-20 max-w-3xl py-12">
           <h2 className="text-3xl font-medium">Questions before you pay</h2>
@@ -701,7 +673,7 @@ function PricingPage() {
               disabled={busy === growth.code || growthDisabled}
               onClick={() => select(growth.code)}
             >
-              {!checkoutOpen && user ? "Available in Australia" : planCta(growth, growthAction)}
+              {planCta(growth, growthAction)}
             </Button>
             <Button asChild variant="outline">
               <Link

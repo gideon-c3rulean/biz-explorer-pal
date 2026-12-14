@@ -62,7 +62,7 @@ export function ExpleeOfferCard({
               ? offer.kind === "sub"
                 ? `+ GST · ${formatPayable(price.includingTax)} total / month`
                 : "Including GST · AUD"
-              : "Payable in AUD · International tax confirmation pending"}
+              : "AUD · no GST · this is the amount charged"}
           </p>
           {perSlot != null && (
             <p className="mt-2 text-sm">{formatPayable(perSlot)} per live listing, ex GST</p>

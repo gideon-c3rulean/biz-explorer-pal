@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { findPlan } from '../plans';
-import { COUNTRIES, priceInCountry, taxFor } from '../geo';
+import { COUNTRIES, ENABLED_COUNTRIES, priceInCountry, taxFor } from '../geo';
 import { getProductOffer, offerPriceInCountry } from '../commerce-catalogue';
 export const checkoutMetadataSchema = z.object({
   user_id: z.string().uuid(), plan_code: z.string().min(1), plan_kind: z.enum(['single','pack','sub']),
@@ -21,7 +21,7 @@ export function verifiedCheckout(session: { metadata: unknown; payment_status: s
   if (session.currency?.toUpperCase() !== m.currency.toUpperCase() || session.amount_total !== m.amount_cents) throw new Error('Payment amount or currency does not match.');
   let expected: number;
   if (offer) {
-    if (m.catalogue_version !== '2026-12' || m.currency !== 'AUD' || m.country_code !== 'AU') throw new Error('Unapproved payment market or catalogue.');
+    if (m.catalogue_version !== '2026-12' || m.currency !== 'AUD' || !m.country_code || !ENABLED_COUNTRIES.some((country) => country.code === m.country_code)) throw new Error('Unapproved payment market or catalogue.');
     expected = offerPriceInCountry(offer, m.country_code).includingTax;
   } else {
     const country = COUNTRIES.find(c => c.currency === m.currency.toUpperCase());

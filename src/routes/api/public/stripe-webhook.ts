@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import Stripe from 'stripe';
 import { verifiedCheckout, checkoutMetadataSchema } from '@/lib/billing/verified-payment';
-import { getProductOffer, offerPriceInCountry } from '@/lib/commerce-catalogue';
+import { getProductOffer } from '@/lib/commerce-catalogue';
+import { subscriptionPriceIsApproved } from '@/lib/billing/catalogue-prices';
 export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { handlers: { POST: async ({ request }) => {
   const secret = process.env['STRIPE_WEBHOOK_SECRET']; const key = process.env['STRIPE_SECRET_KEY'];
   if (!secret || !key) return new Response('Payment notifications are not configured', { status: 503 });
@@ -44,8 +45,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
       const code = item?.price.metadata['product_code'] ?? sub.metadata['plan_code'];
       const offer = code ? getProductOffer(code) : null;
       if (offer?.kind === 'sub' && item) {
-        const expected = offerPriceInCountry(offer, 'AU').includingTax;
-        if (item.price.currency !== 'aud' || item.price.unit_amount !== expected || item.price.recurring?.interval !== 'month' || item.quantity !== 1) throw new Error('Subscription price is not approved');
+        if (item.quantity !== 1 || !subscriptionPriceIsApproved(offer, item.price)) throw new Error('Subscription price is not approved');
         const { error } = await db.rpc('apply_subscription_snapshot', {
           p_event_id: event.id, p_created: event.created, p_subscription_id: id, p_plan_code: offer.code,
           p_status: event.type === 'invoice.payment_failed' ? 'past_due' : sub.status,
