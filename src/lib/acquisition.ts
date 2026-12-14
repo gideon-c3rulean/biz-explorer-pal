@@ -44,7 +44,7 @@ export function safeReturnPath(path: string | undefined, fallback = '/dashboard'
 }
 export const CONCIERGE_KNOWLEDGE = {
   capabilities: ['Marketplace listings', 'CSV/Excel listing import with saved validation reports and credit-backed draft confirmation', 'Buyer Book CSV/Excel upload and buyer matching', 'AI Deal Desk listing copy, anonymous teaser, information memorandum, financials and outreach', 'PDF, Word, Excel and email deliverables', 'Firm-branded documents and public microsite', 'Enquiries, NDAs and deal documents'],
-  limitations: ['No guaranteed enquiries or sales', 'No automatic subscription upgrades', 'No negotiated discounts or annual pricing', 'Financial outputs require broker review, not professional advice', 'Listing publication requires existing platform requirements', 'Prices are payable in AUD. GST applies to Australian customers only', 'Support tickets are saved in the app; email follow-ups are not enabled'],
+  limitations: ['No guaranteed enquiries or sales', 'No automatic subscription upgrades', 'No negotiated discounts or annual pricing', 'Financial outputs require broker review, not professional advice', 'Listing publication requires existing platform requirements', 'Prices are payable in AUD. Australian customers pay 10% GST. Customers outside Australia pay the ex-GST amount, with no local-currency price', 'Support tickets are saved in the app; email follow-ups are not enabled'],
   plans: SUB_PLANS,
   markets: ENABLED_COUNTRIES.map(c => ({ code: c.code, name: c.name, currency: c.currency })),
 };
