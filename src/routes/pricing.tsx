@@ -16,9 +16,12 @@ import { ENABLED_COUNTRIES } from "@/lib/geo";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ExpleeOfferCard } from "@/components/site/ExpleeOfferCard";
 import {
+  BROKER_ADDON_OFFERS,
   BROKER_SUBSCRIPTION_OFFERS,
+  DEAL_PACK_OFFER,
   PRIVATE_SELLER_OFFER,
   formatPayable,
+  getProductOffer,
   offerPriceInCountry,
 } from "@/lib/commerce-catalogue";
 import {
@@ -128,11 +131,8 @@ function PricingPage() {
   }
 
   async function select(planCode: string) {
-    const offer =
-      planCode === PRIVATE_SELLER_OFFER.code
-        ? PRIVATE_SELLER_OFFER
-        : BROKER_SUBSCRIPTION_OFFERS.find((item) => item.code === planCode);
-    if (!offer) return;
+    const offer = getProductOffer(planCode);
+    if (!offer || offer.perListing) return;
     const action = brokerPlanAction(offer, capacity);
     if (action === "current") return;
     const account = offer.customer === "private_seller" ? "private_seller" : "broker";
@@ -547,6 +547,48 @@ function PricingPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section id="addons" className="scroll-mt-20 border-t border-border py-12">
+          <h2 className="text-3xl font-medium">Deal Pack and add-ons</h2>
+          <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
+            These are for brokers with an active Solo, Growth or Scale plan. Australian prices include 10% GST. Other countries pay the ex-GST amount. No buyer or sale is guaranteed.
+          </p>
+          <div className="mt-8 grid items-stretch gap-5 md:grid-cols-3">
+            <ExpleeOfferCard
+              offer={DEAL_PACK_OFFER}
+              countryCode={code}
+              busy={false}
+              onSelect={() => {
+                track("project.broker_cta_clicked", { placement: "pricing_deal_pack", destination: "deal_desk", product: DEAL_PACK_OFFER.code, country: code });
+                window.location.href = "/deal-desk";
+              }}
+              cta="Choose a listing in Deal Desk"
+            />
+            {BROKER_ADDON_OFFERS.map((offer) => (
+              <ExpleeOfferCard
+                key={offer.code}
+                offer={offer}
+                countryCode={code}
+                busy={busy === offer.code}
+                onSelect={() => select(offer.code)}
+                cta={`Add ${offer.name}`}
+              />
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            The Deal Pack button opens Deal Desk, where you choose the listing and pay. It does not charge you from this card.
+          </p>
+          <div className="mt-8 border border-border p-5">
+            <h3 className="text-xl font-medium">Network</h3>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Five or more offices of one network, each arranged as Scale, are {formatPayable(33900)} per office per month ex GST
+              {code === "AU" ? ` (${formatPayable(Math.round(33900 * 1.1))} including GST)` : ", with no GST"}. This is not available in checkout and no payment is taken here.
+            </p>
+            <Button asChild variant="outline" className="mt-4">
+              <Link to="/contact" onClick={() => track("project.broker_cta_clicked", { placement: "pricing_network", destination: "contact", country: code })}>Contact us about Network</Link>
+            </Button>
           </div>
         </section>
 

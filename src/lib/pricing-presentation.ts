@@ -72,7 +72,7 @@ export function brokerPlanAction(
   const live = Boolean(
     capacity?.subscriptionId && capacity.periodEnd && Date.parse(capacity.periodEnd) > Date.now(),
   );
-  if (offer.kind !== "sub" || !live) return "new";
+  if (offer.kind !== "sub" || offer.addon || !live) return "new";
   return capacity?.planCode === offer.code ? "current" : "change";
 }
 

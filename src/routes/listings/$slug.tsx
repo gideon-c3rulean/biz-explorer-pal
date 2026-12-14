@@ -15,6 +15,7 @@ import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { getCountry } from "@/lib/geo";
 import { EXAMPLE_LISTING_BANNER, EXAMPLE_LISTING_LABEL, isDemonstrationListing, publicInventoryOrFilter } from "@/lib/public-listings";
+import { DataRoomPanel } from "@/components/site/DataRoomPanel";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
@@ -282,6 +283,7 @@ function ListingDetail() {
 
           <aside className="lg:sticky lg:top-20 self-start space-y-4">
             {listing.is_confidential && <NdaAccess listingId={listing.id} slug={listing.slug} />}
+            <DataRoomPanel listingId={listing.id} />
             {/* Seller / broker card */}
             {sellerName && (
               <div className="rounded-xl border border-border bg-card p-5">
