@@ -35,7 +35,11 @@ export const DEAL_PACK_OFFER: ProductOffer = {
   publicationDays: 0, seats: 1, renewsMonthly: false,
   cancellation: 'One-time payment for one listing. No recurring charge.',
   rollover: 'One listing. The drafts stay on that listing for you to review and download.',
-  includes: ['Indicative valuation summary', 'Anonymous teaser', 'Information memorandum', 'PDF download with your firm branding'],
+  includes: [
+    'An indicative valuation summary, a teaser and an information memorandum',
+    'Branded PDFs for one of your listings',
+    'Requires an active Solo, Growth or Scale plan',
+  ],
   excludes: ['Not a formal valuation or financial advice', NO_OUTCOME],
 };
 export const DATA_ROOM_OFFER: ProductOffer = {
@@ -44,8 +48,13 @@ export const DATA_ROOM_OFFER: ProductOffer = {
   publicationDays: 0, seats: 1, renewsMonthly: true,
   cancellation: 'Renews monthly. Ends if you cancel it, or when your broker plan is no longer active.',
   rollover: 'Documents stay in your account. Buyers cannot open them once the add-on has ended.',
-  includes: ['Document upload per listing', 'Buyer confidentiality acceptance before opening a file', 'A log of who opened each file'],
-  excludes: ['Requires an active Solo, Growth or Scale plan', NO_OUTCOME],
+  includes: [
+    "Upload files to a listing's data room",
+    'Buyers accept a confidentiality undertaking before a file opens',
+    'Every opening is logged for you',
+    'Requires an active Solo, Growth or Scale plan, and ends when that plan ends',
+  ],
+  excludes: [NO_OUTCOME],
 };
 export const VALUATION_WIDGET_OFFER: ProductOffer = {
   code: 'valuation_widget_monthly', name: 'Valuation widget', customer: 'broker', kind: 'sub', addon: true,
@@ -53,8 +62,13 @@ export const VALUATION_WIDGET_OFFER: ProductOffer = {
   publicationDays: 0, seats: 1, renewsMonthly: true,
   cancellation: 'Renews monthly. Ends if you cancel it, or when your broker plan is no longer active.',
   rollover: 'Saved seller leads remain in your account. The embed stops accepting new enquiries when the add-on ends.',
-  includes: ['Embed for your website', 'Indicative earnings-multiple range', 'Seller name and email saved to your account', 'Your firm name on the embed'],
-  excludes: ['The range is not a formal valuation', 'Requires an active Solo, Growth or Scale plan', NO_OUTCOME],
+  includes: [
+    'An embed for your own website',
+    'An indicative earnings-multiple range, labelled as not a formal valuation',
+    "The visitor's name and email are saved as a seller lead on your broker tools page",
+    'Requires an active Solo, Growth or Scale plan, and ends when that plan ends',
+  ],
+  excludes: [NO_OUTCOME],
 };
 export const BROKER_ADDON_OFFERS = [DATA_ROOM_OFFER, VALUATION_WIDGET_OFFER];
 export const PRODUCT_OFFERS = [PRIVATE_SELLER_OFFER, ...BROKER_SUBSCRIPTION_OFFERS, DEAL_PACK_OFFER, ...BROKER_ADDON_OFFERS];

@@ -79,12 +79,27 @@ export function brokerPlanAction(
 export function planCta(offer: ProductOffer, action: PlanAction): string {
   if (action === "current") return "Current plan";
   if (action === "change") return `Change to ${offer.name}`;
+  if (offer.code === "deal_pack") return "Choose a listing in Deal Desk";
+  if (offer.addon) return `Add ${offer.name}`;
   if (offer.kind === "single") return "Advertise for 180 days";
   return `Start ${offer.name}`;
 }
 
-/** Benefit lines for display. Allowances still come from the catalogue offer. */
+const LISTING_OR_PLAN_COPY =
+  /0 days|0 businesses|saved-search|One login|Standard placement|Help preparing the advertisement|Keep \d+ businesses/;
+
+/** Benefit lines for display. Add-ons never use the listing or plan templates. */
 export function offerBenefits(offer: ProductOffer): string[] {
+  if (offer.addon || offer.perListing) {
+    if (offer.includes.length === 0) {
+      throw new Error(`No inclusions are defined for ${offer.code}.`);
+    }
+    const borrowed = offer.includes.filter((line) => LISTING_OR_PLAN_COPY.test(line));
+    if (borrowed.length > 0) {
+      throw new Error(`Add-on ${offer.code} cannot use listing or plan feature copy.`);
+    }
+    return offer.includes;
+  }
   if (offer.kind === "single") {
     return [
       `One business listing, live for ${offer.publicationDays} days`,
