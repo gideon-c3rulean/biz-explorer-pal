@@ -323,7 +323,7 @@ export function ExpleeSellerJourney({ session, userId }: { session: ExpleeSessio
           <div className="mx-auto max-w-6xl px-5 py-12">
             <p className="text-sm font-medium text-brand">Private Business Listing</p>
             <h2 className="mt-3 text-3xl font-medium tracking-tight">Publish the advertisement you approved.</h2>
-            <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">{formatPayable(offerPriceInCountry(PRIVATE_SELLER_OFFER, input.country).includingTax)} {input.country === 'AU' ? 'including GST' : 'payable in AUD (international tax confirmation pending)'} for one advertisement for 180 days. No recurring payment or sale commission. This is marketplace advertising, not a full-service brokerage engagement.</p>
+            <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">{formatPayable(offerPriceInCountry(PRIVATE_SELLER_OFFER, input.country).includingTax)} {input.country === 'AU' ? 'including GST' : 'AUD, with no GST'} for one advertisement for 180 days. No recurring payment or sale commission. This is marketplace advertising, not a full-service brokerage engagement.</p>
             <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
               <ExpleeOfferCard offer={PRIVATE_SELLER_OFFER} countryCode={input.country} busy={checkoutBusy} onSelect={beginCheckout} cta={userId ? 'Continue to secure checkout' : 'Create account and continue'} />
               <div className="rounded-lg border border-border bg-card p-6">

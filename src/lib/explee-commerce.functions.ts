@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { ENABLED_COUNTRIES, getCountry } from './geo';
 import { customerTypeSchema, EXPLEE_SESSION_COOKIE, expleeSessionPayloadSchema } from './explee';
-import { offerPriceInCountry, requireProductOffer } from './commerce-catalogue';
+import { offerPriceInCountry, getProductOffer, requireProductOffer } from './commerce-catalogue';
+import { oneTimeStatementDescriptor, taxCountryForSubscriptionPrice } from './billing/catalogue-prices';
 import { assertPlanFits, commerceCapacitySchema } from './commerce-capacity';
 
 const checkoutInputSchema = z.object({
@@ -61,7 +62,6 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
     });
     if (eventError) throw new Error(eventError.message);
 
-    if (data.countryCode !== 'AU') throw new Error('AUD pricing is available, but international checkout awaits confirmed tax treatment. No payment has been taken.');
     const key = process.env['STRIPE_SECRET_KEY'];
     const webhookSecret = process.env['STRIPE_WEBHOOK_SECRET'];
     if (!key || !webhookSecret) throw new Error('Verified checkout and fulfilment are not configured. No payment has been taken.');
@@ -94,7 +94,7 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         customer_type: data.customerType,
       };
       const { cataloguePrice } = await import('./billing/catalogue-price.server');
-      const priceId = await cataloguePrice(stripe, offer);
+      const priceId = await cataloguePrice(stripe, offer, data.countryCode);
       const session = await stripe.checkout.sessions.create({
         mode: offer.kind === 'sub' ? 'subscription' : 'payment',
         customer,
@@ -102,12 +102,13 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         success_url: `${origin}/explee?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/explee?checkout=cancelled`,
         metadata,
-        ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : {}),
-      }, { idempotencyKey: `explee:${onboarding.id}:${offer.code}:${Math.floor(Date.now() / 1800000)}` });
+        ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
+      }, { idempotencyKey: `explee:${onboarding.id}:${offer.code}:${data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
       if (!session.url) throw new Error('The payment provider did not return a checkout URL.');
       return { url: session.url };
     } catch (error) {
       console.error('Explee checkout creation failed', error instanceof Error ? error.message : 'unknown error');
+      if (error instanceof Error && error.message.includes('No payment has been taken')) throw error;
       throw new Error('Secure checkout could not be started. Your onboarding progress is saved; please try again.');
     }
   });
@@ -152,7 +153,6 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => checkoutInputSchema.omit({ customerType: true }).parse(input))
   .handler(async ({ data, context }) => {
     const offer = requireProductOffer(data.planCode);
-    if (data.countryCode !== 'AU') throw new Error('International checkout awaits confirmed tax treatment. AUD pricing is shown; no payment has been taken.');
     const key = process.env['STRIPE_SECRET_KEY'];
     if (!key || !process.env['STRIPE_WEBHOOK_SECRET']) throw new Error('Verified checkout and fulfilment are not configured. No payment has been taken.');
     const { data: { user } } = await context.supabase.auth.getUser();
@@ -164,16 +164,16 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
     const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
     const customer = existing?.stripe_customer_id ?? (await stripe.customers.create({ email: user.email, metadata: { user_id: context.userId } }, { idempotencyKey: `customer:${context.userId}` })).id;
     const price = offerPriceInCountry(offer, data.countryCode);
-    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: '0', currency: 'AUD', country_code: 'AU', catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer };
+    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: String(offer.boostedAllowance), currency: 'AUD', country_code: data.countryCode, catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer };
     const origin = new URL(getRequestUrl()).origin;
     const { cataloguePrice } = await import('./billing/catalogue-price.server');
-    const priceId = await cataloguePrice(stripe, offer);
+    const priceId = await cataloguePrice(stripe, offer, data.countryCode);
     const session = await stripe.checkout.sessions.create({
       mode: offer.kind === 'sub' ? 'subscription' : 'payment', customer,
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/pricing`, metadata,
-      ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : {}),
-    }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${Math.floor(Date.now() / 1800000)}` });
+      ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
+    }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
     if (!session.url) throw new Error('Secure checkout did not return a URL.');
     return { url: session.url };
   });
@@ -207,13 +207,17 @@ export const changeBrokerSubscription = createServerFn({ method: 'POST' }).middl
     const current = await stripe.subscriptions.retrieve(capacity.subscriptionId);
     const item = current.items.data[0];
     if (!item || current.status !== 'active') throw new Error('Resolve your current billing status before changing plan.');
+    const currentCode = item.price.metadata?.product_code ?? current.metadata?.plan_code;
+    const currentOffer = currentCode ? getProductOffer(currentCode) : null;
+    const taxCountry = taxCountryForSubscriptionPrice(item.price, currentOffer);
     const { cataloguePrice } = await import('./billing/catalogue-price.server');
-    const priceId = await cataloguePrice(stripe, offer);
-    const increasing = offer.priceAudCentsExTax > (item.price.unit_amount ?? 0) / 1.1;
+    const priceId = await cataloguePrice(stripe, offer, taxCountry);
+    const currentExTax = currentOffer?.priceAudCentsExTax ?? Math.round((item.price.unit_amount ?? 0) / (taxCountry === 'AU' ? 1.1 : 1));
+    const increasing = offer.priceAudCentsExTax > currentExTax;
     await stripe.subscriptions.update(current.id, {
       items: [{ id: item.id, price: priceId, quantity: 1 }],
       proration_behavior: increasing ? 'always_invoice' : 'none',
       payment_behavior: 'pending_if_incomplete',
-    }, { idempotencyKey: `change:${current.id}:${offer.code}:${Math.floor(Date.now()/1800000)}` });
+    }, { idempotencyKey: `change:${current.id}:${offer.code}:${taxCountry}:${Math.floor(Date.now()/1800000)}` });
     return { message: 'Plan change requested. Paid capacity changes only after verified provider confirmation. Check your dashboard and billing account.' };
   });

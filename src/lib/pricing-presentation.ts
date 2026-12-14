@@ -10,6 +10,9 @@ import {
 /** Annual billing is not a catalogue or provider option. Do not present a discount for it. */
 export const ANNUAL_BILLING_AVAILABLE = false;
 
+/** Flip when verified broker quotes exist. The section stays out of the public page until then. */
+export const SHOW_PRICING_CUSTOMER_STORIES = false;
+
 export const PRICING_INTENT_KEY = "ub.pricing-plan";
 
 const CONTACT_EMAIL = "hello@utopiacapfin.com";
@@ -171,7 +174,7 @@ export function pricingFaqs(
   const shownGrowth =
     countryCode === "AU"
       ? `${formatPayable(growthPrice.exTax)} ex GST (${formatPayable(growthPrice.includingTax)} including GST)`
-      : `${formatPayable(growthPrice.exTax)} AUD`;
+      : `${formatPayable(growthPrice.includingTax)} AUD, with no GST`;
   return [
     {
       id: "free",
@@ -222,7 +225,7 @@ export function pricingFaqs(
       id: "international",
       question: "I am outside Australia. What will I be charged?",
       answer:
-        "Prices are shown in AUD. Checkout outside Australia stays closed until tax treatment is confirmed, and choosing a plan does not take payment. There is no separate local price list on this page.",
+        "Checkout stays in AUD. Australian customers pay 10% GST on top of the ex-GST plan price. The private listing is A$249 including GST in Australia, and the ex-GST amount elsewhere. Customers outside Australia pay no GST. There is no local-currency price, and the amount on this page is the amount charged.",
     },
     {
       id: "support",
