@@ -13,8 +13,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { DEFAULT_LOCALE, SITE_URL, ogLocaleMeta } from "../lib/i18n";
-import { ENABLED_COUNTRIES } from "../lib/geo";
 import { AcquisitionAttribution } from "@/components/site/AcquisitionAttribution";
+import { brokerDirectoryOptions } from "@/lib/broker-directory-query";
+import { getVisitorCountry } from "@/lib/visitor-country.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -78,12 +79,18 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  loader: async ({ context }) => {
+    const visitorCountry = await getVisitorCountry().catch(() => null);
+    await context.queryClient.ensureQueryData(brokerDirectoryOptions()).catch(() => null);
+    return { visitorCountry };
+  },
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Utopia.Broker — Buy & sell businesses worldwide" },
-      { name: "description", content: "The global marketplace for buying and selling businesses. Browse businesses and franchises for sale across 9 markets by country, industry, region and price." },
+      { name: "ub-visitor-country", content: loaderData?.visitorCountry ?? "" },
+      { title: "Utopia.Broker — The workspace for business brokers" },
+      { name: "description", content: "Workspace for business brokers: deal packs, buyer-book matching and branded listings. Free broker account. Try the interactive demo." },
       { property: "og:site_name", content: "Utopia.Broker" },
       { property: "og:type", content: "website" },
       ...ogLocaleMeta(),
@@ -108,8 +115,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           name: "Utopia.Broker",
           url: "https://utopia.broker",
           logo: `${SITE_URL}/og-image.png`,
-          description: "A marketplace for buying and selling businesses and franchises, with broker tools, live valuations and confidential deals.",
-          areaServed: ENABLED_COUNTRIES.map((c) => c.code),
+          description: "Workspace and listing platform for business brokers.",
+          areaServed: "Worldwide",
         }),
       },
       {

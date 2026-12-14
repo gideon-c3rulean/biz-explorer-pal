@@ -29,7 +29,7 @@ export function ExpleeOfferCard({ offer, countryCode, busy, onSelect, cta }: {
           {offer.renewsMonthly && <span className="text-sm font-normal text-muted-foreground"> / month</span>}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {countryCode === "AU" ? offer.kind === "sub" ? `+ GST · ${formatPayable(price.includingTax)} total / month` : "Including GST · AUD" : "Payable in AUD · International tax confirmation pending"}
+          {countryCode === "AU" ? offer.kind === "sub" ? `+ GST · ${formatPayable(price.includingTax)} total / month` : "Including GST · AUD" : "Payable in AUD · GST applies to Australian customers only"}
         </p>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm">

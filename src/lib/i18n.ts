@@ -38,9 +38,10 @@ export type Locale = {
 export const LOCALES: Locale[] = [
   {
     code: "au",
-    hreflang: "en-AU",
-    ogLocale: "en_AU",
-    label: "Australia",
+    // English, not en-AU: the product is not an Australia-only site. AUD formatting stays en-AU below.
+    hreflang: "en",
+    ogLocale: "en_US",
+    label: "English",
     currency: "AUD",
     currencyLocale: "en-AU",
     currencyDivisor: 100,

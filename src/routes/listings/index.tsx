@@ -10,7 +10,7 @@ import { ListingCard, ListingCardSkeleton } from "@/components/site/ListingCard"
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { publicListingsOptions } from "@/lib/public-listings-query";
+import { exampleListingsOptions, publicListingsOptions } from "@/lib/public-listings-query";
 import { publicListingsSchema } from "@/lib/public-listings";
 import { useAuth } from "@/hooks/use-auth";
 import { shouldIndexListingSearch } from '@/lib/search-indexing';
@@ -46,7 +46,12 @@ export const Route = createFileRoute("/listings/")({
     sort: s.sort === "price_asc" || s.sort === "price_desc" ? s.sort : undefined,
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => { await context.queryClient.ensureQueryData(publicListingsOptions(deps)); },
+  loader: async ({ context, deps }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(publicListingsOptions(deps)),
+      context.queryClient.ensureQueryData(exampleListingsOptions()),
+    ]);
+  },
   errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/">Return home</Link></main>,
   notFoundComponent: () => <main className="p-8"><h1>Listings not found</h1><Link to="/">Return home</Link></main>,
   head: ({ match }) => {
@@ -80,7 +85,10 @@ function ListingsPage() {
   const nav = useNavigate();
   const { user } = useAuth();
   const { data } = useSuspenseQuery(publicListingsOptions(search));
+  const { data: examples } = useSuspenseQuery(exampleListingsOptions());
   const { items, total } = data;
+  const unfiltered = shouldIndexListingSearch(search);
+  const example = examples.find((listing) => listing.slug);
   const loading = false;
   const [q, setQ] = useState(search.q ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -217,7 +225,7 @@ function ListingsPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 w-full flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-1">
           <h1 className="text-2xl md:text-3xl font-medium tracking-tight">{search.franchise ? "Franchises for sale" : "Businesses for sale"}</h1>
-          {!loading && <span className="text-sm text-muted-foreground">{total.toLocaleString()} result{total === 1 ? "" : "s"}</span>}
+          {!loading && !(items.length === 0 && unfiltered) && <span className="text-sm text-muted-foreground">{total.toLocaleString()} result{total === 1 ? "" : "s"}</span>}
         </div>
         {(chips.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 mt-2 mb-4">
@@ -238,11 +246,24 @@ function ListingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
             {Array.from({ length: 6 }).map((_, i) => <ListingCardSkeleton key={i} />)}
           </div>
+        ) : items.length === 0 && unfiltered ? (
+          <div className="border border-dashed border-border bg-card p-12 text-center mt-4">
+            <h2 className="text-xl font-medium">Live listings are being added by our founding brokers.</h2>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
+              <Link to="/auth" search={{ mode: "signup", account: "broker", redirect: "/onboarding" }} className="inline-flex h-11 items-center bg-foreground px-5 font-medium text-background">Join as a founding broker</Link>
+              {example?.slug ? (
+                <Link to="/listings/$slug" params={{ slug: example.slug }} className="inline-flex h-11 items-center border border-border px-5">See an example listing</Link>
+              ) : (
+                <Link to="/demo" className="inline-flex h-11 items-center border border-border px-5">See an example listing</Link>
+              )}
+              <Link to="/demo" className="inline-flex h-11 items-center text-foreground underline underline-offset-4">Open interactive demo</Link>
+            </div>
+          </div>
         ) : items.length === 0 ? (
           <div className="border border-dashed border-border bg-card p-12 text-center text-sm text-muted-foreground mt-4">
             No listings match your search yet.{" "}
             <button onClick={saveSearch} className="text-foreground underline underline-offset-4">Save this search</button> and we'll keep an eye out, or{" "}
-            <Link to="/sell" className="text-foreground underline underline-offset-4">list a business</Link> to be one of the first.
+            <Link to="/sell" className="text-foreground underline underline-offset-4">list a business</Link>.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">

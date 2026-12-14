@@ -1,18 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { supabase } from "@/integrations/supabase/client";
+import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
 import { INDUSTRIES } from "@/lib/plans";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
-import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus, Radar } from "lucide-react";
-
-type Comps = Record<string, { count: number; median_price_cents: number | null; median_multiple: number | null }>;
+import { ChevronDown, Calculator, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 export const Route = createFileRoute("/valuation")({
   head: () => {
     const title = "Free business valuation calculator — Utopia.Broker";
-    const description = "Estimate what an Australian small business is worth using industry earnings multiples, adjusted for tenure, management independence and growth.";
+    const description = "Estimate an indicative price range using earnings multiples common in small-business sales, adjusted for tenure, management independence and growth.";
     const url = "https://utopia.broker/valuation";
     return {
       meta: [
@@ -33,7 +31,7 @@ export const Route = createFileRoute("/valuation")({
   component: ValuationPage,
 });
 
-// Indicative SDE/EBITDA multiple ranges for small Australian businesses.
+// Indicative SDE/EBITDA multiple ranges. Illustrative, not a local appraisal.
 const MULTIPLES: Record<string, [number, number]> = {
   "Food & Drink": [1.5, 2.5],
   "Health, Beauty & Fitness": [1.8, 2.8],
@@ -45,29 +43,16 @@ const MULTIPLES: Record<string, [number, number]> = {
   "Miscellaneous": [1.7, 2.7],
 };
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 }).format(n);
-
 function ValuationPage() {
+  const { code, country } = useMarket();
+  const currency = code === "INTL" ? "AUD" : country.currency;
+  const currencyLocale = code === "INTL" ? "en-AU" : country.currencyLocale;
+  const fmt = (n: number) => new Intl.NumberFormat(currencyLocale, { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
   const [industry, setIndustry] = useState(INDUSTRIES[0]);
   const [profit, setProfit] = useState("");
   const [years, setYears] = useState("");
   const [independence, setIndependence] = useState(30); // 0 owner-dependent … 100 under management
   const [growth, setGrowth] = useState<"declining" | "stable" | "growing">("stable");
-  const [comps, setComps] = useState<Comps | null>(null);
-
-  // Live medians from real listings; silently absent until the RPC is deployed.
-  useEffect(() => {
-    supabase.rpc("get_market_comps").then(
-      ({ data, error }) => {
-        if (!error && data && typeof data === "object") setComps(data as unknown as Comps);
-      },
-      () => {},
-    );
-  }, []);
-
-  const comp = comps?.[industry];
-  const showComp = !!comp && comp.count >= 3;
 
   const result = useMemo(() => {
     const p = Number(profit.replace(/[^0-9.]/g, ""));
@@ -96,9 +81,10 @@ function ValuationPage() {
             <Calculator className="size-8 text-brand" /> Business valuation calculator
           </h1>
           <p className="mt-3 text-white/75 max-w-2xl text-[15px]">
-            An instant, indicative price range built on earnings multiples used in the Australian small-business market —
-            adjusted for tenure, owner-dependence and growth.
+            An instant, indicative price range built on earnings multiples common in small-business sales —
+            adjusted for tenure, owner-dependence and growth. Currency follows the market selector.
           </p>
+          <div className="mt-5"><MarketSwitcher /></div>
         </div>
       </section>
 
@@ -117,7 +103,7 @@ function ValuationPage() {
           </div>
 
           <div>
-            <label className="text-sm font-semibold" htmlFor="v-profit">Annual profit (EBITDA / owner's earnings, AUD)</label>
+            <label className="text-sm font-semibold" htmlFor="v-profit">Annual profit (EBITDA / owner's earnings, {currency})</label>
             <div className="relative mt-1.5">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
               <input id="v-profit" inputMode="numeric" value={profit} onChange={(e) => setProfit(e.target.value)}
@@ -192,28 +178,16 @@ function ValuationPage() {
                 </div>
               </div>
 
-              {showComp && comp && (
-                <div className="mt-6 rounded-xl border border-brand/25 bg-brand/5 p-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <Radar className="size-4 text-brand" /> Live market check
-                  </div>
-                  <p className="mt-1.5 text-sm text-foreground/90">
-                    Across <b>{comp.count}</b> priced {industry.toLowerCase()} listings on Utopia.Broker right now:
-                    median asking <b>{comp.median_price_cents ? fmt(comp.median_price_cents / 100) : "—"}</b>
-                    {comp.median_multiple ? <> · median multiple <b>{Number(comp.median_multiple).toFixed(1)}× EBITDA</b></> : null}.
-                  </p>
-                </div>
-              )}
-
               <div className="mt-6 rounded-xl bg-muted/60 p-4 text-xs text-muted-foreground leading-relaxed">
-                Indicative only — based on typical earnings multiples for {industry.toLowerCase()} businesses in Australia.
+                Indicative only — based on typical earnings multiples for {industry.toLowerCase()} businesses.
+                The figure uses the currency you selected and is not a converted market price.
                 Asset values, lease terms, customer concentration and transferability all move the real number.
                 A broker appraisal or accountant's valuation should confirm it.
               </div>
 
               <div className="mt-auto pt-6 flex flex-wrap gap-3">
-                <Link to="/sell" className="inline-flex items-center rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground hover:opacity-90">
-                  List your business
+                <Link to="/auth" search={{ mode: "signup", account: "broker", redirect: "/onboarding" }} className="inline-flex items-center rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground hover:opacity-90">
+                  Join for free
                 </Link>
                 <Link to="/listings" search={{ industry }} className="inline-flex items-center rounded-full border border-foreground/15 bg-white px-6 py-2.5 text-sm font-semibold hover:border-brand hover:text-brand transition">
                   See {industry} listings

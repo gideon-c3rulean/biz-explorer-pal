@@ -75,7 +75,7 @@ function AuthPage() {
     <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-card border border-border rounded-lg p-8 shadow-sm">
         <Link to="/" className="text-sm text-brand hover:underline">← Back to Utopia.Broker</Link>
-        <h1 className="text-2xl font-bold mt-3">{mode === "signup" ? "Create account" : "Sign in"}</h1>
+        <h1 className="text-2xl font-bold mt-3">{mode === "signup" && accountType === "broker" ? "Create your free broker account" : mode === "signup" ? "Create account" : "Sign in"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {mode === "signup" ? accountType==='broker'?'Step 1 of 2 · Free account. No payment details.':accountType==='private_seller'?'Create your seller account. Payment is separate from registration.':'Buy, sell or set up your brokerage.' : "Welcome back."}
         </p>
@@ -120,6 +120,11 @@ function AuthPage() {
           <Button disabled={busy} type="submit" className="w-full bg-brand hover:bg-brand/90 text-brand-foreground">
             {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
           </Button>
+          {mode === "signup" && (
+            <p className="text-xs text-muted-foreground">
+              By creating an account you agree to the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.
+            </p>
+          )}
         </form>
 
         <p className="mt-6 text-sm text-center text-muted-foreground">

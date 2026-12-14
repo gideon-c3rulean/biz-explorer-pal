@@ -14,6 +14,7 @@ import { ListingCard, compactMoney } from "@/components/site/ListingCard";
 import { JsonLd, siteOrigin } from "@/components/site/JsonLd";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { getCountry } from "@/lib/geo";
+import { EXAMPLE_LISTING_BANNER, EXAMPLE_LISTING_LABEL, isDemonstrationListing, publicInventoryOrFilter } from "@/lib/public-listings";
 
 export const Route = createFileRoute("/listings/$slug")({
   loader: async ({ params }) => {
@@ -21,14 +22,20 @@ export const Route = createFileRoute("/listings/$slug")({
     if (error || !data) throw notFound();
     const [{ data: seller }, { data: similar }] = await Promise.all([
       supabase.from("public_profiles").select("user_id, account_type, full_name, company_name, bio, website, logo_url").eq("user_id", data.owner_id).maybeSingle(),
-      supabase.from("listings").select("*").eq("status", "active").eq("industry", data.industry).neq("id", data.id).order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(3),
+      supabase.from("listings").select("*").eq("status", "active").eq("is_confidential", false).eq("industry", data.industry).neq("id", data.id).or(publicInventoryOrFilter()).order("boosted", { ascending: false }).order("created_at", { ascending: false }).limit(3),
     ]);
-    return { listing: data, seller, similar: similar ?? [] };
+    const similarPublic = (similar ?? [])
+      .filter((row) => !isDemonstrationListing(row.description))
+      .map((row) => ({ ...row, is_demo: false }));
+    return { listing: data, seller, similar: similarPublic };
   },
   head: ({ loaderData, params }) => {
     const l = loaderData?.listing;
-    const title = l ? `${l.title} — Business for sale on Utopia.Broker` : "Business for sale — Utopia.Broker";
-    const description = (l?.summary || l?.description || "Business for sale on Utopia.Broker").slice(0, 200);
+    const isDemo = l ? isDemonstrationListing(l.description) : false;
+    const title = l ? `${l.title} — ${isDemo ? "Example listing" : "Business for sale"} on Utopia.Broker` : "Business for sale — Utopia.Broker";
+    const description = isDemo
+      ? EXAMPLE_LISTING_BANNER
+      : (l?.summary || l?.description || "Business for sale on Utopia.Broker").slice(0, 200);
     const url = `https://utopia.broker/listings/${params.slug}`;
     const image = l?.image_url || (Array.isArray(l?.images) ? l?.images?.[0] : null);
     const meta: Array<Record<string, string>> = [
@@ -38,7 +45,8 @@ export const Route = createFileRoute("/listings/$slug")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      { property: "og:type", content: "product" },
+      { property: "og:type", content: isDemo ? "website" : "product" },
+      ...(isDemo ? [{ name: "robots", content: "noindex, follow" }] : []),
       ...ogLocaleMeta(),
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
@@ -47,7 +55,7 @@ export const Route = createFileRoute("/listings/$slug")({
       meta.push({ property: "og:image", content: image });
       meta.push({ name: "twitter:image", content: image });
     }
-    const scripts = l ? [{
+    const scripts = l && !isDemo ? [{
       type: "application/ld+json",
       children: JSON.stringify({
         "@context": "https://schema.org",
@@ -57,13 +65,13 @@ export const Route = createFileRoute("/listings/$slug")({
         image: image || undefined,
         offers: {
           "@type": "Offer",
-          priceCurrency: getCountry((l as any).country).currency,
-          price: l.price_cents ? Math.round(l.price_cents / getCountry((l as any).country).currencyDivisor) : undefined,
+          priceCurrency: getCountry(l.country).currency,
+          price: l.price_cents ? Math.round(l.price_cents / getCountry(l.country).currencyDivisor) : undefined,
           availability: "https://schema.org/InStock",
           url,
         },
         category: l.industry,
-        areaServed: [l.location_city, l.location_state].filter(Boolean).join(", ") || "Australia",
+        areaServed: [l.location_city, l.location_state].filter(Boolean).join(", ") || getCountry(l.country).name,
       }),
     }] : [];
     return {
@@ -77,6 +85,7 @@ export const Route = createFileRoute("/listings/$slug")({
 
 function ListingDetail() {
   const { listing, seller, similar } = Route.useLoaderData();
+  const isDemo = isDemonstrationListing(listing.description);
   const { user } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -89,8 +98,9 @@ function ListingDetail() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (isDemo) return;
     supabase.rpc("increment_listing_views", { p_slug: listing.slug }).then(() => {});
-  }, [listing.slug]);
+  }, [listing.slug, isDemo]);
 
   useEffect(() => {
     if (!user) { setSaved(false); return; }
@@ -131,8 +141,8 @@ function ListingDetail() {
     setSent(true);
   }
 
-  const isBroker = seller?.account_type === "broker";
-  const sellerName = seller?.company_name || seller?.full_name;
+  const isBroker = !isDemo && seller?.account_type === "broker";
+  const sellerName = isDemo ? "Utopia.Broker (example account)" : (seller?.company_name || seller?.full_name);
 
   // Product/Offer structured data is emitted in the route head(); here we add
   // the BreadcrumbList to complement it (avoids a duplicate Product schema).
@@ -166,6 +176,13 @@ function ListingDetail() {
           <span className="text-foreground/80 truncate max-w-[16rem]">{listing.title}</span>
         </nav>
 
+        {isDemo && (
+          <div className="mb-5 border border-border bg-muted px-4 py-3 text-sm leading-6">
+            <p className="font-medium">{EXAMPLE_LISTING_LABEL}</p>
+            <p className="mt-1 text-muted-foreground">{EXAMPLE_LISTING_BANNER}</p>
+          </div>
+        )}
+
         <div className="grid lg:grid-cols-[1fr_360px] gap-8">
           <article className="min-w-0">
             {(() => {
@@ -187,8 +204,11 @@ function ListingDetail() {
                       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-5">
                         <span className="font-mono text-[10px] tracking-[0.18em] text-background/80">{ref}</span>
                         <span className="flex flex-wrap justify-end gap-1.5">
-                          {listing.boosted && (
+                          {listing.boosted && !isDemo && (
                             <span className="bg-background px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-foreground">Priority</span>
+                          )}
+                          {isDemo && (
+                            <span className="bg-background px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-foreground">Example</span>
                           )}
                           {listing.is_franchise && (
                             <span className="border border-background/50 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-background">Franchise</span>
@@ -213,7 +233,7 @@ function ListingDetail() {
                   <div className="flex flex-wrap items-center gap-3 border-x border-b border-border px-5 py-3 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1"><MapPin className="size-4" />{[listing.location_city, listing.location_state].filter(Boolean).join(", ") || "—"}</span>
                     <span className="flex items-center gap-1"><Briefcase className="size-4" />{listing.industry}</span>
-                    {(listing.views ?? 0) > 0 && <span className="flex items-center gap-1"><Eye className="size-4" />{listing.views} views</span>}
+                    {!isDemo && (listing.views ?? 0) > 0 && <span className="flex items-center gap-1"><Eye className="size-4" />{listing.views} views</span>}
                     <span className="ml-auto flex gap-2">
                       <button onClick={share} className="inline-flex items-center gap-1.5 border border-border bg-background px-3 py-1.5 text-xs hover:border-foreground/40">
                         {copied ? <Check className="size-3.5 text-green-600" /> : <Share2 className="size-3.5" />}
@@ -266,7 +286,7 @@ function ListingDetail() {
             {sellerName && (
               <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center gap-3">
-                  {seller?.logo_url ? (
+                  {!isDemo && seller?.logo_url ? (
                     <img src={seller.logo_url} alt={`${sellerName} logo`} className="size-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="size-12 rounded-full bg-navy text-white grid place-items-center font-bold text-lg">
@@ -278,10 +298,12 @@ function ListingDetail() {
                       {sellerName}
                       {isBroker && <BadgeCheck className="size-4 text-brand shrink-0" />}
                     </div>
-                    <div className="text-xs text-muted-foreground">{isBroker ? "Business broker" : "Private seller"}</div>
+                    <div className="text-xs text-muted-foreground">{isDemo ? "Example account" : isBroker ? "Business broker" : "Private seller"}</div>
                   </div>
                 </div>
-                {seller?.bio && <p className="text-sm text-muted-foreground mt-3 line-clamp-3">{seller.bio}</p>}
+                {!isDemo && seller?.bio && <p className="text-sm text-muted-foreground mt-3 line-clamp-3">{seller.bio}</p>}
+                {isDemo && <p className="text-sm text-muted-foreground mt-3">Fictional sample. This is not a brokerage you can instruct.</p>}
+                {!isDemo && (
                 <div className="mt-3 space-y-1.5 text-sm">
                   {seller?.website && (
                     <a href={seller.website.startsWith("http") ? seller.website : `https://${seller.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-foreground/80 hover:text-brand">
@@ -289,6 +311,7 @@ function ListingDetail() {
                     </a>
                   )}
                 </div>
+                )}
                 {isBroker && seller?.user_id && (
                   <Link to="/brokers/$id" params={{ id: seller.user_id }} className="mt-3 inline-block text-sm text-brand hover:underline">
                     View all listings by this broker ›
@@ -299,8 +322,15 @@ function ListingDetail() {
 
             {/* Enquiry */}
             <div className="rounded-xl border border-border bg-card p-5">
-              <h2 className="font-bold text-lg">Enquire</h2>
-              {sent ? (
+              <h2 className="font-bold text-lg">{isDemo ? "Example listing" : "Enquire"}</h2>
+              {isDemo ? (
+                <div className="mt-3">
+                  <p className="text-sm text-muted-foreground">This business is fictional. Enquiries are not monitored.</p>
+                  <Button asChild className="mt-4 w-full bg-brand hover:bg-brand/90 text-brand-foreground">
+                    <Link to="/auth" search={{ mode: "signup", account: "broker", redirect: "/onboarding" }}>Create your free broker account to publish a listing like this</Link>
+                  </Button>
+                </div>
+              ) : sent ? (
                 <p className="mt-3 text-sm text-green-700">Thanks — your enquiry has been sent to the seller.</p>
               ) : (
                 <form onSubmit={send} className="mt-3 space-y-3">

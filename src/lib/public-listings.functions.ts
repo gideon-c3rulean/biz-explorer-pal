@@ -1,28 +1,41 @@
 import { createServerFn } from '@tanstack/react-start';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { publicListingsSchema, listingPageRange, isDemonstrationListing } from './public-listings';
+import {
+  DEMONSTRATION_MARKER,
+  EXAMPLE_LISTING_PLAN,
+  isDemonstrationListing,
+  listingPageRange,
+  publicInventoryOrFilter,
+  publicListingsSchema,
+} from './public-listings';
+
+const PUBLIC_LISTING_COLUMNS = 'id,slug,title,summary,description,image_url,price_label,price_cents,revenue_cents,ebitda_cents,industry,location_city,location_state,country,is_franchise,is_confidential,boosted';
+
+export function createPublicClient() {
+  const url = process.env['SUPABASE_URL'];
+  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('Public listings are temporarily unavailable.');
+  return createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
+      headers.set('apikey', key);
+      return fetch(input, { ...init, headers });
+    } },
+  });
+}
 
 export const getPublicListings = createServerFn({ method: 'GET' })
   .inputValidator((input: unknown) => publicListingsSchema.parse(input))
   .handler(async ({ data }) => {
-    const url = process.env['SUPABASE_URL'];
-    const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-    if (!url || !key) throw new Error('Public listings are temporarily unavailable.');
-    const client = createClient<Database>(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-        headers.set('apikey', key);
-        return fetch(input, { ...init, headers });
-      } },
-    });
+    const client = createPublicClient();
     let query = client.from('listings')
-      .select('id,slug,title,summary,description,image_url,price_label,price_cents,revenue_cents,ebitda_cents,industry,location_city,location_state,country,is_franchise,is_confidential,boosted', { count: 'exact' })
-      .eq('status', 'active').eq('is_confidential', false);
-    const term = data.q?.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim();
-    if (term) query = query.or(`title.ilike.%${term}%,summary.ilike.%${term}%,description.ilike.%${term}%`);
+      .select(PUBLIC_LISTING_COLUMNS, { count: 'exact' })
+      .eq('status', 'active')
+      .eq('is_confidential', false)
+      .or(publicInventoryOrFilter(data.q));
     if (data.country) query = query.eq('country', data.country);
     if (data.industry) query = query.eq('industry', data.industry);
     if (data.state) query = query.eq('location_state', data.state);
@@ -37,3 +50,29 @@ export const getPublicListings = createServerFn({ method: 'GET' })
     const items = (rows ?? []).map(({ description, ...listing }) => ({ ...listing, is_demo: isDemonstrationListing(description) }));
     return { items, total: count ?? 0, page: data.page };
   });
+
+/** Stable fictional samples for the home strip and /demo. Failure returns an empty list so those pages still render. */
+export const getExampleListings = createServerFn({ method: 'GET' })
+  .handler(async () => {
+    try {
+      const client = createPublicClient();
+      const batches = await Promise.all(EXAMPLE_LISTING_PLAN.map((plan) => readExampleCountry(client, plan.country, plan.limit)));
+      return batches.flat();
+    } catch (error) {
+      console.error('Example listing read failed', error instanceof Error ? error.message : 'unknown');
+      return [];
+    }
+  });
+
+async function readExampleCountry(client: SupabaseClient<Database>, country: string, limit: number) {
+  const { data, error } = await client.from('listings')
+    .select(PUBLIC_LISTING_COLUMNS)
+    .eq('status', 'active')
+    .eq('is_confidential', false)
+    .eq('country', country)
+    .ilike('description', `%${DEMONSTRATION_MARKER}%`)
+    .order('slug', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(error.code ?? 'example read failed');
+  return (data ?? []).map(({ description: _description, ...listing }) => ({ ...listing, is_demo: true as const }));
+}
