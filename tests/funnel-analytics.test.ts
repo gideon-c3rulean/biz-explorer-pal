@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
+  FIRST_TOUCH_EVENTS,
   FUNNEL_EVENTS,
+  UTM_MAX_LENGTH,
   VALUATION_FUNNEL_EVENTS,
   VALUATION_TRACKING_NOTE,
   checkoutPaidSignal,
@@ -8,7 +13,12 @@ import {
   invoicePaidSignal,
   isUniqueViolation,
   paidInsertShouldFailWebhook,
+  parseUtmSearch,
   recordFunnelEvent,
+  rememberFirstTouch,
+  sanitizeUtm,
+  stripeTouchMetadata,
+  touchFromStripeMetadata,
   type FunnelInsert,
   type FunnelStore,
   type PaidSignal,
@@ -73,6 +83,23 @@ function memory(recent = 0, listings = 0): FunnelStore & { rows: FunnelInsert[] 
         [...rows].reverse().find((row) => row.user_id === userId && row.anonymous_id)
           ?.anonymous_id ?? null
       );
+    },
+    async firstTouch(anonymousId, userId) {
+      const matches = rows
+        .filter((row) => row.event_name === "visit")
+        .filter(
+          (row) =>
+            (anonymousId !== null && row.anonymous_id === anonymousId) ||
+            (userId !== null && row.user_id === userId),
+        )
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+      const first = matches[0];
+      if (!first) return null;
+      return {
+        utm_source: first.utm_source,
+        utm_medium: first.utm_medium,
+        utm_campaign: first.utm_campaign,
+      };
     },
   };
 }
@@ -265,6 +292,9 @@ describe("funnel server insert", () => {
       props: { account_type: "private_seller" },
       path: null,
       referrer: null,
+      utm_source: "newsletter",
+      utm_medium: null,
+      utm_campaign: null,
     });
     expect(JSON.stringify(store.rows)).not.toContain("@");
   });
@@ -458,5 +488,275 @@ describe("paid webhook idempotency", () => {
     expect(paidInsertShouldFailWebhook("42P01")).toBe(false);
     expect(paidInsertShouldFailWebhook("PGRST205")).toBe(false);
     expect(paidInsertShouldFailWebhook(undefined)).toBe(true);
+  });
+});
+
+const FIRST_LANDING = {
+  utm_source: "email",
+  utm_medium: "cold",
+  utm_campaign: "dec14",
+};
+
+describe("utm parsing", () => {
+  test("reads the three landing parameters and drops everything else", () => {
+    expect(parseUtmSearch("?utm_source=email&utm_medium=cold&utm_campaign=dec14")).toEqual(
+      FIRST_LANDING,
+    );
+    expect(parseUtmSearch("utm_source=%20email%20&utm_medium=cold&utm_campaign=%20dec14%20")).toEqual(
+      FIRST_LANDING,
+    );
+    expect(
+      parseUtmSearch("?utm_source=email&email=owner@example.com&utm_content=secret&gclid=abc"),
+    ).toEqual({ utm_source: "email", utm_medium: null, utm_campaign: null });
+  });
+
+  test("trims, caps the length, and drops values outside the safe charset", () => {
+    expect(sanitizeUtm("  email  ")).toBe("email");
+    expect(sanitizeUtm("a".repeat(UTM_MAX_LENGTH + 40))).toBe("a".repeat(UTM_MAX_LENGTH));
+    expect(sanitizeUtm("  ")).toBeNull();
+    expect(sanitizeUtm(12)).toBeNull();
+    expect(sanitizeUtm("cold<script>")).toBeNull();
+    expect(sanitizeUtm("owner@example.com")).toBeNull();
+    expect(sanitizeUtm("https://partner.example/land?email=owner@example.com&token=secret")).toBeNull();
+    expect(sanitizeUtm("spring sale")).toBeNull();
+    expect(parseUtmSearch("?utm_source=owner%40example.com&utm_medium=cold&utm_campaign=dec14")).toEqual({
+      utm_source: null,
+      utm_medium: "cold",
+      utm_campaign: "dec14",
+    });
+  });
+
+  test("keeps the first landing in the browser and ignores a later query string", () => {
+    const first = rememberFirstTouch(null, "?utm_source=email&utm_medium=cold&utm_campaign=dec14");
+    expect(first.persist).toBe(true);
+    expect(first.touch).toEqual(FIRST_LANDING);
+    const later = rememberFirstTouch(
+      JSON.stringify(first.touch),
+      "?utm_source=google&utm_medium=cpc&utm_campaign=jan&email=owner@example.com",
+    );
+    expect(later.persist).toBe(false);
+    expect(later.touch).toEqual(FIRST_LANDING);
+    const direct = rememberFirstTouch(JSON.stringify({ utm_source: null, utm_medium: null, utm_campaign: null }), "?utm_source=email");
+    expect(direct.persist).toBe(false);
+    expect(direct.touch).toEqual({ utm_source: null, utm_medium: null, utm_campaign: null });
+  });
+
+  test("a referring link's query string is not stored", async () => {
+    const store = memory();
+    await recordFunnelEvent(
+      {
+        event: "visit",
+        origin: "client",
+        anonymousId: ANON,
+        userId: null,
+        path: "/",
+        referrer: "https://partner.example/land?email=owner@example.com&utm_source=partner&token=secret",
+        now: NOW,
+      },
+      store,
+    );
+    expect(store.rows[0]?.referrer).toBeNull();
+    expect(store.rows[0]?.utm_source).toBeNull();
+    expect(store.rows[0]?.utm_medium).toBeNull();
+    expect(store.rows[0]?.utm_campaign).toBeNull();
+    expect(JSON.stringify(store.rows)).not.toContain("owner@example.com");
+    expect(JSON.stringify(store.rows)).not.toContain("token");
+    expect(JSON.stringify(store.rows)).not.toContain("?");
+  });
+});
+
+describe("first-touch attribution", () => {
+  test("the first visit is kept and copied onto signup, first listing, checkout and the paid webhook", async () => {
+    expect(FIRST_TOUCH_EVENTS).toEqual([
+      "visit",
+      "signup_completed",
+      "first_listing_created",
+      "checkout_started",
+      "paid",
+    ]);
+    const store = memory(0, 1);
+    const visit = await recordFunnelEvent(
+      {
+        event: "visit",
+        origin: "client",
+        anonymousId: ANON,
+        userId: null,
+        path: "/",
+        utmSource: " email ",
+        utmMedium: "cold",
+        utmCampaign: "dec14",
+        now: NOW,
+      },
+      store,
+    );
+    const sameDay = await recordFunnelEvent(
+      {
+        event: "visit",
+        origin: "client",
+        anonymousId: ANON,
+        userId: null,
+        utmSource: "google",
+        utmMedium: "cpc",
+        utmCampaign: "jan",
+        now: NOW + 60_000,
+      },
+      store,
+    );
+    const nextDay = await recordFunnelEvent(
+      {
+        event: "visit",
+        origin: "client",
+        anonymousId: ANON,
+        userId: null,
+        utmSource: "google",
+        utmMedium: "cpc",
+        utmCampaign: "jan",
+        now: NOW + 86_400_000,
+      },
+      store,
+    );
+    const signup = await recordFunnelEvent(
+      {
+        event: "signup_completed",
+        origin: "client",
+        props: { account_type: "broker" },
+        anonymousId: ANON,
+        userId: USER,
+        utmSource: "google",
+        utmMedium: "cpc",
+        utmCampaign: "jan",
+        now: NOW + 86_400_000,
+      },
+      store,
+    );
+    const listing = await recordFunnelEvent(
+      {
+        event: "first_listing_created",
+        origin: "server",
+        props: { channel: "import" },
+        anonymousId: ANON,
+        userId: USER,
+        createdCount: 1,
+        now: NOW + 86_400_000,
+      },
+      store,
+    );
+    const checkout = await recordFunnelEvent(
+      {
+        event: "checkout_started",
+        origin: "checkout",
+        props: { product: "broker_solo_monthly" },
+        anonymousId: ANON,
+        userId: USER,
+        country: "AU",
+        now: NOW + 86_400_000,
+      },
+      store,
+    );
+    const laterCampaign = touchFromStripeMetadata({
+      utm_source: "google",
+      utm_medium: "cpc",
+      utm_campaign: "jan",
+      email: "owner@example.com",
+    });
+    const paid = await recordFunnelEvent(
+      {
+        event: "paid",
+        origin: "webhook",
+        paid: paidSignal,
+        anonymousId: null,
+        userId: USER,
+        utmSource: laterCampaign.utm_source,
+        utmMedium: laterCampaign.utm_medium,
+        utmCampaign: laterCampaign.utm_campaign,
+        country: "AU",
+        now: NOW + 86_400_000,
+      },
+      store,
+    );
+
+    expect(visit.recorded).toBe(true);
+    expect(sameDay.duplicate).toBe(true);
+    expect(nextDay.recorded).toBe(true);
+    expect(signup.recorded).toBe(true);
+    expect(listing.recorded).toBe(true);
+    expect(checkout.recorded).toBe(true);
+    expect(paid.recorded).toBe(true);
+    expect(store.rows.map((row) => row.event_name)).toEqual([
+      "visit",
+      "visit",
+      "signup_completed",
+      "first_listing_created",
+      "checkout_started",
+      "paid",
+    ]);
+    for (const row of store.rows) {
+      expect(row.utm_source).toBe("email");
+      expect(row.utm_medium).toBe("cold");
+      expect(row.utm_campaign).toBe("dec14");
+    }
+    expect(store.rows[0]?.user_id).toBe(USER);
+    expect(JSON.stringify(store.rows)).not.toContain("@");
+    expect(JSON.stringify(store.rows)).not.toContain("google");
+  });
+
+  test("the paid webhook uses checkout metadata only when the visitor has no visit", async () => {
+    const metadata = {
+      utm_source: " email ",
+      utm_medium: "cold",
+      utm_campaign: "dec14",
+      email: "owner@example.com",
+      referrer: "https://partner.example/land?token=secret",
+    };
+    const hint = touchFromStripeMetadata(metadata);
+    expect(hint).toEqual(FIRST_LANDING);
+    expect(stripeTouchMetadata(hint)).toEqual(FIRST_LANDING);
+    expect(stripeTouchMetadata({ utm_source: null, utm_medium: "bad value", utm_campaign: "dec14" })).toEqual({
+      utm_campaign: "dec14",
+    });
+
+    const store = memory();
+    const paid = await recordFunnelEvent(
+      {
+        event: "paid",
+        origin: "webhook",
+        paid: { ...paidSignal, stripeEventId: "evt_test_paid_meta" },
+        anonymousId: null,
+        userId: USER,
+        utmSource: hint.utm_source,
+        utmMedium: hint.utm_medium,
+        utmCampaign: hint.utm_campaign,
+        country: "AU",
+        now: NOW,
+      },
+      store,
+    );
+    expect(paid.recorded).toBe(true);
+    expect(store.rows[0]).toMatchObject({
+      event_name: "paid",
+      ...FIRST_LANDING,
+    });
+    expect(JSON.stringify(store.rows)).not.toContain("token");
+    expect(JSON.stringify(store.rows)).not.toContain("@");
+  });
+});
+
+describe("utm migration", () => {
+  test("the supabase and drizzle scripts match and do not open a public read", () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const supabase = readFileSync(
+      join(root, "supabase/migrations/20261216090000_funnel_utm_attribution.sql"),
+      "utf8",
+    );
+    const drizzle = readFileSync(
+      join(root, "drizzle/migrations/0033_funnel_utm_attribution.sql"),
+      "utf8",
+    );
+    expect(drizzle).toBe(supabase);
+    expect(supabase).toContain("funnel_events_utm_safe");
+    expect(supabase.toLowerCase()).not.toContain("disable row level security");
+    expect(supabase.toLowerCase()).not.toContain("to anon");
+    expect(supabase.toLowerCase()).not.toContain("to public");
+    expect(supabase.toLowerCase()).not.toContain("create policy");
   });
 });

@@ -80,6 +80,7 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
       
       const price = offerPriceInCountry(offer, data.countryCode);
       const origin = new URL(getRequestUrl()).origin;
+      const { checkoutTouchMetadata } = await import('./analytics.server');
       const metadata = {
         user_id: context.userId,
         plan_code: offer.code,
@@ -92,6 +93,7 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         amount_cents: String(price.includingTax),
         explee_session_id: onboarding.id,
         customer_type: data.customerType,
+        ...(await checkoutTouchMetadata(context.userId)),
       };
       const { cataloguePrice } = await import('./billing/catalogue-price.server');
       const priceId = await cataloguePrice(stripe, offer, data.countryCode);
@@ -181,7 +183,8 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
     const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
     const customer = existing?.stripe_customer_id ?? (await stripe.customers.create({ email: user.email, metadata: { user_id: context.userId } }, { idempotencyKey: `customer:${context.userId}` })).id;
     const price = offerPriceInCountry(offer, data.countryCode);
-    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: String(offer.boostedAllowance), currency: 'AUD', country_code: data.countryCode, catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer, ...(data.listingId ? { listing_id: data.listingId } : {}) };
+    const { checkoutTouchMetadata } = await import('./analytics.server');
+    const metadata = { user_id: context.userId, plan_code: offer.code, plan_kind: offer.kind, standard: String(offer.standardAllowance), boosted: String(offer.boostedAllowance), currency: 'AUD', country_code: data.countryCode, catalogue_version: '2026-12', amount_cents: String(price.includingTax), customer_type: offer.customer, ...(data.listingId ? { listing_id: data.listingId } : {}), ...(await checkoutTouchMetadata(context.userId)) };
     const origin = new URL(getRequestUrl()).origin;
     const { cataloguePrice } = await import('./billing/catalogue-price.server');
     const priceId = await cataloguePrice(stripe, offer, data.countryCode);

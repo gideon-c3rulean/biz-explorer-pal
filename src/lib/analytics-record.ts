@@ -44,7 +44,17 @@ export const CLIENT_FUNNEL_EVENTS = [
 export type ClientFunnelEvent = (typeof CLIENT_FUNNEL_EVENTS)[number];
 
 export const FUNNEL_ANON_COOKIE = "ub_funnel_aid";
+/** Browser copy of the first landing's campaign parameters. The visit row is authoritative. */
+export const FUNNEL_UTM_STORAGE_KEY = "ub_funnel_utm";
 export const FUNNEL_RATE_LIMIT = { maxEvents: 30, windowMs: 10 * 60 * 1000 } as const;
+/** Events that keep the first visit's campaign parameters. Later values are not written over them. */
+export const FIRST_TOUCH_EVENTS = [
+  "visit",
+  "signup_completed",
+  "first_listing_created",
+  "checkout_started",
+  "paid",
+] as const;
 
 const ANON_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -83,6 +93,8 @@ export type FunnelStore = {
   paidExists(stripeEventId: string): Promise<boolean>;
   attachUser(anonymousId: string, userId: string): Promise<void>;
   latestAnonymousId(userId: string): Promise<string | null>;
+  /** Earliest visit for this browser or user. Null when the visitor has no visit yet. */
+  firstTouch(anonymousId: string | null, userId: string | null): Promise<TouchUtms | null>;
 };
 
 export type RecordFunnelInput = {
@@ -182,12 +194,100 @@ export function sanitizeReferrer(value: unknown): string | null {
   }
 }
 
+/**
+ * Campaign parameters only. Trim, keep letters, digits, ".", "_" and "-", cap the
+ * length, and drop the whole value when anything else is present. A full link,
+ * a query string or an email never becomes a stored prefix.
+ */
+export const UTM_MAX_LENGTH = 100;
+const UTM_SAFE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+export type TouchUtms = {
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+};
+
 export function sanitizeUtm(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 80 || trimmed.includes("@")) return null;
-  if (!/^[\w .-]{1,80}$/.test(trimmed)) return null;
-  return trimmed;
+  if (!trimmed || !UTM_SAFE.test(trimmed)) return null;
+  return trimmed.slice(0, UTM_MAX_LENGTH);
+}
+
+export function emptyTouch(): TouchUtms {
+  return { utm_source: null, utm_medium: null, utm_campaign: null };
+}
+
+export function sanitizeTouch(touch: TouchUtms): TouchUtms {
+  return {
+    utm_source: sanitizeUtm(touch.utm_source),
+    utm_medium: sanitizeUtm(touch.utm_medium),
+    utm_campaign: sanitizeUtm(touch.utm_campaign),
+  };
+}
+
+/** Read the three campaign parameters from a landing query string. Nothing else is kept. */
+export function parseUtmSearch(search: string): TouchUtms {
+  const query = search.startsWith("?") ? search.slice(1) : search;
+  const params = new URLSearchParams(query);
+  return sanitizeTouch({
+    utm_source: params.get("utm_source"),
+    utm_medium: params.get("utm_medium"),
+    utm_campaign: params.get("utm_campaign"),
+  });
+}
+
+/**
+ * First landing wins. `stored` is the raw browser value from an earlier visit;
+ * a later query string is ignored. Corrupt storage is replaced from the current landing.
+ */
+export function rememberFirstTouch(
+  stored: string | null,
+  search: string,
+): { touch: TouchUtms; persist: boolean } {
+  if (stored !== null) {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const record = parsed as Record<string, unknown>;
+        return {
+          touch: sanitizeTouch({
+            utm_source: typeof record.utm_source === "string" ? record.utm_source : null,
+            utm_medium: typeof record.utm_medium === "string" ? record.utm_medium : null,
+            utm_campaign: typeof record.utm_campaign === "string" ? record.utm_campaign : null,
+          }),
+          persist: false,
+        };
+      }
+    } catch {
+      /* Replace a corrupt value with this landing. */
+    }
+  }
+  return { touch: parseUtmSearch(search), persist: true };
+}
+
+/** Sanitised campaign parameters safe to put on a Checkout Session. Empty fields are omitted. */
+export function stripeTouchMetadata(touch: TouchUtms | null | undefined): Record<string, string> {
+  const clean = sanitizeTouch(touch ?? emptyTouch());
+  const metadata: Record<string, string> = {};
+  if (clean.utm_source) metadata.utm_source = clean.utm_source;
+  if (clean.utm_medium) metadata.utm_medium = clean.utm_medium;
+  if (clean.utm_campaign) metadata.utm_campaign = clean.utm_campaign;
+  return metadata;
+}
+
+/** Checkout Session or Subscription metadata captured when checkout started. Unsafe values are dropped. */
+export function touchFromStripeMetadata(metadata: unknown): TouchUtms {
+  const record =
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : {};
+  return sanitizeTouch({
+    utm_source: typeof record.utm_source === "string" ? record.utm_source : null,
+    utm_medium: typeof record.utm_medium === "string" ? record.utm_medium : null,
+    utm_campaign: typeof record.utm_campaign === "string" ? record.utm_campaign : null,
+  });
 }
 
 export function checkoutStartedProps(
@@ -343,15 +443,16 @@ export async function recordFunnelEvent(
     }
   }
 
+  const touch = await resolveStoredTouch(event, anonymousId, userId, input, store);
   const row: FunnelInsert = {
     event_name: event,
     anonymous_id: anonymousId,
     user_id: userId,
     props,
     path: sanitizePath(input.path),
-    utm_source: sanitizeUtm(input.utmSource),
-    utm_medium: sanitizeUtm(input.utmMedium),
-    utm_campaign: sanitizeUtm(input.utmCampaign),
+    utm_source: touch.utm_source,
+    utm_medium: touch.utm_medium,
+    utm_campaign: touch.utm_campaign,
     referrer: sanitizeReferrer(input.referrer),
     country: analyticsCountry(input.country),
     stripe_event_id: stripeEventId,
@@ -365,6 +466,31 @@ export async function recordFunnelEvent(
 
 async function linkUser(store: FunnelStore, anonymousId: string | null, userId: string | null) {
   if (anonymousId && userId) await store.attachUser(anonymousId, userId);
+}
+
+function incomingTouch(input: RecordFunnelInput): TouchUtms {
+  return sanitizeTouch({
+    utm_source: input.utmSource ?? null,
+    utm_medium: input.utmMedium ?? null,
+    utm_campaign: input.utmCampaign ?? null,
+  });
+}
+
+/**
+ * The first visit's stored parameters win. A later landing, signup or webhook
+ * hint is used only when this visitor has no visit row yet.
+ */
+async function resolveStoredTouch(
+  event: FunnelEventName,
+  anonymousId: string | null,
+  userId: string | null,
+  input: RecordFunnelInput,
+  store: FunnelStore,
+): Promise<TouchUtms> {
+  const incoming = incomingTouch(input);
+  if (!(FIRST_TOUCH_EVENTS as readonly string[]).includes(event)) return incoming;
+  const prior = await store.firstTouch(anonymousId, userId);
+  return prior ? sanitizeTouch(prior) : incoming;
 }
 
 function utcDay(now: number): string {
