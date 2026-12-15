@@ -1,3 +1,4 @@
+import { DEAL_PACK_COPY } from './deal-pack-entitlement';
 import { PRIVATE_LISTING_DAYS, PRIVATE_LISTING_TOTAL_CENTS, SINGLE_LISTING_CENTS, SUB_PLANS } from './plans';
 
 export type ProductOffer = {
@@ -33,12 +34,13 @@ export const DEAL_PACK_OFFER: ProductOffer = {
   code: 'deal_pack', name: 'Deal Pack', customer: 'broker', kind: 'single', perListing: true,
   priceAudCentsExTax: 14900, billingFrequency: 'one_off', standardAllowance: 1, boostedAllowance: 0,
   publicationDays: 0, seats: 1, renewsMonthly: false,
-  cancellation: 'One-time payment for one listing. No recurring charge.',
+  cancellation: 'The first Deal Pack is free on a free account. Further packs are a one-time payment for one listing, with no recurring charge.',
   rollover: 'One listing. The drafts stay on that listing for you to review and download.',
   includes: [
     'An indicative valuation summary, a teaser and an information memorandum',
+    DEAL_PACK_COPY.pricingFreeLine,
+    DEAL_PACK_COPY.pricingPaidLine,
     'Branded PDFs for one of your listings',
-    'Requires an active Solo, Growth or Scale plan',
   ],
   excludes: ['Not a formal valuation or financial advice', NO_OUTCOME],
 };

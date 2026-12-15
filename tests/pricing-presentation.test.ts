@@ -96,9 +96,15 @@ describe("pricing presentation", () => {
     }
     expect(offerBenefits(DEAL_PACK_OFFER)).toEqual([
       "An indicative valuation summary, a teaser and an information memorandum",
+      "The first Deal Pack is free on a free account, for one listing",
+      "Solo, Growth and Scale buy Deal Packs at this price",
       "Branded PDFs for one of your listings",
-      "Requires an active Solo, Growth or Scale plan",
     ]);
+    expect(DEAL_PACK_OFFER.priceAudCentsExTax).toBe(14900);
+    expect(DEAL_PACK_OFFER.excludes.join(" ")).toContain("Not a formal valuation");
+    expect(DEAL_PACK_OFFER.excludes.join(" ")).toContain("No guaranteed buyer");
+    expect(pricingFaqs("AU").find((item) => item.id === "free")?.answer).toContain("not a formal valuation");
+    expect(pricingFaqs("AU").find((item) => item.id === "free")?.answer).toContain("does not guarantee a buyer");
     expect(offerBenefits(BROKER_ADDON_OFFERS[0]!)).toContain("Upload files to a listing's data room");
     expect(offerBenefits(BROKER_ADDON_OFFERS[1]!).join(" ")).toContain("broker tools page");
     expect(() =>

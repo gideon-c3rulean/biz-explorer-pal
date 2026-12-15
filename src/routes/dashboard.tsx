@@ -11,6 +11,8 @@ import { removeStorageUrls } from "@/lib/storage-paths";
 import { commerceCapacitySchema, type CommerceCapacity } from '@/lib/commerce-capacity';
 import { SITE_URL } from "@/lib/seo";
 import { Download, Trash2, BellRing, BellOff, LinkIcon, Check, Radar } from "lucide-react";
+import { DealPackCreditNotice } from "@/components/site/DealPackCreditNotice";
+import { dealPackNotice, parseDealPackCredit, parsePlanActive, type FreeDealPackCredit } from "@/lib/deal-pack-entitlement";
 import {
   Bar, BarChart, LabelList, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
 } from "recharts";
@@ -55,6 +57,9 @@ function Dashboard() {
   const [matches, setMatches] = useState<any[]>([]);
   const [copiedReport, setCopiedReport] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [dealCredit, setDealCredit] = useState<FreeDealPackCredit | null>(null);
+  const [dealPlanActive, setDealPlanActive] = useState(false);
+  const [dealPlanKnown, setDealPlanKnown] = useState(false);
   const [tab, setTab] = useState<"listings" | "performance" | "enquiries" | "nda" | "matches" | "saved" | "searches">("listings");
 
   useEffect(() => {
@@ -74,6 +79,18 @@ function Dashboard() {
 
   async function refresh() {
     if (!user) return;
+    const [creditRes, planRes] = await Promise.all([
+      supabase.rpc("my_deal_pack_credit"),
+      supabase.rpc("broker_entitlements"),
+    ]);
+    if (!creditRes.error && !planRes.error) {
+      setDealCredit(parseDealPackCredit(creditRes.data));
+      setDealPlanActive(parsePlanActive(planRes.data));
+      setDealPlanKnown(true);
+    } else {
+      setDealCredit(null);
+      setDealPlanKnown(false);
+    }
     const capacityResult = await supabase.rpc("get_commerce_capacity");
     const parsedCapacity = commerceCapacitySchema.safeParse(capacityResult.data);
     if (parsedCapacity.success) setCapacity(parsedCapacity.data);
@@ -247,6 +264,18 @@ function Dashboard() {
             <Button asChild variant="outline"><Link to="/pricing">Plans & billing</Link></Button>
           </div>
         </div>
+
+        {profile?.account_type === "broker" && (
+          <DealPackCreditNotice
+            kind={dealPackNotice({
+              credit: dealCredit,
+              planActive: dealPlanActive,
+              planKnown: dealPlanKnown,
+              emailVerified: Boolean(user.email_confirmed_at),
+            })}
+            placement="dashboard"
+          />
+        )}
 
         {capacity?.model === 'slots' && <div className="mt-5 flex flex-wrap gap-5 border-y border-border py-4 text-sm"><span>Active listings: <strong>{capacity.activeListings} / {capacity.slots}</strong></span><span>Users: <strong>{capacity.activeUsers} / {capacity.seats}</strong></span><span>Paid period ends: {capacity.periodEnd ? new Date(capacity.periodEnd).toLocaleDateString('en-AU') : 'Not confirmed'}</span></div>}
         {verifyMsg && <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 text-sm p-3">{verifyMsg}</div>}

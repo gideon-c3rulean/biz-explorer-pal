@@ -1,5 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  DEAL_PACK_COPY,
+  canGenerateDealPack,
+  dealPackDenialMessage,
+  isDealPackAssetKind,
+  parseDealPackCredit,
+  parsePlanActive,
+} from "@/lib/deal-pack-entitlement";
 
 const MODEL = "google/gemini-3.8-flash";
 
@@ -85,6 +93,55 @@ async function callAi(system: string, user: string): Promise<string> {
   return content;
 }
 
+type AuthClient = {
+  auth: { getUser: () => Promise<{ data: { user: { email_confirmed_at?: string | null } | null }; error: { message: string } | null }> };
+  rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
+};
+
+async function reserveDealPackGeneration(supabase: AuthClient, listingId: string, kind: string) {
+  const reserved = await supabase.rpc("reserve_deal_pack_generation", { p_listing_id: listingId, p_kind: kind });
+  if (reserved.error && reserved.error.code !== "PGRST202") throw new Error(reserved.error.message || DEAL_PACK_COPY.rateLimit);
+}
+
+async function assertDealPackAccess(supabase: AuthClient, userId: string, listingId: string, kind: string) {
+  const { data: allowed, error: packError } = await supabase.rpc("has_deal_pack", { p_listing_id: listingId });
+  if (packError) throw new Error(packError.message);
+  if (allowed) {
+    const paid = canGenerateDealPack(
+      { id: userId, emailVerified: true, planActive: true, freeCredit: null },
+      { id: listingId, paidDealPack: true },
+    );
+    await reserveDealPackGeneration(supabase, listingId, kind);
+    return { reason: paid.reason, freshlyConsumed: false };
+  }
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
+  const [creditRes, planRes] = await Promise.all([
+    supabase.rpc("my_deal_pack_credit"),
+    supabase.rpc("broker_entitlements"),
+  ]);
+  const emailVerified = Boolean(authData.user?.email_confirmed_at);
+  const freeCredit = creditRes.error ? null : parseDealPackCredit(creditRes.data);
+  if (planRes.error) throw new Error("Your plan could not be confirmed. Refresh and try again. No Deal Pack was used.");
+  const decision = canGenerateDealPack(
+    {
+      id: userId,
+      emailVerified,
+      planActive: parsePlanActive(planRes.data),
+      freeCredit,
+    },
+    { id: listingId, paidDealPack: false },
+  );
+  if (!decision.allowed) throw new Error(dealPackDenialMessage(decision.reason));
+  const consumed = await supabase.rpc("consume_free_deal_pack_credit", { p_listing_id: listingId });
+  if (consumed.error) throw new Error(consumed.error.message);
+  await reserveDealPackGeneration(supabase, listingId, kind);
+  return {
+    reason: decision.reason,
+    freshlyConsumed: Boolean((consumed.data as { freshly_consumed?: boolean } | null)?.freshly_consumed),
+  };
+}
+
 /** Generate an AI deal asset for a listing the caller owns, and persist it. */
 export const generateDealAsset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -105,11 +162,9 @@ export const generateDealAsset = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!listing) throw new Error("Listing not found.");
-    if (data.kind === "teaser" || data.kind === "im" || data.kind === "financials") {
-      const { data: allowed, error: packError } = await supabase.rpc("has_deal_pack", { p_listing_id: data.listingId });
-      if (packError) throw new Error(packError.message);
-      if (!allowed) throw new Error("A Deal Pack is required for this listing before the valuation summary, teaser and information memorandum can be prepared.");
-    }
+    const packAccess = isDealPackAssetKind(data.kind)
+      ? await assertDealPackAccess(supabase as unknown as AuthClient, userId, data.listingId, data.kind)
+      : null;
 
     const content = await callAi(
       "You are a senior M&A analyst at a business brokerage. You write precise, buyer-ready deal material. Never invent specific figures that were not supplied — clearly label any estimate as an estimate. Output markdown only.",
@@ -128,7 +183,7 @@ export const generateDealAsset = createServerFn({ method: "POST" })
       .select("id, kind, title, content, created_at")
       .single();
     if (saveErr) throw new Error(saveErr.message);
-    return saved;
+    return { ...saved, dealPackReason: packAccess?.reason ?? null, freeCreditConsumed: packAccess?.freshlyConsumed ?? false };
   });
 
 /** Score active buyer criteria against one of the caller's listings. */

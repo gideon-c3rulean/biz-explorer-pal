@@ -195,7 +195,7 @@ export function pricingFaqs(
       id: "free",
       question: "Is the free broker account actually free?",
       answer:
-        "Yes. Registration does not ask for payment details and does not publish listings or start a subscription. You can set up a broker profile, use the dashboard and prepare drafts, including spreadsheet imports. Publishing uses paid capacity, which is a separate checkout.",
+        "Yes. Registration does not ask for payment details and does not publish listings or start a subscription. You can set up a broker profile, use the dashboard and prepare drafts, including spreadsheet imports. Your first Deal Pack — an indicative valuation summary, teaser and information memorandum for one listing — is included. It is not a formal valuation and does not guarantee a buyer. Publishing uses paid capacity, which is a separate checkout. Further Deal Packs require Solo, Growth or Scale.",
     },
     {
       id: "slot",

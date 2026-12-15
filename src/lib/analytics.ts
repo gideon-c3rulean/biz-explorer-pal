@@ -36,9 +36,26 @@ export function track(
   event: "first_listing_created",
   props: { channel: "draft" | "import" | "explee" },
 ): Promise<void>;
+export function track(
+  event: "free_deal_pack_used",
+  props: { placement: "deal_desk" },
+): Promise<void>;
+export function track(
+  event: "upsell_viewed",
+  props: { placement: "deal_desk" | "dashboard" },
+): Promise<void>;
 export async function track(
-  event: EmptyEvent | "signup_completed" | "first_listing_created",
-  props?: { account_type?: "broker" | "private_seller"; channel?: "draft" | "import" | "explee" },
+  event:
+    | EmptyEvent
+    | "signup_completed"
+    | "first_listing_created"
+    | "free_deal_pack_used"
+    | "upsell_viewed",
+  props?: {
+    account_type?: "broker" | "private_seller";
+    channel?: "draft" | "import" | "explee";
+    placement?: "deal_desk" | "dashboard";
+  },
 ): Promise<void> {
   if (typeof window === "undefined") return;
   const attribution = readAttribution();

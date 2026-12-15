@@ -131,6 +131,52 @@ describe("funnel allowlist", () => {
     expect(store.rows).toHaveLength(0);
   });
 
+  test("records the free Deal Pack events and rejects a listing id in the props", async () => {
+    const store = memory();
+    const used = await recordFunnelEvent(
+      {
+        event: "free_deal_pack_used",
+        origin: "client",
+        props: { placement: "deal_desk" },
+        anonymousId: ANON,
+        userId: USER,
+        path: "/deal-desk",
+        now: NOW,
+      },
+      store,
+    );
+    const upsell = await recordFunnelEvent(
+      {
+        event: "upsell_viewed",
+        origin: "client",
+        props: { placement: "dashboard" },
+        anonymousId: ANON,
+        userId: USER,
+        path: "/dashboard",
+        now: NOW,
+      },
+      store,
+    );
+    const listing = await recordFunnelEvent(
+      {
+        event: "free_deal_pack_used",
+        origin: "client",
+        props: { placement: "deal_desk", listing_id: ANON },
+        anonymousId: ANON,
+        userId: USER,
+        now: NOW,
+      },
+      store,
+    );
+    expect(used.recorded).toBe(true);
+    expect(upsell.recorded).toBe(true);
+    expect(listing.reason).toBe("props");
+    expect(store.rows.map((row) => row.event_name)).toEqual([
+      "free_deal_pack_used",
+      "upsell_viewed",
+    ]);
+  });
+
   test("rejects emails and contact fields instead of storing them", async () => {
     const store = memory();
     const emailProp = await recordFunnelEvent(
