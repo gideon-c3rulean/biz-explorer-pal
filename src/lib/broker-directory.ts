@@ -41,12 +41,9 @@ export function assessBrokerDirectory<T extends BrokerIdentity>(
   return {
     mode,
     realCount: eligible.length,
-    brokers:
-      mode === "open"
-        ? eligible.map((profile) => ({
-            ...profile,
-            listingCount: counts.get(profile.user_id ?? "") ?? 0,
-          }))
-        : [],
+    brokers: eligible.map((profile) => ({
+      ...profile,
+      listingCount: counts.get(profile.user_id ?? "") ?? 0,
+    })),
   };
 }
