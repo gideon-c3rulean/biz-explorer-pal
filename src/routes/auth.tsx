@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { readAttribution, safeReturnPath } from "@/lib/acquisition";
+import { attachFunnelUser, track } from "@/lib/analytics";
 import { pageMeta } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { registerAcquisition } from "@/lib/acquisition.functions";
@@ -58,11 +59,14 @@ function AuthPage() {
         if(data.user){
           window.__lovableEvents?.track?.('project.registration_completed',{account_type:accountType,country,email_confirmation_required:!data.session});
           if(source==='explee')window.__lovableEvents?.track?.('project.account_created',{customer_type:accountType,country,email_confirmation_required:!data.session});
+          if(accountType==='broker'||accountType==='private_seller') await track('signup_completed',{account_type:accountType});
+          else if(data.session) await attachFunnelUser();
         }
         if (!data.session) { setConfirmation(true); return; }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        await attachFunnelUser();
       }
       await register({ data: { ...readAttribution(), ...(source === 'explee' ? { source: 'explee', landing_page: '/explee' } : {}) } });
       nav({ to: safeReturnPath(redirect, mode === "signup" && accountType === "broker" ? "/onboarding" : "/dashboard") });

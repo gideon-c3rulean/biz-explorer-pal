@@ -13,6 +13,7 @@ import { scoreListing } from "@/lib/listing-score";
 import { removeStorageUrls } from "@/lib/storage-paths";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { Radar } from "lucide-react";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/sell")({
   head: () => {
@@ -150,6 +151,7 @@ function SellPage() {
       is_confidential: form.is_confidential, confidential_details: form.confidential_details,
     } });
     if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
+    await track("first_listing_created", { channel: "draft" });
     setBusy(false);
     nav({ to: "/dashboard" });
   }
