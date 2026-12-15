@@ -15,6 +15,8 @@ import { MarketSwitcher, useMarket } from "@/components/site/MarketSwitcher";
 import { ENABLED_COUNTRIES } from "@/lib/geo";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ExpleeOfferCard } from "@/components/site/ExpleeOfferCard";
+import { useAudRates } from "@/components/site/AudRates";
+import { localPriceEstimate } from "@/lib/display-fx";
 import {
   BROKER_ADDON_OFFERS,
   BROKER_SUBSCRIPTION_OFFERS,
@@ -36,6 +38,7 @@ import {
   PRICING_INTENT_KEY,
   brokerPlanAction,
   brokerPlanComparison,
+  perLiveListingExGstCents,
   planCta,
   pricingFaqs,
   pricingOfferCatalog,
@@ -80,12 +83,32 @@ function rememberIntent(code: string | null) {
   }
 }
 
+function comparisonEstimate(
+  label: string,
+  offer: (typeof BROKER_SUBSCRIPTION_OFFERS)[number] | undefined,
+  countryCode: string,
+  rates: ReturnType<typeof useAudRates>,
+) {
+  if (!offer || countryCode === "AU") return null;
+  const price = offerPriceInCountry(offer, countryCode);
+  const cents = label.startsWith("Ex GST per live")
+    ? perLiveListingExGstCents(offer)
+    : label.startsWith("Monthly price")
+      ? label.includes("including")
+        ? price.includingTax
+        : price.exTax
+      : null;
+  if (cents == null) return null;
+  return localPriceEstimate(cents, countryCode, rates)?.local ?? null;
+}
+
 function PricingPage() {
   const { user } = useAuth();
   const { code: selectedMarket } = useMarket();
   const code = ENABLED_COUNTRIES.some((country) => country.code === selectedMarket)
     ? selectedMarket
     : "AU";
+  const rates = useAudRates();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [capacity, setCapacity] = useState<CommerceCapacity | null>(null);
@@ -257,11 +280,22 @@ function PricingPage() {
             </Button>
           </div>
           <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            {growth.name} is {formatPayable(growthPrice.exTax)}/month ex GST
-            {code === "AU"
-              ? ` · ${formatPayable(growthPrice.includingTax)} including GST`
-              : " · no GST · this is the amount charged"}
-            . Registration does not charge you. Secure checkout is the next step.
+            {code === "AU" ? (
+              <>
+                {growth.name} is {formatPayable(growthPrice.exTax)}/month ex GST ·{" "}
+                {formatPayable(growthPrice.includingTax)} including GST.
+              </>
+            ) : (
+              <>
+                {growth.name} is{" "}
+                {localPriceEstimate(growthPrice.includingTax, code, rates)
+                  ? `≈ ${localPriceEstimate(growthPrice.includingTax, code, rates)?.local}/month. `
+                  : ""}
+                Exact charge {formatPayable(growthPrice.includingTax)} AUD, no GST. Stripe confirms
+                the final amount in your currency at checkout.
+              </>
+            )}{" "}
+            Registration does not charge you. Secure checkout is the next step.
           </p>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-2">
@@ -275,7 +309,7 @@ function PricingPage() {
             </span>
           </div>
           <div className="mt-6">
-            <p className="mb-2 text-sm text-muted-foreground">Showing prices for</p>
+            <p className="mb-2 text-sm text-muted-foreground">Currency</p>
             <MarketSwitcher />
           </div>
           {code !== "AU" && (
@@ -541,6 +575,10 @@ function PricingPage() {
                         className={`px-3 py-3 ${comparison.offers[index]?.popular ? "bg-brand/10" : ""}`}
                       >
                         {cell}
+                        {(() => {
+                          const estimate = comparisonEstimate(row.label, comparison.offers[index], code, rates);
+                          return estimate ? <span className="mt-1 block text-xs text-muted-foreground">≈ {estimate}</span> : null;
+                        })()}
                       </td>
                     ))}
                   </tr>
@@ -583,8 +621,8 @@ function PricingPage() {
           <div className="mt-8 border border-border p-5">
             <h3 className="text-xl font-medium">Network</h3>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Five or more offices of one network, each arranged as Scale, are {formatPayable(33900)} per office per month ex GST
-              {code === "AU" ? ` (${formatPayable(Math.round(33900 * 1.1))} including GST)` : ", with no GST"}. This is not available in checkout and no payment is taken here.
+              Five or more offices of one network, each arranged as Scale, are {code === "AU" ? formatPayable(33900) : (localPriceEstimate(33900, code, rates) ? `≈ ${localPriceEstimate(33900, code, rates)?.local}` : formatPayable(33900))} per office per month {code === "AU" ? "ex GST" : "approximate"}
+              {code === "AU" ? ` (${formatPayable(Math.round(33900 * 1.1))} including GST)` : ` (exact ${formatPayable(33900)} AUD, no GST)`}. This is not available in checkout and no payment is taken here.
             </p>
             <Button asChild variant="outline" className="mt-4">
               <Link to="/contact" onClick={() => track("project.broker_cta_clicked", { placement: "pricing_network", destination: "contact", country: code })}>Contact us about Network</Link>

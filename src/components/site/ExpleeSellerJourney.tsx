@@ -9,6 +9,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { ENABLED_COUNTRIES, formatListingPrice } from '@/lib/geo';
 import { INDUSTRIES } from '@/lib/plans';
 import { formatPayable, offerPriceInCountry, PRIVATE_SELLER_OFFER } from '@/lib/commerce-catalogue';
+import { localPriceEstimate } from '@/lib/display-fx';
+import { useAudRates } from '@/components/site/AudRates';
 import {
   centsToMajorUnits,
   generatedPrivateListingSchema,
@@ -41,6 +43,7 @@ function generatedCopy(value: GeneratedPrivateListing): GeneratedPrivateListing 
 }
 
 export function ExpleeSellerJourney({ session, userId }: { session: ExpleeSessionView; userId: string | null }) {
+  const rates = useAudRates();
   const savedIdentification = session.payload.privateSeller?.identification;
   const savedInput = session.payload.privateSeller?.listingInput;
   const savedGenerated = session.payload.privateSeller?.generatedListing;
@@ -323,7 +326,7 @@ export function ExpleeSellerJourney({ session, userId }: { session: ExpleeSessio
           <div className="mx-auto max-w-6xl px-5 py-12">
             <p className="text-sm font-medium text-brand">Private Business Listing</p>
             <h2 className="mt-3 text-3xl font-medium tracking-tight">Publish the advertisement you approved.</h2>
-            <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">{formatPayable(offerPriceInCountry(PRIVATE_SELLER_OFFER, input.country).includingTax)} {input.country === 'AU' ? 'including GST' : 'AUD, with no GST'} for one advertisement for 180 days. No recurring payment or sale commission. This is marketplace advertising, not a full-service brokerage engagement.</p>
+            <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">{(() => { const aud = offerPriceInCountry(PRIVATE_SELLER_OFFER, input.country).includingTax; const local = localPriceEstimate(aud, input.country, rates); return local ? `≈ ${local.local}. Exact ${formatPayable(aud)} AUD, no GST. Stripe confirms the final amount at checkout.` : `${formatPayable(aud)} ${input.country === 'AU' ? 'including GST' : 'AUD, with no GST'}`; })()} for one advertisement for 180 days. No recurring payment or sale commission. This is marketplace advertising, not a full-service brokerage engagement.</p>
             <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
               <ExpleeOfferCard offer={PRIVATE_SELLER_OFFER} countryCode={input.country} busy={checkoutBusy} onSelect={beginCheckout} cta={userId ? 'Continue to secure checkout' : 'Create account and continue'} />
               <div className="rounded-lg border border-border bg-card p-6">

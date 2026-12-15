@@ -2,7 +2,9 @@ import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatPayable, offerPriceInCountry, type ProductOffer } from "@/lib/commerce-catalogue";
+import { localPriceEstimate } from "@/lib/display-fx";
 import { offerBenefits, perLiveListingExGstCents, planAudience } from "@/lib/pricing-presentation";
+import { useAudRates } from "@/components/site/AudRates";
 
 export function ExpleeOfferCard({
   offer,
@@ -24,8 +26,13 @@ export function ExpleeOfferCard({
   className?: string;
 }) {
   const price = offerPriceInCountry(offer, countryCode);
+  const rates = useAudRates();
+  const charge = offer.kind === "sub" ? price.exTax : price.includingTax;
+  const local = localPriceEstimate(charge, countryCode, rates);
+  const localSlot = perLiveListingExGstCents(offer);
+  const localSlotPrice = localSlot == null ? null : localPriceEstimate(localSlot, countryCode, rates);
   const audience = planAudience(offer.code);
-  const perSlot = perLiveListingExGstCents(offer);
+  const perSlot = localSlot;
   const benefits = offerBenefits(offer);
   return (
     <article
@@ -52,7 +59,7 @@ export function ExpleeOfferCard({
         )}
         <div className="mt-5">
           <p className="text-3xl font-semibold tracking-tight">
-            {formatPayable(offer.kind === "sub" ? price.exTax : price.includingTax)}
+            {local ? `≈ ${local.local}` : formatPayable(charge)}
             {offer.renewsMonthly && (
               <span className="text-sm font-normal text-muted-foreground"> / month</span>
             )}
@@ -62,10 +69,15 @@ export function ExpleeOfferCard({
               ? offer.kind === "sub"
                 ? `+ GST · ${formatPayable(price.includingTax)} total / month`
                 : "Including GST · AUD"
-              : "AUD · no GST · this is the amount charged"}
+              : local
+                ? `Exact ${formatPayable(price.includingTax)} AUD, no GST. Stripe confirms the final ${local.currency} amount at checkout.`
+                : "AUD · no GST · this is the amount charged"}
           </p>
           {perSlot != null && (
-            <p className="mt-2 text-sm">{formatPayable(perSlot)} per live listing, ex GST</p>
+            <p className="mt-2 text-sm">
+              {localSlotPrice ? `≈ ${localSlotPrice.local} · ` : ""}
+              {formatPayable(perSlot)} per live listing, ex GST
+            </p>
           )}
         </div>
         <ul className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
