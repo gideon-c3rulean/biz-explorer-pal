@@ -4,7 +4,7 @@ import { verifiedCheckout, checkoutMetadataSchema } from '@/lib/billing/verified
 import { acceptStripeWebhook, readStripeWebhookEnv } from '@/lib/billing/stripe-webhook.server';
 import { getProductOffer } from '@/lib/commerce-catalogue';
 import { subscriptionPriceIsApproved } from '@/lib/billing/catalogue-prices';
-import { checkoutPaidSignal, invoicePaidSignal } from '@/lib/analytics-record';
+import { checkoutPaidSignal, invoicePaidSignal, touchFromStripeMetadata } from '@/lib/analytics-record';
 export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { handlers: { POST: async ({ request }) => {
   const accepted = await acceptStripeWebhook(request, readStripeWebhookEnv());
   if (!accepted.ok) return accepted.response;
@@ -36,7 +36,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
       } });
       if (error) throw new Error('Payment transaction failed');
       const paid = checkoutPaidSignal({ type: event.type, paymentStatus: session.payment_status, stripeEventId: event.id, userId: m.user_id, product: m.plan_code, countryCode: m.country_code ?? null });
-      if (paid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(paid); }
+      if (paid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(paid, touchFromStripeMetadata(session.metadata)); }
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted' || event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
       const invoice = event.type === 'invoice.paid' || event.type === 'invoice.payment_failed' ? event.data.object as Stripe.Invoice : null;
       const invoiceSub = invoice?.parent?.subscription_details?.subscription;
@@ -58,7 +58,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
           const { error } = await db.rpc('sync_broker_addon', { p_subscription_id: id, p_code: offer.code, p_user_id: userId, p_status: status, p_period_end: periodEnd });
           if (error) throw new Error('Add-on update failed');
           const addonPaid = invoicePaidSignal({ type: event.type, stripeEventId: event.id, userId: userId ?? null, product: offer.code, countryCode: typeof sub.metadata['country_code'] === 'string' ? sub.metadata['country_code'] : null, providerLookupKey: item.price.lookup_key ?? null });
-          if (addonPaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(addonPaid); }
+          if (addonPaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(addonPaid, touchFromStripeMetadata(sub.metadata)); }
           return Response.json({ received: true });
         }
         const { error } = await db.rpc('apply_subscription_snapshot', {
@@ -78,7 +78,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
         }
         if (event.type === 'invoice.paid') {
           const invoicePaid = invoicePaidSignal({ type: event.type, stripeEventId: event.id, userId: userId ?? null, product: offer.code, countryCode: typeof sub.metadata['country_code'] === 'string' ? sub.metadata['country_code'] : null, providerLookupKey: item.price.lookup_key ?? null });
-          if (invoicePaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(invoicePaid); }
+          if (invoicePaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(invoicePaid, touchFromStripeMetadata(sub.metadata)); }
         }
       } else if (event.type === 'customer.subscription.deleted') {
         // Preserve historical plan structure, updating cancellation only.
@@ -87,7 +87,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
       } else if (event.type === 'invoice.paid') {
         const metadataUser = sub.metadata['user_id'];
         const fallbackPaid = invoicePaidSignal({ type: event.type, stripeEventId: event.id, userId: typeof metadataUser === 'string' ? metadataUser : null, product: typeof code === 'string' ? code : null, countryCode: typeof sub.metadata['country_code'] === 'string' ? sub.metadata['country_code'] : null, providerLookupKey: item?.price.lookup_key ?? null });
-        if (fallbackPaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(fallbackPaid); }
+        if (fallbackPaid) { const { recordPaidEvent } = await import('@/lib/analytics.server'); await recordPaidEvent(fallbackPaid, touchFromStripeMetadata(sub.metadata)); }
       }
     } else if (event.type === 'charge.refunded') {
       const charge = event.data.object;

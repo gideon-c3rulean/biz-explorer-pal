@@ -7,9 +7,11 @@ import {
   paidInsertShouldFailWebhook,
   recordFunnelEvent,
   sanitizePath,
+  stripeTouchMetadata,
   type FunnelInsert,
   type FunnelStore,
   type PaidSignal,
+  type TouchUtms,
 } from "./analytics-record";
 
 const ANON_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -210,7 +212,48 @@ function createStore(db: Awaited<ReturnType<typeof adminClient>>): FunnelStore {
       const id = data?.[0]?.anonymous_id;
       return typeof id === "string" ? id : null;
     },
+    async firstTouch(anonymousId, userId) {
+      const clauses: string[] = [];
+      if (anonymousId) clauses.push(`anonymous_id.eq.${anonymousId}`);
+      if (userId) clauses.push(`user_id.eq.${userId}`);
+      if (clauses.length === 0) return null;
+      const { data, error } = await db
+        .from("funnel_events")
+        .select("utm_source, utm_medium, utm_campaign")
+        .eq("event_name", "visit")
+        .or(clauses.join(","))
+        .order("created_at", { ascending: true })
+        .limit(1);
+      if (error) funnelFailure(error.code);
+      const row = data?.[0];
+      if (!row) return null;
+      return {
+        utm_source: row.utm_source,
+        utm_medium: row.utm_medium,
+        utm_campaign: row.utm_campaign,
+      };
+    },
   };
+}
+
+/** Campaign parameters already stored for this visitor. Checkout still proceeds when this lookup fails. */
+export async function checkoutTouchMetadata(userId: string): Promise<Record<string, string>> {
+  try {
+    let anonymousId: string | null = null;
+    try {
+      const existing = getCookie(FUNNEL_ANON_COOKIE);
+      anonymousId = existing && ANON_ID.test(existing) ? existing : null;
+    } catch {
+      anonymousId = null;
+    }
+    const prior = await createStore(await adminClient()).firstTouch(
+      anonymousId,
+      USER_ID.test(userId) ? userId : null,
+    );
+    return stripeTouchMetadata(prior);
+  } catch {
+    return {};
+  }
 }
 
 export async function recordClientEvent(data: ClientFunnelInput): Promise<{ recorded: boolean }> {
@@ -295,6 +338,7 @@ export async function recordFirstListing(
 
 export async function recordPaidEvent(
   signal: PaidSignal,
+  hint?: TouchUtms | null,
 ): Promise<"inserted" | "duplicate" | "skipped"> {
   try {
     const db = await adminClient();
@@ -307,6 +351,9 @@ export async function recordPaidEvent(
         paid: signal,
         anonymousId,
         userId: signal.userId,
+        utmSource: hint?.utm_source ?? null,
+        utmMedium: hint?.utm_medium ?? null,
+        utmCampaign: hint?.utm_campaign ?? null,
         country: signal.countryCode,
         now: Date.now(),
       },

@@ -6,9 +6,9 @@ const trackInputSchema = z.object({
   event: z.string().max(80),
   props: z.unknown().optional(),
   path: z.string().max(200).optional(),
-  utm_source: z.string().max(100).optional(),
-  utm_medium: z.string().max(100).optional(),
-  utm_campaign: z.string().max(220).optional(),
+  utm_source: z.string().max(500).optional(),
+  utm_medium: z.string().max(500).optional(),
+  utm_campaign: z.string().max(500).optional(),
   referrer: z.string().max(500).optional(),
 });
 

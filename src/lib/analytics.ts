@@ -1,5 +1,10 @@
 import { readAttribution } from "./acquisition";
 import { attachFunnelIdentity, trackFunnelEvent } from "./analytics.functions";
+import {
+  FUNNEL_UTM_STORAGE_KEY,
+  rememberFirstTouch,
+  type TouchUtms,
+} from "./analytics-record";
 
 export {
   CLIENT_FUNNEL_EVENTS,
@@ -59,21 +64,41 @@ export async function track(
 ): Promise<void> {
   if (typeof window === "undefined") return;
   const attribution = readAttribution();
+  const touch = persistFirstTouch(window.location.search);
   try {
     await trackFunnelEvent({
       data: {
         event,
         props: props ?? {},
         path: window.location.pathname,
-        utm_source: attribution.utm_source,
-        utm_medium: attribution.utm_medium,
-        utm_campaign: attribution.utm_campaign,
+        ...(touch.utm_source ? { utm_source: touch.utm_source } : {}),
+        ...(touch.utm_medium ? { utm_medium: touch.utm_medium } : {}),
+        ...(touch.utm_campaign ? { utm_campaign: touch.utm_campaign } : {}),
         referrer: attribution.referring_url,
       },
     });
   } catch {
     // Analytics must not block signup, listing creation or navigation.
   }
+}
+
+/** Keep the first landing's campaign parameters in this browser. A later visit does not replace them. */
+function persistFirstTouch(search: string): TouchUtms {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(FUNNEL_UTM_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  const decision = rememberFirstTouch(stored, search);
+  if (decision.persist) {
+    try {
+      localStorage.setItem(FUNNEL_UTM_STORAGE_KEY, JSON.stringify(decision.touch));
+    } catch {
+      // Private browsing can block storage. The server still keeps the first visit.
+    }
+  }
+  return decision.touch;
 }
 
 /** Link earlier anonymous events to the signed-in user. Failures are swallowed. */
