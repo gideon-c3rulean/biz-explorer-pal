@@ -183,6 +183,24 @@ export const generateDealAsset = createServerFn({ method: "POST" })
       .select("id, kind, title, content, created_at")
       .single();
     if (saveErr) throw new Error(saveErr.message);
+    const billing =
+      packAccess?.reason === "free_credit" || packAccess?.reason === "paid_deal_pack"
+        ? packAccess.reason
+        : null;
+    if (billing) {
+      await import("@/lib/owner-alerts.server")
+        .then((mod) =>
+          mod.notifyDealPackGenerated({
+            listingId: data.listingId,
+            billing: billing === "free_credit" ? "free_credit" : "paid",
+          }),
+        )
+        .catch((error: unknown) => {
+          console.error("Owner Deal Pack alert failed.", {
+            name: error instanceof Error ? error.name : "Error",
+          });
+        });
+    }
     return { ...saved, dealPackReason: packAccess?.reason ?? null, freeCreditConsumed: packAccess?.freshlyConsumed ?? false };
   });
 

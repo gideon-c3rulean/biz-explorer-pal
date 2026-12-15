@@ -1337,6 +1337,28 @@ export type Database = {
           },
         ]
       }
+      owner_alerts_sent: {
+        Row: {
+          created_at: string
+          entity_key: string
+          event_type: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity_key: string
+          event_type: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          entity_key?: string
+          event_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
       organisation_members: {
         Row: {
           created_at: string

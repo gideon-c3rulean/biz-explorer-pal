@@ -32,6 +32,14 @@ export const confirmListingImport = createServerFn({method:'POST'}).middleware([
  const {data:ids,error}=await context.supabase.rpc('confirm_listing_import',{p_batch_id:data.id});
  if(error) throw new Error(error.message.includes('Duplicate listing') ? 'One of these listings now exists in your account. Upload the spreadsheet again for a fresh review; no credits were used.' : 'This import could not be confirmed. Refresh and try again.');
  const created=Array.isArray(ids)?ids.length:0;
- if(created>0) { const { recordFirstListing } = await import('@/lib/analytics.server'); await recordFirstListing(context.userId, created, 'import'); }
+ if(created>0) {
+  const { recordFirstListing } = await import('@/lib/analytics.server');
+  await recordFirstListing(context.userId, created, 'import');
+  await import('../owner-alerts.server')
+    .then((mod) => mod.notifyFirstListingForUser(context.userId, created))
+    .catch((alertError: unknown) => {
+      console.error('Owner first-listing alert failed.', { name: alertError instanceof Error ? alertError.name : 'Error' });
+    });
+ }
  return {ids};
 });
