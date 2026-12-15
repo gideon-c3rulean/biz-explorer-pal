@@ -1,22 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router';
 import Stripe from 'stripe';
 import { verifiedCheckout, checkoutMetadataSchema } from '@/lib/billing/verified-payment';
+import { acceptStripeWebhook, readStripeWebhookEnv } from '@/lib/billing/stripe-webhook.server';
 import { getProductOffer } from '@/lib/commerce-catalogue';
 import { subscriptionPriceIsApproved } from '@/lib/billing/catalogue-prices';
 export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { handlers: { POST: async ({ request }) => {
-  const secret = process.env['STRIPE_WEBHOOK_SECRET']; const key = process.env['STRIPE_SECRET_KEY'];
-  if (!secret || !key) return new Response('Payment notifications are not configured', { status: 503 });
-  const signature = request.headers.get('stripe-signature'); if (!signature) return new Response('Signature required', { status: 400 });
-  if (Number(request.headers.get('content-length') ?? 0) > 1024 * 1024) return new Response('Payload too large', { status: 413 });
-  const raw = await request.text(); if (raw.length > 1024 * 1024) return new Response('Payload too large', { status: 413 });
-  const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() }); let event: Stripe.Event;
-  try { event = await stripe.webhooks.constructEventAsync(raw, signature, secret, undefined, Stripe.createSubtleCryptoProvider()); }
-  catch { return new Response('Invalid signature', { status: 400 }); }
+  const accepted = await acceptStripeWebhook(request, readStripeWebhookEnv());
+  if (!accepted.ok) return accepted.response;
+  const { event, stripeKey: key } = accepted;
+  const stripe = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
   try {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object;
       if (session.payment_status !== 'paid') return Response.json({ received: true, awaiting_payment: true });
+      const { data: seen, error: seenError } = await db.from('payment_events').select('event_id').eq('event_id', event.id).maybeSingle();
+      if (seenError) throw new Error('Payment event lookup failed');
+      if (seen) return Response.json({ received: true, duplicate: true });
       const m = verifiedCheckout(session);
       const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id ?? null;
       let periodEnd: string | null = null;
@@ -79,7 +79,7 @@ export const Route = createFileRoute('/api/public/stripe-webhook')({ server: { h
     } else if (event.type === 'charge.refunded') {
       const charge = event.data.object;
       const intent = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
-      if (intent && charge.amount_refunded === charge.amount) { const { data: purchase, error: lookupError } = await db.from('purchases').select('id').eq('payment_intent_id', intent).maybeSingle(); if (lookupError || !purchase) throw new Error('Awaiting checkout attribution; retry this refund'); const { error } = await db.rpc('apply_listing_refund', { p_event_id: event.id, p_payment_intent: intent }); if (error) throw new Error('Refund transaction failed'); }
+      if (intent && charge.amount_refunded === charge.amount) { const { data: seen, error: seenError } = await db.from('payment_events').select('event_id').eq('event_id', event.id).maybeSingle(); if (seenError) throw new Error('Payment event lookup failed'); if (seen) return Response.json({ received: true, duplicate: true }); const { data: purchase, error: lookupError } = await db.from('purchases').select('id').eq('payment_intent_id', intent).maybeSingle(); if (lookupError || !purchase) throw new Error('Awaiting checkout attribution; retry this refund'); const { error } = await db.rpc('apply_listing_refund', { p_event_id: event.id, p_payment_intent: intent }); if (error) throw new Error('Refund transaction failed'); }
     } else if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
       const session = event.data.object; const parsed = checkoutMetadataSchema.safeParse(session.metadata);
       if (parsed.success && parsed.data.explee_session_id) {
