@@ -45,7 +45,7 @@ export function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-4">
         <Logo />
         <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-[14px] text-muted-foreground">
-          {(user ? nav : nav.filter(n => ['Buy a business', 'Brokers', 'Demo', 'Pricing'].includes(n.label))).map((n) => (
+          {(user ? nav : nav.filter(n => ['Buy a business', 'Brokers', 'Demo', 'Pricing', 'Valuation'].includes(n.label))).map((n) => (
             <Link
               key={n.label}
               to={n.to}
