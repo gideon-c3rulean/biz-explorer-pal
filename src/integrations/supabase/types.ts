@@ -637,6 +637,36 @@ export type Database = {
           },
         ]
       }
+      deal_pack_credits: {
+        Row: {
+          granted_at: string
+          listing_id: string | null
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          listing_id?: string | null
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          listing_id?: string | null
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_pack_credits_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_pack_entitlements: {
         Row: {
           created_at: string
@@ -669,6 +699,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      deal_pack_generation_events: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          listing_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       enquiries: {
         Row: {
@@ -1060,6 +1115,25 @@ export type Database = {
           listing_ids?: string[]
           rows?: NonNullable<Json>
           status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      listing_url_import_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
           user_id?: string
         }
         Relationships: []
@@ -1650,6 +1724,125 @@ export type Database = {
         }
         Relationships: []
       }
+      valuation_leads: {
+        Row: {
+          consent_at: string
+          created_at: string
+          email: string
+          email_normalized: string
+          id: string
+          role: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_at?: string
+          created_at?: string
+          email: string
+          email_normalized: string
+          id?: string
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          consent_at?: string
+          created_at?: string
+          email?: string
+          email_normalized?: string
+          id?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      valuation_rate_events: {
+        Row: {
+          created_at: string
+          email_normalized: string
+          id: number
+          ip_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_normalized: string
+          id?: never
+          ip_hash: string
+        }
+        Update: {
+          created_at?: string
+          email_normalized?: string
+          id?: never
+          ip_hash?: string
+        }
+        Relationships: []
+      }
+      valuation_results: {
+        Row: {
+          country: string
+          created_at: string
+          currency: string
+          earnings: number
+          earnings_basis: string
+          factors: NonNullable<Json>
+          id: string
+          industry: string
+          lead_id: string
+          multiple_high: number
+          multiple_low: number
+          reasoning: string
+          revenue: number
+          value_high: number
+          value_low: number
+          years_trading: number
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          created_at?: string
+          currency: string
+          earnings: number
+          earnings_basis: string
+          factors: NonNullable<Json>
+          id?: string
+          industry: string
+          lead_id: string
+          multiple_high: number
+          multiple_low: number
+          reasoning: string
+          revenue: number
+          value_high: number
+          value_low: number
+          years_trading: number
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          currency?: string
+          earnings?: number
+          earnings_basis?: string
+          factors?: NonNullable<Json>
+          id?: string
+          industry?: string
+          lead_id?: string
+          multiple_high?: number
+          multiple_low?: number
+          reasoning?: string
+          revenue?: number
+          value_high?: number
+          value_low?: number
+          years_trading?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "valuation_results_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "valuation_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       funnel_daily_counts: {
@@ -1781,6 +1974,14 @@ export type Database = {
       confirm_listing_import: {
         Args: { p_batch_id: string }
         Returns: string[]
+      }
+      consume_free_deal_pack_credit: {
+        Args: { p_listing_id: string }
+        Returns: Json
+      }
+      consume_listing_url_import: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       create_firm_invite: { Args: Record<PropertyKey, never>; Returns: string }
       create_listing_draft: { Args: { p_listing: Json }; Returns: string }
@@ -1927,11 +2128,16 @@ export type Database = {
         }
         Returns: string
       }
+      my_deal_pack_credit: { Args: Record<PropertyKey, never>; Returns: Json }
       publish_explee_private_listing: {
         Args: { p_slug: string; p_token_hash: string }
         Returns: string
       }
       remove_firm_member: { Args: { p_user_id: string }; Returns: boolean }
+      reserve_deal_pack_generation: {
+        Args: { p_kind: string; p_listing_id: string }
+        Returns: boolean
+      }
       select_explee_customer_type: {
         Args: { p_customer_type: string; p_token_hash: string }
         Returns: string
