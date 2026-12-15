@@ -21,7 +21,7 @@ export const Route = createFileRoute("/privacy")({
         <p>You can request an export or deletion of your account and associated data at any time by contacting us at{" "}
           <Link to="/contact" className="text-brand hover:underline">our contact page</Link>. Enquiry recipients can see the contact details you provide when you send an enquiry.</p>
         <h2>Cookies</h2>
-        <p>We use essential cookies to keep you signed in. We don't run third-party advertising trackers.</p>
+        <p>We use essential cookies to keep you signed in. We use a first-party analytics cookie, ub_funnel_aid, to measure sign-ups and conversions, with no third-party tracking. We don't run third-party advertising trackers.</p>
       </Prose>
     </PageShell>
   ),
