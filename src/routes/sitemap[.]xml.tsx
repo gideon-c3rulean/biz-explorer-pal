@@ -24,6 +24,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/demo", changefreq: "monthly", priority: "0.8" },
           { path: "/pricing", changefreq: "monthly", priority: "0.7" },
           { path: "/valuation", changefreq: "monthly", priority: "0.7" },
+          // /valuation/r/<id> share links are unguessable and noindex. They are omitted on purpose.
           { path: "/about", changefreq: "monthly", priority: "0.5" },
           { path: "/contact", changefreq: "monthly", priority: "0.5" },
           { path: "/sell", changefreq: "monthly", priority: "0.6" },

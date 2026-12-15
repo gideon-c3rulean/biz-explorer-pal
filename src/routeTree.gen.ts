@@ -50,6 +50,7 @@ import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as EmbedBrokersIdRouteImport } from './routes/embed.brokers.$id'
 import { Route as EmbedValuationBrokerIdRouteImport } from './routes/embed.valuation.$brokerId'
+import { Route as ValuationRIdRouteImport } from './routes/valuation.r.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -260,6 +261,11 @@ const EmbedValuationBrokerIdRoute = EmbedValuationBrokerIdRouteImport.update({
   path: '/embed/valuation/$brokerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ValuationRIdRoute = ValuationRIdRouteImport.update({
+  id: '/r/$id',
+  path: '/r/$id',
+  getParentRoute: () => ValuationRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -281,7 +287,7 @@ export interface FileRoutesByFullPath {
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/valuation': typeof ValuationRoute
+  '/valuation': typeof ValuationRouteWithChildren
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/firm': typeof AuthenticatedFirmRoute
   '/firm-join': typeof AuthenticatedFirmJoinRoute
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
   '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
+  '/valuation/r/$id': typeof ValuationRIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -323,7 +330,7 @@ export interface FileRoutesByTo {
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/valuation': typeof ValuationRoute
+  '/valuation': typeof ValuationRouteWithChildren
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/firm': typeof AuthenticatedFirmRoute
   '/firm-join': typeof AuthenticatedFirmJoinRoute
@@ -344,6 +351,7 @@ export interface FileRoutesByTo {
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
   '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
+  '/valuation/r/$id': typeof ValuationRIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -367,7 +375,7 @@ export interface FileRoutesById {
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/valuation': typeof ValuationRoute
+  '/valuation': typeof ValuationRouteWithChildren
   '/_authenticated/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/_authenticated/firm': typeof AuthenticatedFirmRoute
   '/_authenticated/firm-join': typeof AuthenticatedFirmJoinRoute
@@ -388,6 +396,7 @@ export interface FileRoutesById {
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/embed/brokers/$id': typeof EmbedBrokersIdRoute
   '/embed/valuation/$brokerId': typeof EmbedValuationBrokerIdRoute
+  '/valuation/r/$id': typeof ValuationRIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -432,6 +441,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
     | '/embed/valuation/$brokerId'
+    | '/valuation/r/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -474,6 +484,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
     | '/embed/valuation/$brokerId'
+    | '/valuation/r/$id'
   id:
     | '__root__'
     | '/'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe-webhook'
     | '/embed/brokers/$id'
     | '/embed/valuation/$brokerId'
+    | '/valuation/r/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -540,7 +552,7 @@ export interface RootRouteChildren {
   SellRoute: typeof SellRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
-  ValuationRoute: typeof ValuationRoute
+  ValuationRoute: typeof ValuationRouteWithChildren
   BrokersIdRoute: typeof BrokersIdRoute
   BusinessesForSaleCountryRoute: typeof BusinessesForSaleCountryRoute
   DealsIdRoute: typeof DealsIdRoute
@@ -845,6 +857,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedValuationBrokerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/valuation/r/$id': {
+      id: '/valuation/r/$id'
+      path: '/r/$id'
+      fullPath: '/valuation/r/$id'
+      preLoaderRoute: typeof ValuationRIdRouteImport
+      parentRoute: typeof ValuationRoute
+    }
   }
 }
 
@@ -871,6 +890,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ValuationRouteChildren {
+  ValuationRIdRoute: typeof ValuationRIdRoute
+}
+
+const ValuationRouteChildren: ValuationRouteChildren = {
+  ValuationRIdRoute: ValuationRIdRoute,
+}
+
+const ValuationRouteWithChildren = ValuationRoute._addFileChildren(
+  ValuationRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -892,7 +923,7 @@ const rootRouteChildren: RootRouteChildren = {
   SellRoute: SellRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
-  ValuationRoute: ValuationRoute,
+  ValuationRoute: ValuationRouteWithChildren,
   BrokersIdRoute: BrokersIdRoute,
   BusinessesForSaleCountryRoute: BusinessesForSaleCountryRoute,
   DealsIdRoute: DealsIdRoute,

@@ -58,6 +58,9 @@ export function BrokerAcquisitionPage({ market, listings = [], examples = [] }: 
                 <Link to="/demo" onClick={() => cta('hero', 'demo')}>Try the interactive demo<ArrowRight className="size-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline">
+                <Link to="/valuation" onClick={() => cta('hero', 'valuation')}>Value a business</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
                 <Link to="/auth" search={signup} onClick={() => cta('hero')}>Join for free</Link>
               </Button>
             </div>

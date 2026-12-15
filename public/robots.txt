@@ -6,5 +6,6 @@ Disallow: /account
 Disallow: /edit/
 Disallow: /report/
 Disallow: /embed/
+Disallow: /valuation/r/
 
 Sitemap: https://utopia.broker/sitemap.xml
