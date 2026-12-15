@@ -1782,6 +1782,7 @@ export type Database = {
         Args: { p_batch_id: string }
         Returns: string[]
       }
+      consume_listing_url_import: { Args: Record<PropertyKey, never>; Returns: undefined }
       create_firm_invite: { Args: Record<PropertyKey, never>; Returns: string }
       create_listing_draft: { Args: { p_listing: Json }; Returns: string }
       create_listing_with_credit:

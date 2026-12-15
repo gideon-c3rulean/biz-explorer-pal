@@ -106,6 +106,7 @@ export function SiteHeader() {
                   <Link to="/verification" onClick={() => setMenuOpen(false)} className="py-2">Firm verification</Link>
                   <Link to="/firm" onClick={() => setMenuOpen(false)} className="py-2">Your firm</Link>
                   <Link to="/import-listings" onClick={() => setMenuOpen(false)} className="py-2">Listing imports</Link>
+                  <Link to="/import-from-url" onClick={() => setMenuOpen(false)} className="py-2">Paste a listing URL</Link>
                   {isAdmin && <Link to="/market-readiness" onClick={() => setMenuOpen(false)} className="py-2">International pricing review</Link>}
                   {isAdmin && <Link to="/acquisition-admin" onClick={() => setMenuOpen(false)} className="py-2">Acquisition administration</Link>}
                   <Link to="/onboarding" onClick={() => setMenuOpen(false)} className="py-2">Broker setup & concierge</Link>

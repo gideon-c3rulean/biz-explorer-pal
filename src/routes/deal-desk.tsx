@@ -548,12 +548,20 @@ function DealDesk() {
         {!listings.length ? (
           <div className="mt-10 border border-border bg-card p-8 text-center">
             <p className="text-muted-foreground">You have no listings yet.</p>
-            <Link
-              to="/sell"
-              className="mt-4 inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background"
-            >
-              Add your first deal
-            </Link>
+            <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                to="/sell"
+                className="inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background"
+              >
+                Add your first deal
+              </Link>
+              <Link
+                to="/import-from-url"
+                className="inline-flex h-11 items-center border border-border px-6 text-sm font-medium"
+              >
+                Paste a listing URL
+              </Link>
+            </div>
           </div>
         ) : (
           <>
