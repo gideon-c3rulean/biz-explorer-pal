@@ -97,7 +97,7 @@ describe("pricing presentation", () => {
     expect(offerBenefits(DEAL_PACK_OFFER)).toEqual([
       "An indicative valuation summary, a teaser and an information memorandum",
       "The first Deal Pack is free on a free account, for one listing",
-      "Paid Solo, Growth and Scale plans buy further Deal Packs at this price",
+      "Solo, Growth and Scale buy Deal Packs at this price",
       "Branded PDFs for one of your listings",
     ]);
     expect(DEAL_PACK_OFFER.priceAudCentsExTax).toBe(14900);

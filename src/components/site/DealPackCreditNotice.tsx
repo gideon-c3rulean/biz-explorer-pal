@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  DEAL_PACK_COPY,
-  UPSELL_VIEWED_EVENT,
-  type DealPackNoticeKind,
-} from "@/lib/deal-pack-entitlement";
+import { track } from "@/lib/analytics";
+import { DEAL_PACK_COPY, type DealPackNoticeKind } from "@/lib/deal-pack-entitlement";
 
 export function DealPackCreditNotice({
   kind,
@@ -18,7 +15,7 @@ export function DealPackCreditNotice({
   useEffect(() => {
     if (!showUpsell || tracked.current) return;
     tracked.current = true;
-    window.__lovableEvents?.track?.(UPSELL_VIEWED_EVENT, { placement, destination: "/pricing" });
+    void track("upsell_viewed", { placement });
   }, [showUpsell, placement]);
 
   if (kind === "hidden" || kind === "unknown") return null;

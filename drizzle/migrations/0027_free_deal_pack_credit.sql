@@ -92,6 +92,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Confirm your email before the free Deal Pack can be used.';
   END IF;
+  IF public.broker_plan_is_active(uid) THEN
+    RAISE EXCEPTION 'An active Solo, Growth or Scale plan buys Deal Packs. The free credit is not used.';
+  END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('deal-pack-credit:' || uid::text, 0));
   INSERT INTO public.deal_pack_credits (user_id) VALUES (uid) ON CONFLICT (user_id) DO NOTHING;
@@ -149,3 +152,31 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.reserve_deal_pack_generation(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.reserve_deal_pack_generation(uuid, text) TO authenticated, service_role;
+
+-- Let the shared funnel accept the two Deal Pack events. Safe to run again.
+DO $$
+BEGIN
+  IF to_regclass('public.funnel_events') IS NULL THEN
+    RETURN;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'funnel_events_event_name_check'
+      AND conrelid = 'public.funnel_events'::regclass
+  ) THEN
+    ALTER TABLE public.funnel_events DROP CONSTRAINT funnel_events_event_name_check;
+  END IF;
+  ALTER TABLE public.funnel_events ADD CONSTRAINT funnel_events_event_name_check
+    CHECK (event_name IN (
+      'visit',
+      'valuation_started',
+      'valuation_completed',
+      'lead_captured',
+      'signup_completed',
+      'first_listing_created',
+      'checkout_started',
+      'paid',
+      'free_deal_pack_used',
+      'upsell_viewed'
+    ));
+END $$;

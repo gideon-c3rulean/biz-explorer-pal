@@ -122,18 +122,12 @@ async function assertDealPackAccess(supabase: AuthClient, userId: string, listin
   ]);
   const emailVerified = Boolean(authData.user?.email_confirmed_at);
   const freeCredit = creditRes.error ? null : parseDealPackCredit(creditRes.data);
-  if (planRes.error) {
-    const withoutPlan = canGenerateDealPack(
-      { id: userId, emailVerified, planActive: false, freeCredit },
-      { id: listingId, paidDealPack: false },
-    );
-    if (!withoutPlan.allowed) throw new Error("Your plan could not be confirmed. Refresh and try again. No Deal Pack was used.");
-  }
+  if (planRes.error) throw new Error("Your plan could not be confirmed. Refresh and try again. No Deal Pack was used.");
   const decision = canGenerateDealPack(
     {
       id: userId,
       emailVerified,
-      planActive: planRes.error ? false : parsePlanActive(planRes.data),
+      planActive: parsePlanActive(planRes.data),
       freeCredit,
     },
     { id: listingId, paidDealPack: false },

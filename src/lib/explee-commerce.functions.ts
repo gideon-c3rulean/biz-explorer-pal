@@ -175,13 +175,6 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
       if (listingError || !listing) throw new Error('Listing not found. No payment has been taken.');
       const { data: already } = await context.supabase.rpc('has_deal_pack', { p_listing_id: data.listingId });
       if (already) throw new Error('This listing already has a Deal Pack. No payment has been taken.');
-      const covered = await context.supabase.rpc('my_deal_pack_credit');
-      if (!covered.error && covered.data && typeof covered.data === 'object') {
-        const credit = covered.data as { listing_id?: string | null; used_at?: string | null };
-        if (credit.listing_id === data.listingId && (credit.used_at || credit.listing_id)) {
-          throw new Error('This listing already has a Deal Pack. No payment has been taken.');
-        }
-      }
     }
     if (offer.kind === 'sub' && !offer.addon && existing?.current_period_end && Date.parse(existing.current_period_end) > Date.now() && ['active','canceled','cancelled','past_due'].includes(existing.status)) throw new Error('Use Manage existing subscription to avoid duplicate billing.');
     const { default: Stripe } = await import('stripe');

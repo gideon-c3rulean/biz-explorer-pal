@@ -33,9 +33,9 @@ export const DEAL_PACK_COPY = {
   freeTier:
     "Your first Deal Pack is free: an indicative valuation summary, teaser and information memorandum for one listing",
   pricingFreeLine: "The first Deal Pack is free on a free account, for one listing",
-  pricingPaidLine: "Paid Solo, Growth and Scale plans buy further Deal Packs at this price",
+  pricingPaidLine: "Solo, Growth and Scale buy Deal Packs at this price",
   pricingIntro:
-    "The first Deal Pack is free on a free account, for one listing. After that, Solo, Growth or Scale is required, and those plans buy further Deal Packs at the price on the card. The data room and valuation widget need an active Solo, Growth or Scale plan. Australian prices include 10% GST. Other countries pay the ex-GST amount. No buyer or sale is guaranteed.",
+    "The first Deal Pack is free on a free account, for one listing. Solo, Growth and Scale do not receive that credit; they buy Deal Packs at the price on the card. The data room and valuation widget need an active Solo, Growth or Scale plan. Australian prices include 10% GST. Other countries pay the ex-GST amount. No buyer or sale is guaranteed.",
   pricingFootnote:
     "The Deal Pack button opens Deal Desk, where you choose the listing. The first Deal Pack on a free account does not charge you. Further Deal Packs are paid in Deal Desk at the price on this card. This card does not take payment.",
   buyRequired:
@@ -82,9 +82,15 @@ function creditUnused(credit: FreeDealPackCredit) {
 
 /**
  * Commercial decision for preparing the valuation summary, teaser and IM.
- * paid_deal_pack wins so a purchased pack is never metered against the free credit.
- * needs_email blocks only the unused free credit. A verified email is required
- * because account email confirmation already exists.
+ *
+ * The free credit belongs only to an account with no active Solo, Growth or
+ * Scale plan. `free_credit` is returned when that is true and this listing is
+ * the one the credit covers: still unused, or already bound to this listing so
+ * the rest of that pack can be drafted. A paid plan never receives
+ * `free_credit` and must buy a Deal Pack. Subscribing does not spend or delete
+ * an unused credit; if the plan later lapses, that unused credit can be used.
+ * A credit already used stays used and does not move to another listing.
+ * needs_email blocks only an unused credit on a free account.
  */
 export function canGenerateDealPack(
   user: DealPackAccount,
@@ -92,9 +98,10 @@ export function canGenerateDealPack(
 ): DealPackAccess {
   if (listing.paidDealPack) return { allowed: true, reason: "paid_deal_pack" };
   const credit = user.freeCredit;
-  if (credit && creditCovers(credit, listing.id)) return { allowed: true, reason: "free_credit" };
-  if (credit && creditUnused(credit)) {
-    if (!user.emailVerified) return { allowed: false, reason: "needs_email" };
+  const coversThisListing = Boolean(credit && creditCovers(credit, listing.id));
+  const unused = Boolean(credit && creditUnused(credit));
+  if (!user.planActive && (unused || coversThisListing)) {
+    if (unused && !user.emailVerified) return { allowed: false, reason: "needs_email" };
     return { allowed: true, reason: "free_credit" };
   }
   if (!user.planActive) return { allowed: false, reason: "needs_plan" };
@@ -109,11 +116,18 @@ export function dealPackDenialMessage(reason: DealPackReason) {
 
 export type DealPackAction = "generate" | "buy" | "plans" | "email" | "wait";
 
-/** Button for one listing. Unknown plan state does not invent an upsell or a charge. */
+/** Button for one listing. Unknown plan state does not offer the free credit or a charge. */
 export function dealPackAction(decision: DealPackAccess, planKnown: boolean): DealPackAction {
-  if (decision.allowed) return "generate";
-  if (!planKnown && (decision.reason === "needs_plan" || decision.reason === "needs_purchase"))
+  if (
+    !planKnown &&
+    (decision.reason === "free_credit" ||
+      decision.reason === "needs_email" ||
+      decision.reason === "needs_plan" ||
+      decision.reason === "needs_purchase")
+  ) {
     return "wait";
+  }
+  if (decision.allowed) return "generate";
   if (decision.reason === "needs_purchase") return "buy";
   if (decision.reason === "needs_plan") return "plans";
   if (decision.reason === "needs_email") return "email";
@@ -128,11 +142,9 @@ export function dealPackNotice(input: {
   planKnown: boolean;
   emailVerified: boolean;
 }): DealPackNoticeKind {
-  if (!input.credit) return "hidden";
+  if (!input.planKnown || input.planActive || !input.credit) return "hidden";
   if (creditUnused(input.credit)) return input.emailVerified ? "free" : "email";
-  if (!input.planKnown) return "unknown";
-  if (!input.planActive) return "upsell";
-  return "used";
+  return "upsell";
 }
 
 export type ClaimResult =

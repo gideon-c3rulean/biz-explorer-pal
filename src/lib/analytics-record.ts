@@ -24,6 +24,8 @@ export const FUNNEL_EVENTS = [
   "first_listing_created",
   "checkout_started",
   "paid",
+  "free_deal_pack_used",
+  "upsell_viewed",
 ] as const;
 
 export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
@@ -35,6 +37,8 @@ export const CLIENT_FUNNEL_EVENTS = [
   "lead_captured",
   "signup_completed",
   "first_listing_created",
+  "free_deal_pack_used",
+  "upsell_viewed",
 ] as const;
 
 export type ClientFunnelEvent = (typeof CLIENT_FUNNEL_EVENTS)[number];
@@ -407,6 +411,13 @@ function parseProps(
       return { ok: false, reason: "props" };
     }
     if (Object.keys(props).some((key) => key !== "product")) return { ok: false, reason: "props" };
+  } else if (event === "free_deal_pack_used" || event === "upsell_viewed") {
+    const placement = props.placement;
+    const allowed =
+      event === "free_deal_pack_used"
+        ? placement === "deal_desk"
+        : placement === "deal_desk" || placement === "dashboard";
+    if (!allowed || Object.keys(props).length !== 1) return { ok: false, reason: "props" };
   } else if (origin === "client" && Object.keys(props).length > 0) {
     return { ok: false, reason: "props" };
   }

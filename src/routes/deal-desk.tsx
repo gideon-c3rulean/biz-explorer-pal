@@ -24,12 +24,17 @@ import {
   RefreshCw,
   Lock,
 } from "lucide-react";
-import { generateDealAsset, findBuyers, launchOutreach, type AssetKind } from "@/lib/deal-desk.functions";
+import {
+  generateDealAsset,
+  findBuyers,
+  launchOutreach,
+  type AssetKind,
+} from "@/lib/deal-desk.functions";
 import { loadBrokerEntitlements } from "@/lib/broker-products.functions";
 import { DealPackCreditNotice } from "@/components/site/DealPackCreditNotice";
+import { track } from "@/lib/analytics";
 import {
   DEAL_PACK_COPY,
-  FREE_DEAL_PACK_USED_EVENT,
   canGenerateDealPack,
   dealPackAction,
   dealPackDenialMessage,
@@ -41,7 +46,16 @@ import {
 import { startCatalogueCheckout } from "@/lib/explee-commerce.functions";
 import { useMarket } from "@/components/site/MarketSwitcher";
 import { formatListingPrice } from "@/lib/geo";
-import { parseMarkdown, slugify, exportPdf, exportDocx, exportXlsx, exportText, exportEml, type DocMeta } from "@/lib/deliverables";
+import {
+  parseMarkdown,
+  slugify,
+  exportPdf,
+  exportDocx,
+  exportXlsx,
+  exportText,
+  exportEml,
+  type DocMeta,
+} from "@/lib/deliverables";
 
 export const Route = createFileRoute("/deal-desk")({
   head: () => ({
@@ -49,9 +63,17 @@ export const Route = createFileRoute("/deal-desk")({
       { title: "AI Deal Desk — Utopia.Broker" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "description", content: "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk." },
+      {
+        name: "description",
+        content:
+          "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk.",
+      },
       { property: "og:title", content: "AI Deal Desk — Utopia.Broker" },
-      { property: "og:description", content: "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk." },
+      {
+        property: "og:description",
+        content:
+          "Prepare listing copy, financials, teasers, information memoranda and buyer outreach in the Utopia.Broker Deal Desk.",
+      },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -69,7 +91,13 @@ type Listing = {
   location_city: string | null;
 };
 
-type Asset = { id: string; kind: string; title: string | null; content: string; created_at: string };
+type Asset = {
+  id: string;
+  kind: string;
+  title: string | null;
+  content: string;
+  created_at: string;
+};
 
 type Match = {
   criteria_id: string;
@@ -157,7 +185,9 @@ function DocView({ md }: { md: string }) {
                 <thead>
                   <tr className="bg-foreground text-background">
                     {b.head.map((h, j) => (
-                      <th key={j} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>
+                      <th key={j} className="px-3 py-2 text-left font-medium whitespace-nowrap">
+                        {h}
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -165,7 +195,9 @@ function DocView({ md }: { md: string }) {
                   {b.rows.map((r, j) => (
                     <tr key={j} className="border-t border-border odd:bg-muted/30">
                       {b.head.map((_, k) => (
-                        <td key={k} className="px-3 py-2 tabular-nums">{r[k] ?? ""}</td>
+                        <td key={k} className="px-3 py-2 tabular-nums">
+                          {r[k] ?? ""}
+                        </td>
                       ))}
                     </tr>
                   ))}
@@ -186,13 +218,24 @@ function DocView({ md }: { md: string }) {
           );
         if (b.type === "h1" || b.type === "h2")
           return (
-            <h3 key={i} className="pt-3 text-[17px] font-medium tracking-tight border-t border-border first:border-0 first:pt-0">
+            <h3
+              key={i}
+              className="pt-3 text-[17px] font-medium tracking-tight border-t border-border first:border-0 first:pt-0"
+            >
               {b.text}
             </h3>
           );
         if (b.type === "h3")
-          return <h4 key={i} className="text-[14px] font-medium">{b.text}</h4>;
-        return <p key={i} className="text-[14.5px] leading-relaxed text-muted-foreground">{b.text}</p>;
+          return (
+            <h4 key={i} className="text-[14px] font-medium">
+              {b.text}
+            </h4>
+          );
+        return (
+          <p key={i} className="text-[14.5px] leading-relaxed text-muted-foreground">
+            {b.text}
+          </p>
+        );
       })}
     </div>
   );
@@ -282,15 +325,19 @@ function DealDesk() {
       .then(({ data }: { data: Asset[] | null }) => setAssets(data ?? []));
   }, [listingId]);
 
-  const listing = useMemo(() => listings.find((l) => l.id === listingId) ?? null, [listings, listingId]);
+  const listing = useMemo(
+    () => listings.find((l) => l.id === listingId) ?? null,
+    [listings, listingId],
+  );
   const packKind = (kind: AssetKind) => kind === "teaser" || kind === "im" || kind === "financials";
   const emailVerified = Boolean(user?.email_confirmed_at);
-  const packDecision = user && listingId
-    ? canGenerateDealPack(
-        { id: user.id, emailVerified, planActive, freeCredit: credit },
-        { id: listingId, paidDealPack: packIds.includes(listingId) },
-      )
-    : null;
+  const packDecision =
+    user && listingId
+      ? canGenerateDealPack(
+          { id: user.id, emailVerified, planActive, freeCredit: credit },
+          { id: listingId, paidDealPack: packIds.includes(listingId) },
+        )
+      : null;
   const packAction = packDecision ? dealPackAction(packDecision, planKnown) : "wait";
   const notice = dealPackNotice({ credit, planActive, planKnown, emailVerified });
 
@@ -307,7 +354,11 @@ function DealDesk() {
   const meta: DocMeta = {
     docTitle: "",
     dealName: listing?.title ?? "Deal",
-    dealMeta: listing ? [listing.industry, [listing.location_city, listing.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : "",
+    dealMeta: listing
+      ? [listing.industry, [listing.location_city, listing.country].filter(Boolean).join(", ")]
+          .filter(Boolean)
+          .join(" · ")
+      : "",
     preparedBy: brand?.firm_name ?? profile?.company_name ?? "",
     brand: brand
       ? {
@@ -327,14 +378,22 @@ function DealDesk() {
     if (!asset) return;
     const stage = STAGES.find((s) => s.kind === kind)!;
     const base = `${slugify(listing?.title ?? "deal")}-${kind.replace("_", "-")}`;
-    const docMeta: DocMeta = { ...meta, docTitle: stage.doc, confidential: kind !== "listing_copy" };
+    const docMeta: DocMeta = {
+      ...meta,
+      docTitle: stage.doc,
+      confidential: kind !== "listing_copy",
+    };
     setBusy(`${kind}:${format}`);
     try {
       if (format === "pdf") await exportPdf(asset.content, docMeta, `${base}.pdf`);
       else if (format === "docx") await exportDocx(asset.content, docMeta, `${base}.docx`);
       else if (format === "xlsx") await exportXlsx(asset.content, docMeta, `${base}.xlsx`);
       else if (format === "eml")
-        exportEml(subject || `Acquisition opportunity — ${listing?.industry ?? "business"}`, asset.content, `${base}.eml`);
+        exportEml(
+          subject || `Acquisition opportunity — ${listing?.industry ?? "business"}`,
+          asset.content,
+          `${base}.eml`,
+        );
       else exportText(asset.content, `${base}.md`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not build that file.");
@@ -363,10 +422,16 @@ function DealDesk() {
     setBusy("pack-buy");
     setErr(null);
     try {
-      const result = await checkout({ data: { planCode: "deal_pack", countryCode: code, listingId } });
+      const result = await checkout({
+        data: { planCode: "deal_pack", countryCode: code, listingId },
+      });
       window.location.href = result.url;
     } catch (cause) {
-      setErr(cause instanceof Error ? cause.message : "Checkout could not start. No payment has been taken.");
+      setErr(
+        cause instanceof Error
+          ? cause.message
+          : "Checkout could not start. No payment has been taken.",
+      );
       setBusy(null);
     }
   }
@@ -386,11 +451,13 @@ function DealDesk() {
     setErr(null);
     setBusy(kind);
     try {
-      const asset = (await generate({ data: { listingId, kind, extra } })) as Asset & { freeCreditConsumed?: boolean };
+      const asset = (await generate({ data: { listingId, kind, extra } })) as Asset & {
+        freeCreditConsumed?: boolean;
+      };
       setAssets((a) => [asset, ...a]);
       setOpen(kind);
       if (asset.freeCreditConsumed) {
-        window.__lovableEvents?.track?.(FREE_DEAL_PACK_USED_EVENT, { placement: "deal_desk", listing_id: listingId });
+        void track("free_deal_pack_used", { placement: "deal_desk" });
         setCredit({ usedAt: new Date().toISOString(), listingId });
       }
       if (kind === "outreach" && !subject) {
@@ -413,7 +480,8 @@ function DealDesk() {
       setMatches(rows);
       setSelected(Object.fromEntries(rows.map((r) => [r.criteria_id, true])));
       if (rows.length) {
-        if (!subject.trim()) setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
+        if (!subject.trim())
+          setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
         if (!body.trim()) {
           const source = latest["outreach"] ?? latest["teaser"] ?? latest["listing_copy"];
           setBody(
@@ -437,12 +505,16 @@ function DealDesk() {
   }
 
   async function runOutreach() {
-    const criteriaIds = Object.entries(selected).filter(([, v]) => v).map(([k]) => k);
+    const criteriaIds = Object.entries(selected)
+      .filter(([, v]) => v)
+      .map(([k]) => k);
     setErr(null);
     setSentMsg(null);
     setBusy("send");
     try {
-      const res = (await send({ data: { listingId, subject, body, criteriaIds } })) as { sent: number };
+      const res = (await send({ data: { listingId, subject, body, criteriaIds } })) as {
+        sent: number;
+      };
       setSentMsg(`Sent to ${res.sent} matched ${res.sent === 1 ? "buyer" : "buyers"}.`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
@@ -464,16 +536,22 @@ function DealDesk() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-12">
         <span className="micro-label text-[color:var(--brand)]">Deal Desk</span>
-        <h1 className="mt-3 text-3xl md:text-4xl font-medium tracking-tight">From financials to qualified buyers</h1>
+        <h1 className="mt-3 text-3xl md:text-4xl font-medium tracking-tight">
+          From financials to qualified buyers
+        </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground text-[15px]">
-          One deal in. A complete, downloadable deal pack out — listing, financial model, teaser, memorandum and buyer campaign.
+          One deal in. A complete, downloadable deal pack out — listing, financial model, teaser,
+          memorandum and buyer campaign.
         </p>
         <DealPackCreditNotice kind={notice} placement="deal_desk" />
 
         {!listings.length ? (
           <div className="mt-10 border border-border bg-card p-8 text-center">
             <p className="text-muted-foreground">You have no listings yet.</p>
-            <Link to="/sell" className="mt-4 inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background">
+            <Link
+              to="/sell"
+              className="mt-4 inline-flex h-11 items-center bg-foreground px-6 text-sm font-medium text-background"
+            >
               Add your first deal
             </Link>
           </div>
@@ -482,7 +560,9 @@ function DealDesk() {
             {/* Cockpit */}
             <div className="mt-8 grid gap-px bg-border border border-border md:grid-cols-[1.6fr_1fr]">
               <div className="bg-card p-5">
-                <label className="micro-label" htmlFor="deal-select">Deal</label>
+                <label className="micro-label" htmlFor="deal-select">
+                  Deal
+                </label>
                 <select
                   id="deal-select"
                   value={listingId}
@@ -497,11 +577,15 @@ function DealDesk() {
                 </select>
                 {listing && (
                   <p className="mt-3 text-sm text-muted-foreground">
-                    Asking {listing.price_label ?? formatListingPrice(listing.price_cents ?? 0, listing.country)} ·{" "}
-                    {[listing.location_city, listing.country].filter(Boolean).join(", ")}
+                    Asking{" "}
+                    {listing.price_label ??
+                      formatListingPrice(listing.price_cents ?? 0, listing.country)}{" "}
+                    · {[listing.location_city, listing.country].filter(Boolean).join(", ")}
                   </p>
                 )}
-                <label className="micro-label mt-5 block" htmlFor="extra">Financials / notes to feed the AI (optional)</label>
+                <label className="micro-label mt-5 block" htmlFor="extra">
+                  Financials / notes to feed the AI (optional)
+                </label>
                 <Textarea
                   id="extra"
                   value={extra}
@@ -517,20 +601,36 @@ function DealDesk() {
                   <p className="micro-label">Deal pack readiness</p>
                   <p className="mt-3 text-4xl font-medium tabular-nums">{pct}%</p>
                   <div className="mt-3 h-1.5 w-full bg-muted">
-                    <div className="h-full bg-[color:var(--brand)] transition-all duration-500" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full bg-[color:var(--brand)] transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                   <p className="mt-3 text-sm text-muted-foreground">
-                    {ready} of {STAGES.length} deliverables built{matches?.length ? ` · ${matches.length} buyer matches` : ""}
+                    {ready} of {STAGES.length} deliverables built
+                    {matches?.length ? ` · ${matches.length} buyer matches` : ""}
                   </p>
                 </div>
-                <Button onClick={downloadPack} disabled={!ready || busy !== null} className="mt-5 w-full">
-                  {busy === "pack" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                <Button
+                  onClick={downloadPack}
+                  disabled={!ready || busy !== null}
+                  className="mt-5 w-full"
+                >
+                  {busy === "pack" ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Download className="size-4" />
+                  )}
                   Download deal pack
                 </Button>
               </div>
             </div>
 
-            {err && <p className="mt-4 border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{err}</p>}
+            {err && (
+              <p className="mt-4 border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                {err}
+              </p>
+            )}
 
             {/* Pipeline */}
             <section className="mt-10">
@@ -549,7 +649,9 @@ function DealDesk() {
                         <div className="flex min-w-0 flex-1 items-center gap-4">
                           <span
                             className={`grid size-10 shrink-0 place-items-center border text-sm tabular-nums ${
-                              asset ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-border text-muted-foreground"
+                              asset
+                                ? "border-[color:var(--brand)] text-[color:var(--brand)]"
+                                : "border-border text-muted-foreground"
                             }`}
                           >
                             {String(i + 1).padStart(2, "0")}
@@ -560,7 +662,9 @@ function DealDesk() {
                               {s.doc}
                             </p>
                             <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                              {asset ? `Built ${new Date(asset.created_at).toLocaleString()}` : s.hint}
+                              {asset
+                                ? `Built ${new Date(asset.created_at).toLocaleString()}`
+                                : s.hint}
                             </p>
                           </div>
                         </div>
@@ -576,7 +680,11 @@ function DealDesk() {
                                   disabled={busy !== null}
                                   className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm hover:border-foreground/40 hover:bg-muted/40 transition disabled:opacity-50"
                                 >
-                                  {busy === `${s.kind}:${f}` ? <Loader2 className="size-3.5 animate-spin" /> : <F.icon className="size-3.5" />}
+                                  {busy === `${s.kind}:${f}` ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <F.icon className="size-3.5" />
+                                  )}
                                   {F.label}
                                 </button>
                               );
@@ -590,38 +698,56 @@ function DealDesk() {
                             </button>
                           )}
                           {packKind(s.kind) && packAction === "buy" ? (
-                            <button type="button" onClick={buyPack} disabled={busy !== null} className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
+                            <button
+                              type="button"
+                              onClick={buyPack}
+                              disabled={busy !== null}
+                              className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background"
+                            >
                               {busy === "pack-buy" ? "Starting checkout…" : "Buy Deal Pack"}
                             </button>
                           ) : packKind(s.kind) && packAction === "plans" ? (
-                            <Link to="/pricing" hash="broker-plans" className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
+                            <Link
+                              to="/pricing"
+                              hash="broker-plans"
+                              className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background"
+                            >
                               {DEAL_PACK_COPY.plansCta}
                             </Link>
                           ) : packKind(s.kind) && packAction === "email" ? (
-                            <Link to="/account" className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
+                            <Link
+                              to="/account"
+                              className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background"
+                            >
                               Confirm email
                             </Link>
                           ) : packKind(s.kind) && packAction === "wait" ? (
-                            <button type="button" disabled className="inline-flex h-11 items-center border border-border px-4 text-sm text-muted-foreground">
+                            <button
+                              type="button"
+                              disabled
+                              className="inline-flex h-11 items-center border border-border px-4 text-sm text-muted-foreground"
+                            >
                               Checking Deal Pack…
                             </button>
                           ) : (
-                          <button
-                            onClick={() => run(s.kind)}
-                            disabled={busy !== null}
-                            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-medium transition disabled:opacity-50 ${
-                              asset ? "border border-border hover:border-foreground/40" : "bg-foreground text-background hover:bg-foreground/90"
-                            }`}
-                          >
-                            {busy === s.kind ? (
-                              <Loader2 className="size-3.5 animate-spin" />
-                            ) : asset ? (
-                              <RefreshCw className="size-3.5" />
-                            ) : (
-                              <Sparkles className="size-3.5" />
-                            )}
-                            {asset ? "Rebuild" : "Generate"}
-                          </button>
+                            <button
+                              onClick={() => run(s.kind)}
+                              disabled={busy !== null}
+                              className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-medium transition disabled:opacity-50 ${
+                                asset
+                                  ? "border border-border hover:border-foreground/40"
+                                  : "bg-foreground text-background hover:bg-foreground/90"
+                              }`}
+                            >
+                              {busy === s.kind ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : asset ? (
+                                <RefreshCw className="size-3.5" />
+                              ) : (
+                                <Sparkles className="size-3.5" />
+                              )}
+                              {asset ? "Rebuild" : "Generate"}
+                            </button>
                           )}
                         </div>
                       </div>
@@ -629,14 +755,23 @@ function DealDesk() {
                       {isOpen && asset && (
                         <div className="border-t border-border bg-muted/20 px-5 py-6">
                           <div className="mb-4 flex justify-end">
-                            <button onClick={() => copy(asset)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-                              {copied === asset.id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                            <button
+                              onClick={() => copy(asset)}
+                              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                              {copied === asset.id ? (
+                                <Check className="size-4" />
+                              ) : (
+                                <Copy className="size-4" />
+                              )}
                               {copied === asset.id ? "Copied" : "Copy text"}
                             </button>
                           </div>
                           <div className="mx-auto max-w-3xl bg-background border border-border p-6 sm:p-10 shadow-sm">
                             <p className="micro-label text-[color:var(--brand)]">{s.doc}</p>
-                            <p className="mt-1 mb-6 text-sm text-muted-foreground">{listing?.title}</p>
+                            <p className="mt-1 mb-6 text-sm text-muted-foreground">
+                              {listing?.title}
+                            </p>
                             <DocView md={asset.content} />
                           </div>
                         </div>
@@ -651,7 +786,9 @@ function DealDesk() {
                     <div className="flex min-w-0 flex-1 items-center gap-4">
                       <span
                         className={`grid size-10 shrink-0 place-items-center border text-sm tabular-nums ${
-                          matches?.length ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-border text-muted-foreground"
+                          matches?.length
+                            ? "border-[color:var(--brand)] text-[color:var(--brand)]"
+                            : "border-border text-muted-foreground"
                         }`}
                       >
                         06
@@ -661,7 +798,9 @@ function DealDesk() {
                           <Target className="size-4 text-[color:var(--brand)]" />
                           Qualified buyer matches
                         </p>
-                        <p className="mt-0.5 text-sm text-muted-foreground">Score this deal against live buyer mandates</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          Score this deal against live buyer mandates
+                        </p>
                       </div>
                     </div>
                     <button
@@ -669,7 +808,11 @@ function DealDesk() {
                       disabled={busy !== null}
                       className="inline-flex h-9 items-center gap-1.5 bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/90 transition disabled:opacity-50"
                     >
-                      {busy === "match" ? <Loader2 className="size-3.5 animate-spin" /> : <Target className="size-3.5" />}
+                      {busy === "match" ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Target className="size-3.5" />
+                      )}
                       Find buyers
                     </button>
                   </div>
@@ -687,8 +830,12 @@ function DealDesk() {
                 </div>
                 {matches.length === 0 ? (
                   <p className="px-5 py-8 text-sm text-muted-foreground">
-                    No buyer criteria match this deal yet. Buyers can register what they're looking for on the{" "}
-                    <Link to="/buyer-profile" className="underline">buyer profile</Link> page.
+                    No buyer criteria match this deal yet. Buyers can register what they're looking
+                    for on the{" "}
+                    <Link to="/buyer-profile" className="underline">
+                      buyer profile
+                    </Link>{" "}
+                    page.
                   </p>
                 ) : (
                   <ul className="divide-y divide-border">
@@ -698,7 +845,9 @@ function DealDesk() {
                           type="checkbox"
                           className="mt-1.5"
                           checked={!!selected[m.criteria_id]}
-                          onChange={(e) => setSelected((s) => ({ ...s, [m.criteria_id]: e.target.checked }))}
+                          onChange={(e) =>
+                            setSelected((s) => ({ ...s, [m.criteria_id]: e.target.checked }))
+                          }
                           aria-label={`Select ${m.label}`}
                         />
                         <div className="flex-1">
@@ -708,16 +857,24 @@ function DealDesk() {
                             {m.industries?.length ? ` · ${m.industries.join(", ")}` : ""}
                             {m.countries?.length ? ` · ${m.countries.join(", ")}` : ""}
                           </p>
-                          {m.notes && <p className="mt-1 text-sm text-muted-foreground">{m.notes}</p>}
+                          {m.notes && (
+                            <p className="mt-1 text-sm text-muted-foreground">{m.notes}</p>
+                          )}
                         </div>
-                        <span className="text-lg font-medium tabular-nums">{Math.min(m.score, 100)}%</span>
+                        <span className="text-lg font-medium tabular-nums">
+                          {Math.min(m.score, 100)}%
+                        </span>
                       </li>
                     ))}
                   </ul>
                 )}
                 {matches.length > 0 && (
                   <div className="border-t border-border p-5 space-y-3">
-                    <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject line" />
+                    <Input
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      placeholder="Subject line"
+                    />
                     <Textarea
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
@@ -726,18 +883,30 @@ function DealDesk() {
                     />
                     <div className="flex items-center gap-3">
                       <Button onClick={runOutreach} disabled={busy !== null || !selectedCount}>
-                        {busy === "send" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                        {busy === "send" ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Send className="size-4" />
+                        )}
                         Send to {selectedCount} {selectedCount === 1 ? "buyer" : "buyers"}
                       </Button>
                       <button
-                        onClick={() => exportEml(subject, body, `${slugify(listing?.title ?? "deal")}-outreach.eml`)}
+                        onClick={() =>
+                          exportEml(
+                            subject,
+                            body,
+                            `${slugify(listing?.title ?? "deal")}-outreach.eml`,
+                          )
+                        }
                         disabled={!subject.trim() || !body.trim()}
                         className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm hover:border-foreground/40 transition disabled:opacity-50"
                       >
                         <Mail className="size-3.5" />
                         Download email draft
                       </button>
-                      {sentMsg && <span className="text-sm text-[color:var(--brand)]">{sentMsg}</span>}
+                      {sentMsg && (
+                        <span className="text-sm text-[color:var(--brand)]">{sentMsg}</span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -752,10 +921,19 @@ function DealDesk() {
                     <li key={a.id} className="flex items-center justify-between px-5 py-3">
                       <div>
                         <p className="text-sm font-medium">{a.title ?? a.kind}</p>
-                        <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(a.created_at).toLocaleString()}
+                        </p>
                       </div>
-                      <button onClick={() => copy(a)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-                        {copied === a.id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                      <button
+                        onClick={() => copy(a)}
+                        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        {copied === a.id ? (
+                          <Check className="size-4" />
+                        ) : (
+                          <Copy className="size-4" />
+                        )}
                         {copied === a.id ? "Copied" : "Copy"}
                       </button>
                     </li>

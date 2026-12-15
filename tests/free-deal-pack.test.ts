@@ -119,7 +119,50 @@ describe("canGenerateDealPack", () => {
         planKnown: true,
         emailVerified: true,
       }),
-    ).toBe("used");
+    ).toBe("hidden");
+    expect(
+      dealPackNotice({ credit: unused, planActive: true, planKnown: true, emailVerified: true }),
+    ).toBe("hidden");
+  });
+
+  test("a paid plan cannot use the credit, and a lapse restores an unused credit", () => {
+    const used: FreeDealPackCredit = { usedAt: "2026-12-15T00:00:00.000Z", listingId: listingA };
+    expect(
+      canGenerateDealPack(account({ planActive: true, freeCredit: unused }), {
+        id: listingA,
+        paidDealPack: false,
+      }),
+    ).toEqual({ allowed: false, reason: "needs_purchase" });
+    expect(
+      canGenerateDealPack(account({ planActive: true, freeCredit: used }), {
+        id: listingA,
+        paidDealPack: false,
+      }),
+    ).toEqual({ allowed: false, reason: "needs_purchase" });
+    expect(
+      canGenerateDealPack(account({ planActive: false, freeCredit: unused }), {
+        id: listingA,
+        paidDealPack: false,
+      }),
+    ).toEqual({
+      allowed: true,
+      reason: "free_credit",
+    });
+    expect(
+      canGenerateDealPack(account({ planActive: false, freeCredit: used }), {
+        id: listingA,
+        paidDealPack: false,
+      }),
+    ).toEqual({
+      allowed: true,
+      reason: "free_credit",
+    });
+    expect(
+      canGenerateDealPack(account({ planActive: false, freeCredit: used }), {
+        id: listingB,
+        paidDealPack: false,
+      }).reason,
+    ).toBe("needs_plan");
   });
 
   test("one credit binds to a single listing when claims run together", async () => {
@@ -199,7 +242,7 @@ describe("paid Deal Pack fulfilment stays on the catalogue webhook path", () => 
       "utf8",
     );
     const freeCredit = readFileSync(
-      "supabase/migrations/20261215120000_free_deal_pack_credit.sql",
+      "supabase/migrations/20261215122000_free_deal_pack_credit.sql",
       "utf8",
     );
     expect(webhook).toContain("apply_commerce_event");
@@ -214,6 +257,9 @@ describe("paid Deal Pack fulfilment stays on the catalogue webhook path", () => 
     expect(freeCredit).not.toContain("apply_broker_product");
     expect(freeCredit).not.toContain("apply_commerce_event");
     expect(freeCredit).not.toContain("14900");
+    expect(freeCredit).toContain("broker_plan_is_active");
+    expect(freeCredit).toContain("free_deal_pack_used");
+    expect(freeCredit).toContain("upsell_viewed");
     expect(freeCredit).toContain("FOR UPDATE");
     expect(freeCredit).toContain("PRIMARY KEY");
     expect(freeCredit).toContain("GRANT SELECT ON public.deal_pack_credits TO authenticated");
@@ -224,7 +270,7 @@ describe("paid Deal Pack fulfilment stays on the catalogue webhook path", () => 
     expect(freeCredit).toContain(
       "INSERT INTO public.deal_pack_credits (user_id)\nSELECT id FROM auth.users",
     );
-    expect(readFileSync("drizzle/migrations/0023_free_deal_pack_credit.sql", "utf8")).toBe(
+    expect(readFileSync("drizzle/migrations/0027_free_deal_pack_credit.sql", "utf8")).toBe(
       freeCredit,
     );
   });
