@@ -46,6 +46,7 @@ import {
   SHOW_PRICING_CUSTOMER_STORIES,
   validPricingIntent,
 } from "@/lib/pricing-presentation";
+import { DEAL_PACK_COPY } from "@/lib/deal-pack-entitlement";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -370,6 +371,7 @@ function PricingPage() {
             {[
               "Public broker profile and firm branding",
               "Dashboard, drafts and spreadsheet import",
+              DEAL_PACK_COPY.freeTier,
               "Buyer-enquiry tools once a listing is live",
               "No subscription and no card on file",
             ].map((item) => (
@@ -591,7 +593,7 @@ function PricingPage() {
         <section id="addons" className="scroll-mt-20 border-t border-border py-12">
           <h2 className="text-3xl font-medium">Deal Pack and add-ons</h2>
           <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
-            These are for brokers with an active Solo, Growth or Scale plan. Australian prices include 10% GST. Other countries pay the ex-GST amount. No buyer or sale is guaranteed.
+            {DEAL_PACK_COPY.pricingIntro}
           </p>
           <div className="mt-8 grid items-stretch gap-5 md:grid-cols-3">
             <ExpleeOfferCard
@@ -616,7 +618,7 @@ function PricingPage() {
             ))}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
-            The Deal Pack button opens Deal Desk, where you choose the listing and pay. It does not charge you from this card.
+            {DEAL_PACK_COPY.pricingFootnote}
           </p>
           <div className="mt-8 border border-border p-5">
             <h3 className="text-xl font-medium">Network</h3>

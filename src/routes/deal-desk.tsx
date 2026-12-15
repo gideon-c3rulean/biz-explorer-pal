@@ -26,6 +26,18 @@ import {
 } from "lucide-react";
 import { generateDealAsset, findBuyers, launchOutreach, type AssetKind } from "@/lib/deal-desk.functions";
 import { loadBrokerEntitlements } from "@/lib/broker-products.functions";
+import { DealPackCreditNotice } from "@/components/site/DealPackCreditNotice";
+import {
+  DEAL_PACK_COPY,
+  FREE_DEAL_PACK_USED_EVENT,
+  canGenerateDealPack,
+  dealPackAction,
+  dealPackDenialMessage,
+  dealPackNotice,
+  parseDealPackCredit,
+  parsePlanActive,
+  type FreeDealPackCredit,
+} from "@/lib/deal-pack-entitlement";
 import { startCatalogueCheckout } from "@/lib/explee-commerce.functions";
 import { useMarket } from "@/components/site/MarketSwitcher";
 import { formatListingPrice } from "@/lib/geo";
@@ -195,6 +207,10 @@ function DealDesk() {
   const checkout = useServerFn(startCatalogueCheckout);
   const { code } = useMarket();
   const [packIds, setPackIds] = useState<string[]>([]);
+  const [credit, setCredit] = useState<FreeDealPackCredit | null>(null);
+  const [planActive, setPlanActive] = useState(false);
+  const [planKnown, setPlanKnown] = useState(false);
+  const [gateReady, setGateReady] = useState(false);
   const match = useServerFn(findBuyers);
   const send = useServerFn(launchOutreach);
 
@@ -218,7 +234,25 @@ function DealDesk() {
 
   useEffect(() => {
     if (!user) return;
-    void entitlements().then((result) => setPackIds(result.dealPackListingIds ?? [])).catch(() => setPackIds([]));
+    let cancelled = false;
+    void Promise.all([
+      entitlements().then(
+        (result) => ({ ok: true as const, result }),
+        () => ({ ok: false as const }),
+      ),
+      supabase.rpc("my_deal_pack_credit"),
+    ]).then(([plan, creditRes]) => {
+      if (cancelled) return;
+      if (plan.ok) {
+        setPackIds(plan.result.dealPackListingIds ?? []);
+        setPlanActive(parsePlanActive(plan.result));
+        setPlanKnown(true);
+      } else {
+        setPlanKnown(false);
+      }
+      setCredit(creditRes.error ? null : parseDealPackCredit(creditRes.data));
+      setGateReady(true);
+    });
     supabase
       .from("listings")
       .select("id, title, industry, country, status, price_cents, price_label, location_city")
@@ -229,6 +263,9 @@ function DealDesk() {
         setListings(rows);
         setListingId((cur) => cur || rows[0]?.id || "");
       });
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id]);
 
   useEffect(() => {
@@ -246,8 +283,16 @@ function DealDesk() {
   }, [listingId]);
 
   const listing = useMemo(() => listings.find((l) => l.id === listingId) ?? null, [listings, listingId]);
-  const packed = packIds.includes(listingId);
   const packKind = (kind: AssetKind) => kind === "teaser" || kind === "im" || kind === "financials";
+  const emailVerified = Boolean(user?.email_confirmed_at);
+  const packDecision = user && listingId
+    ? canGenerateDealPack(
+        { id: user.id, emailVerified, planActive, freeCredit: credit },
+        { id: listingId, paidDealPack: packIds.includes(listingId) },
+      )
+    : null;
+  const packAction = packDecision ? dealPackAction(packDecision, planKnown) : "wait";
+  const notice = dealPackNotice({ credit, planActive, planKnown, emailVerified });
 
   /** Latest asset per kind. */
   const latest = useMemo(() => {
@@ -327,17 +372,27 @@ function DealDesk() {
   }
 
   async function run(kind: AssetKind) {
-    if (!listingId) return;
-    if (packKind(kind) && !packed) {
-      setErr("A Deal Pack is required for the valuation summary, teaser and information memorandum.");
-      return;
+    if (!listingId || !user) return;
+    if (packKind(kind)) {
+      const decision = canGenerateDealPack(
+        { id: user.id, emailVerified, planActive, freeCredit: credit },
+        { id: listingId, paidDealPack: packIds.includes(listingId) },
+      );
+      if (!decision.allowed) {
+        setErr(dealPackDenialMessage(decision.reason));
+        return;
+      }
     }
     setErr(null);
     setBusy(kind);
     try {
-      const asset = (await generate({ data: { listingId, kind, extra } })) as Asset;
+      const asset = (await generate({ data: { listingId, kind, extra } })) as Asset & { freeCreditConsumed?: boolean };
       setAssets((a) => [asset, ...a]);
       setOpen(kind);
+      if (asset.freeCreditConsumed) {
+        window.__lovableEvents?.track?.(FREE_DEAL_PACK_USED_EVENT, { placement: "deal_desk", listing_id: listingId });
+        setCredit({ usedAt: new Date().toISOString(), listingId });
+      }
       if (kind === "outreach" && !subject) {
         setSubject(`Acquisition opportunity — ${listing?.industry ?? "business"}`);
         setBody(asset.content);
@@ -413,6 +468,7 @@ function DealDesk() {
         <p className="mt-3 max-w-2xl text-muted-foreground text-[15px]">
           One deal in. A complete, downloadable deal pack out — listing, financial model, teaser, memorandum and buyer campaign.
         </p>
+        <DealPackCreditNotice kind={notice} placement="deal_desk" />
 
         {!listings.length ? (
           <div className="mt-10 border border-border bg-card p-8 text-center">
@@ -533,15 +589,27 @@ function DealDesk() {
                               {isOpen ? "Hide" : "Preview"}
                             </button>
                           )}
-                          {packKind(s.kind) && !packed ? (
-                            <button type="button" onClick={buyPack} disabled={busy !== null} className="inline-flex h-9 items-center bg-foreground px-4 text-sm font-medium text-background">
+                          {packKind(s.kind) && packAction === "buy" ? (
+                            <button type="button" onClick={buyPack} disabled={busy !== null} className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
                               {busy === "pack-buy" ? "Starting checkout…" : "Buy Deal Pack"}
+                            </button>
+                          ) : packKind(s.kind) && packAction === "plans" ? (
+                            <Link to="/pricing" hash="broker-plans" className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
+                              {DEAL_PACK_COPY.plansCta}
+                            </Link>
+                          ) : packKind(s.kind) && packAction === "email" ? (
+                            <Link to="/account" className="inline-flex h-11 items-center bg-foreground px-4 text-sm font-medium text-background">
+                              Confirm email
+                            </Link>
+                          ) : packKind(s.kind) && packAction === "wait" ? (
+                            <button type="button" disabled className="inline-flex h-11 items-center border border-border px-4 text-sm text-muted-foreground">
+                              Checking Deal Pack…
                             </button>
                           ) : (
                           <button
                             onClick={() => run(s.kind)}
                             disabled={busy !== null}
-                            className={`inline-flex h-9 items-center gap-1.5 px-4 text-sm font-medium transition disabled:opacity-50 ${
+                            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-medium transition disabled:opacity-50 ${
                               asset ? "border border-border hover:border-foreground/40" : "bg-foreground text-background hover:bg-foreground/90"
                             }`}
                           >

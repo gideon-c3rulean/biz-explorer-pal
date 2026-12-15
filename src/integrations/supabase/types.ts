@@ -1880,6 +1880,12 @@ export type Database = {
       get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
       has_deal_pack: { Args: { p_listing_id: string }; Returns: boolean }
+      my_deal_pack_credit: { Args: Record<PropertyKey, never>; Returns: Json }
+      consume_free_deal_pack_credit: { Args: { p_listing_id: string }; Returns: Json }
+      reserve_deal_pack_generation: {
+        Args: { p_kind: string; p_listing_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
