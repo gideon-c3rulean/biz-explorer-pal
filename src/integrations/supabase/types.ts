@@ -2065,6 +2065,7 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: string
       }
+      generated_deal_pack_count: { Args: Record<PropertyKey, never>; Returns: number }
       get_admin_revenue: {
         Args: Record<PropertyKey, never>
         Returns: {

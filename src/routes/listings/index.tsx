@@ -12,6 +12,9 @@ import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { exampleListingsOptions, publicListingsOptions } from "@/lib/public-listings-query";
 import { publicListingsSchema } from "@/lib/public-listings";
+import { foundingProofOptions } from "@/lib/founding-proof-query";
+import { inventoryBesideFounding } from "@/lib/founding-proof";
+import { FoundingBrokersSection } from "@/components/site/FoundingBrokersSection";
 import { useAuth } from "@/hooks/use-auth";
 import { shouldIndexListingSearch } from '@/lib/search-indexing';
 
@@ -50,6 +53,7 @@ export const Route = createFileRoute("/listings/")({
     await Promise.all([
       context.queryClient.ensureQueryData(publicListingsOptions(deps)),
       context.queryClient.ensureQueryData(exampleListingsOptions()),
+      context.queryClient.ensureQueryData(foundingProofOptions()),
     ]);
   },
   errorComponent: () => <main className="p-8"><h1>Listings are temporarily unavailable</h1><Link to="/">Return home</Link></main>,
@@ -86,7 +90,9 @@ function ListingsPage() {
   const { user } = useAuth();
   const { data } = useSuspenseQuery(publicListingsOptions(search));
   const { data: examples } = useSuspenseQuery(exampleListingsOptions());
+  const { data: proof } = useSuspenseQuery(foundingProofOptions());
   const { items, total } = data;
+  const presentation = inventoryBesideFounding(items, proof.realListingCount);
   const unfiltered = shouldIndexListingSearch(search);
   const example = examples.find((listing) => listing.slug);
   const loading = false;
@@ -246,7 +252,11 @@ function ListingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
             {Array.from({ length: 6 }).map((_, i) => <ListingCardSkeleton key={i} />)}
           </div>
-        ) : items.length === 0 && unfiltered ? (
+        ) : presentation.items.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
+            {presentation.items.map((l) => <ListingCard key={l.id} listing={l} />)}
+          </div>
+        ) : unfiltered && !presentation.showSection ? (
           <div className="border border-dashed border-border bg-card p-12 text-center mt-4">
             <h2 className="text-xl font-medium">Live listings are being added by our founding brokers.</h2>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
@@ -259,15 +269,24 @@ function ListingsPage() {
               <Link to="/demo" className="inline-flex h-11 items-center text-foreground underline underline-offset-4">Open interactive demo</Link>
             </div>
           </div>
-        ) : items.length === 0 ? (
+        ) : unfiltered ? (
+          <div className="border border-dashed border-border bg-card p-8 sm:p-12 text-center mt-4">
+            <h2 className="text-xl font-medium">Published listings will appear in this list.</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Example listings are labelled and are not businesses for sale.</p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
+              {example?.slug ? (
+                <Link to="/listings/$slug" params={{ slug: example.slug }} className="inline-flex h-11 items-center border border-border px-5">See an example listing</Link>
+              ) : (
+                <Link to="/demo" className="inline-flex h-11 items-center border border-border px-5">See an example listing</Link>
+              )}
+              <Link to="/demo" className="inline-flex h-11 items-center text-foreground underline underline-offset-4">Open interactive demo</Link>
+            </div>
+          </div>
+        ) : (
           <div className="border border-dashed border-border bg-card p-12 text-center text-sm text-muted-foreground mt-4">
             No listings match your search yet.{" "}
             <button onClick={saveSearch} className="text-foreground underline underline-offset-4">Save this search</button> and we'll keep an eye out, or{" "}
             <Link to="/sell" className="text-foreground underline underline-offset-4">list a business</Link>.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
-            {items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
         )}
 
@@ -276,6 +295,7 @@ function ListingsPage() {
           <span>Page {search.page ?? 1}</span>
           {(search.page ?? 1) * 24 < total ? <Link to="/listings" search={{ ...search, page: (search.page ?? 1) + 1 }} className="text-brand underline">Next page</Link> : <span />}
         </nav>
+        {presentation.showSection && <FoundingBrokersSection dealPackCount={proof.dealPackCount} />}
         <section className="mt-12 border border-border bg-card p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
           <div>
             <p className="micro-label mb-2">For buyers</p>

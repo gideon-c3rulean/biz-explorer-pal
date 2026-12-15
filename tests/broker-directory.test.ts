@@ -40,7 +40,8 @@ describe("founding broker directory", () => {
     const assessed = assessBrokerDirectory(profiles, ["house", "house", "real"]);
     expect(assessed.mode).toBe("founding");
     expect(assessed.realCount).toBe(1);
-    expect(assessed.brokers).toEqual([]);
+    expect(assessed.brokers.map((broker) => broker.user_id)).toEqual(["real"]);
+    expect(assessed.brokers[0]?.listingCount).toBe(1);
   });
 });
 
