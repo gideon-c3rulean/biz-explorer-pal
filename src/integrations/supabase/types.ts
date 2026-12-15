@@ -646,6 +646,55 @@ export type Database = {
         }
         Relationships: []
       }
+      funnel_events: {
+        Row: {
+          anonymous_id: string | null
+          country: string | null
+          created_at: string
+          event_name: string
+          id: string
+          path: string | null
+          props: Json
+          referrer: string | null
+          stripe_event_id: string | null
+          user_id: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anonymous_id?: string | null
+          country?: string | null
+          created_at?: string
+          event_name: string
+          id?: string
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          stripe_event_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          anonymous_id?: string | null
+          country?: string | null
+          created_at?: string
+          event_name?: string
+          id?: string
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          stripe_event_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
+      }
       firm_branding: {
         Row: {
           about: string | null
@@ -1397,6 +1446,53 @@ export type Database = {
       }
     }
     Views: {
+      funnel_daily_counts: {
+        Row: {
+          day: string
+          event_name: string
+          events: number
+          people: number
+        }
+        ComputedFields: never
+        Insert: {
+          day?: never
+          event_name?: never
+          events?: never
+          people?: never
+        }
+        Update: {
+          day?: never
+          event_name?: never
+          events?: never
+          people?: never
+        }
+        Relationships: []
+      }
+      funnel_step_conversion: {
+        Row: {
+          from_previous: number | null
+          from_visit: number | null
+          people: number
+          step: string
+          step_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          from_previous?: never
+          from_visit?: never
+          people?: never
+          step?: never
+          step_order?: never
+        }
+        Update: {
+          from_previous?: never
+          from_visit?: never
+          people?: never
+          step?: never
+          step_order?: never
+        }
+        Relationships: []
+      }
       public_profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"] | null

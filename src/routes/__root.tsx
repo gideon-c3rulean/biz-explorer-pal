@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { DEFAULT_LOCALE, SITE_URL, ogLocaleMeta } from "../lib/i18n";
 import { AcquisitionAttribution } from "@/components/site/AcquisitionAttribution";
+import { FunnelVisit } from "@/components/site/FunnelVisit";
 import { AudRatesProvider } from "@/components/site/AudRates";
 import { brokerDirectoryOptions } from "@/lib/broker-directory-query";
 import { getVisitorCountry } from "@/lib/visitor-country.functions";
@@ -172,6 +173,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AcquisitionAttribution />
+      <FunnelVisit />
       <AudRatesProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />

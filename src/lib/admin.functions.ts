@@ -42,7 +42,13 @@ export const getAdminWorkspace = createServerFn({method:'GET'}).middleware([requ
  ]);
  const funnel=summarizeExpleeFunnels(funnelSessions,funnelEvents);
  const growth=summarizeBrokerGrowth({profiles:brokerProfiles,branding,listings:listingRecords,purchases:purchaseRecords,subscriptions:subscriptionRecords,leads:leadRecords});
- return {funnel,growth,revenue:revenue.data??[],leads:leads.data??[],tickets:tickets.data??[],verifications:verifications.data??[],paidPurchases:paid.count??0,activeSubscriptions:subscriptions.count??0};
+ const since=new Date(Date.now()-14*24*60*60*1000).toISOString().slice(0,10);
+ const [funnelSteps,funnelDays]=await Promise.all([
+  s.from('funnel_step_conversion').select('step,step_order,people,from_previous,from_visit').order('step_order'),
+  s.from('funnel_daily_counts').select('day,event_name,events,people').gte('day',since).order('day',{ascending:false}).limit(200),
+ ]);
+ const acquisitionFunnel=funnelSteps.error||funnelDays.error?{available:false,steps:[],days:[]}:{available:true,steps:funnelSteps.data??[],days:funnelDays.data??[]};
+ return {funnel,growth,acquisitionFunnel,revenue:revenue.data??[],leads:leads.data??[],tickets:tickets.data??[],verifications:verifications.data??[],paidPurchases:paid.count??0,activeSubscriptions:subscriptions.count??0};
 });
 export const updateSupportStatus = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input=>z.object({id:z.string().uuid(),status:z.enum(['open','in_review','resolved'])}).parse(input)).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});

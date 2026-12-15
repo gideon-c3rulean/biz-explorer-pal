@@ -106,6 +106,8 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
       }, { idempotencyKey: `explee:${onboarding.id}:${offer.code}:${data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
       if (!session.url) throw new Error('The payment provider did not return a checkout URL.');
+      const { recordCheckoutStarted } = await import('./analytics.server');
+      await recordCheckoutStarted(context.userId, offer.code, data.countryCode);
       return { url: session.url };
     } catch (error) {
       console.error('Explee checkout creation failed', error instanceof Error ? error.message : 'unknown error');
@@ -138,6 +140,8 @@ export const publishApprovedExpleeListing = createServerFn({ method: 'POST' })
       p_slug: slug,
     });
     if (error) throw new Error(error.message);
+    const { recordFirstListing } = await import('./analytics.server');
+    await recordFirstListing(context.userId, 1, 'explee');
     const { data: listing, error: readError } = await context.supabase
       .from('listings')
       .select('id, slug')
@@ -190,6 +194,8 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
       ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
     }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${data.listingId ?? data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
     if (!session.url) throw new Error('Secure checkout did not return a URL.');
+    const { recordCheckoutStarted } = await import('./analytics.server');
+    await recordCheckoutStarted(context.userId, offer.code, data.countryCode);
     return { url: session.url };
   });
 
