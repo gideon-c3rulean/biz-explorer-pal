@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatListingPrice } from "@/lib/geo";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { scoreListing, GRADE_STYLES } from "@/lib/listing-score";
-import { ImportListings } from "@/components/site/ImportListings";
+import { ImportFromUrl, ImportListings } from "@/components/site/ImportListings";
 import { removeStorageUrls } from "@/lib/storage-paths";
 import { commerceCapacitySchema, type CommerceCapacity } from '@/lib/commerce-capacity';
 import { SITE_URL } from "@/lib/seo";
@@ -313,6 +313,7 @@ function Dashboard() {
 
         {tab === "listings" && (
           <section className="mt-5">
+            <ImportFromUrl />
             <ImportListings />
             {listings.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">

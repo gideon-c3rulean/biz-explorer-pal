@@ -33,6 +33,7 @@ import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as AuthenticatedAcquisitionAdminRouteImport } from './routes/_authenticated/acquisition-admin'
 import { Route as AuthenticatedFirmRouteImport } from './routes/_authenticated/firm'
 import { Route as AuthenticatedFirmJoinRouteImport } from './routes/_authenticated/firm-join'
+import { Route as AuthenticatedImportFromUrlRouteImport } from './routes/_authenticated/import-from-url'
 import { Route as AuthenticatedImportListingsRouteImport } from './routes/_authenticated/import-listings'
 import { Route as AuthenticatedMarketReadinessRouteImport } from './routes/_authenticated/market-readiness'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -172,6 +173,12 @@ const AuthenticatedFirmJoinRoute = AuthenticatedFirmJoinRouteImport.update({
   path: '/firm-join',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedImportFromUrlRoute =
+  AuthenticatedImportFromUrlRouteImport.update({
+    id: '/import-from-url',
+    path: '/import-from-url',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedImportListingsRoute =
   AuthenticatedImportListingsRouteImport.update({
     id: '/import-listings',
@@ -291,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/firm': typeof AuthenticatedFirmRoute
   '/firm-join': typeof AuthenticatedFirmJoinRoute
+  '/import-from-url': typeof AuthenticatedImportFromUrlRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -334,6 +342,7 @@ export interface FileRoutesByTo {
   '/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/firm': typeof AuthenticatedFirmRoute
   '/firm-join': typeof AuthenticatedFirmJoinRoute
+  '/import-from-url': typeof AuthenticatedImportFromUrlRoute
   '/import-listings': typeof AuthenticatedImportListingsRoute
   '/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -379,6 +388,7 @@ export interface FileRoutesById {
   '/_authenticated/acquisition-admin': typeof AuthenticatedAcquisitionAdminRoute
   '/_authenticated/firm': typeof AuthenticatedFirmRoute
   '/_authenticated/firm-join': typeof AuthenticatedFirmJoinRoute
+  '/_authenticated/import-from-url': typeof AuthenticatedImportFromUrlRoute
   '/_authenticated/import-listings': typeof AuthenticatedImportListingsRoute
   '/_authenticated/market-readiness': typeof AuthenticatedMarketReadinessRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/acquisition-admin'
     | '/firm'
     | '/firm-join'
+    | '/import-from-url'
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/acquisition-admin'
     | '/firm'
     | '/firm-join'
+    | '/import-from-url'
     | '/import-listings'
     | '/market-readiness'
     | '/onboarding'
@@ -511,6 +523,7 @@ export interface FileRouteTypes {
     | '/_authenticated/acquisition-admin'
     | '/_authenticated/firm'
     | '/_authenticated/firm-join'
+    | '/_authenticated/import-from-url'
     | '/_authenticated/import-listings'
     | '/_authenticated/market-readiness'
     | '/_authenticated/onboarding'
@@ -738,6 +751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFirmJoinRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/import-from-url': {
+      id: '/_authenticated/import-from-url'
+      path: '/import-from-url'
+      fullPath: '/import-from-url'
+      preLoaderRoute: typeof AuthenticatedImportFromUrlRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/import-listings': {
       id: '/_authenticated/import-listings'
       path: '/import-listings'
@@ -871,6 +891,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcquisitionAdminRoute: typeof AuthenticatedAcquisitionAdminRoute
   AuthenticatedFirmRoute: typeof AuthenticatedFirmRoute
   AuthenticatedFirmJoinRoute: typeof AuthenticatedFirmJoinRoute
+  AuthenticatedImportFromUrlRoute: typeof AuthenticatedImportFromUrlRoute
   AuthenticatedImportListingsRoute: typeof AuthenticatedImportListingsRoute
   AuthenticatedMarketReadinessRoute: typeof AuthenticatedMarketReadinessRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -881,6 +902,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAcquisitionAdminRoute: AuthenticatedAcquisitionAdminRoute,
   AuthenticatedFirmRoute: AuthenticatedFirmRoute,
   AuthenticatedFirmJoinRoute: AuthenticatedFirmJoinRoute,
+  AuthenticatedImportFromUrlRoute: AuthenticatedImportFromUrlRoute,
   AuthenticatedImportListingsRoute: AuthenticatedImportListingsRoute,
   AuthenticatedMarketReadinessRoute: AuthenticatedMarketReadinessRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
