@@ -749,7 +749,7 @@ describe("utm migration", () => {
       "utf8",
     );
     const drizzle = readFileSync(
-      join(root, "drizzle/migrations/0032_funnel_utm_attribution.sql"),
+      join(root, "drizzle/migrations/0033_funnel_utm_attribution.sql"),
       "utf8",
     );
     expect(drizzle).toBe(supabase);
