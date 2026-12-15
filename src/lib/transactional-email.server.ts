@@ -21,6 +21,13 @@ export type TransactionalEmail = {
   to: string;
   subject: string;
   text: string;
+  /** Caller-escaped HTML. Omitted when the message is plain text only. */
+  html?: string;
+};
+
+export type TransactionalEmailOptions = {
+  /** Aborts the provider request. Owner alerts set this so a hung send cannot stall the user. */
+  timeoutMs?: number;
 };
 
 export type TransactionalEmailEnv = {
@@ -51,6 +58,7 @@ export async function sendTransactionalEmail(
   message: TransactionalEmail,
   env: TransactionalEmailEnv = readTransactionalEmailEnv(),
   fetchImpl: typeof fetch = fetch,
+  options?: TransactionalEmailOptions,
 ): Promise<TransactionalEmailResult> {
   const apiKey = env.apiKey?.trim();
   const from = env.from?.trim();
@@ -65,6 +73,9 @@ export async function sendTransactionalEmail(
     return { delivered: false, reason: "not_configured" };
   }
 
+  const timeoutMs = options?.timeoutMs;
+  const signal =
+    typeof timeoutMs === "number" && timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
   let response: Response;
   try {
     response = await fetchImpl("https://api.resend.com/emails", {
@@ -73,17 +84,24 @@ export async function sendTransactionalEmail(
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
+      signal,
       body: JSON.stringify({
         from,
         to: [message.to],
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
       }),
     });
   } catch (error) {
-    console.error("Transactional email could not reach the provider.", {
-      name: error instanceof Error ? error.name : "Error",
-    });
+    const name = error instanceof Error ? error.name : "Error";
+    const timedOut = name === "TimeoutError" || name === "AbortError";
+    console.error(
+      timedOut
+        ? "Transactional email timed out."
+        : "Transactional email could not reach the provider.",
+      { name },
+    );
     return { delivered: false, reason: "provider_rejected" };
   }
 

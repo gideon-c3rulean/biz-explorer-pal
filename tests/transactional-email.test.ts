@@ -74,4 +74,38 @@ describe("transactional email", () => {
     });
     expect(JSON.stringify(errors)).not.toContain("re_test_only");
   });
+
+  test("sends caller-escaped html and aborts when the timeout fires", async () => {
+    let body = "";
+    const fetchImpl: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        body = String(init?.body ?? "");
+        const signal = init?.signal;
+        if (!signal) {
+          reject(new Error("missing timeout"));
+          return;
+        }
+        signal.addEventListener("abort", () => {
+          reject(signal.reason ?? new DOMException("The operation was aborted", "TimeoutError"));
+        });
+      });
+    const started = Date.now();
+    const errors = await silence(async () => {
+      const result = await sendTransactionalEmail(
+        {
+          ...message,
+          html: "<p>Cafe &lt;script&gt;</p>",
+        },
+        { apiKey: "re_test_only", from: "Utopia.Broker <notifications@utopiacapfin.com>" },
+        fetchImpl,
+        { timeoutMs: 30 },
+      );
+      expect(result).toEqual({ delivered: false, reason: "provider_rejected" });
+    });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(body).toContain("<p>Cafe &lt;script&gt;</p>");
+    expect(body).toContain("Enquiry received");
+    expect(JSON.stringify(errors)).not.toContain("re_test_only");
+    expect(errors.some((line) => String(line[0]).includes("timed out"))).toBe(true);
+  });
 });

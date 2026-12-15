@@ -108,6 +108,17 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
       if (!session.url) throw new Error('The payment provider did not return a checkout URL.');
       const { recordCheckoutStarted } = await import('./analytics.server');
       await recordCheckoutStarted(context.userId, offer.code, data.countryCode);
+      await import('./owner-alerts.server')
+        .then((mod) => mod.notifyCheckoutStarted({
+          sessionId: session.id,
+          productCode: offer.code,
+          productName: offer.name,
+          amountMinor: price.includingTax,
+          currency: price.currency,
+        }))
+        .catch((error: unknown) => {
+          console.error('Owner checkout alert failed.', { name: error instanceof Error ? error.name : 'Error' });
+        });
       return { url: session.url };
     } catch (error) {
       console.error('Explee checkout creation failed', error instanceof Error ? error.message : 'unknown error');
@@ -140,6 +151,11 @@ export const publishApprovedExpleeListing = createServerFn({ method: 'POST' })
       p_slug: slug,
     });
     if (error) throw new Error(error.message);
+    await import('./owner-alerts.server')
+      .then((mod) => mod.notifyFirstListingForUser(context.userId, 1))
+      .catch((error: unknown) => {
+        console.error('Owner first-listing alert failed.', { name: error instanceof Error ? error.name : 'Error' });
+      });
     const { recordFirstListing } = await import('./analytics.server');
     await recordFirstListing(context.userId, 1, 'explee');
     const { data: listing, error: readError } = await context.supabase
@@ -196,6 +212,17 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
     if (!session.url) throw new Error('Secure checkout did not return a URL.');
     const { recordCheckoutStarted } = await import('./analytics.server');
     await recordCheckoutStarted(context.userId, offer.code, data.countryCode);
+    await import('./owner-alerts.server')
+      .then((mod) => mod.notifyCheckoutStarted({
+        sessionId: session.id,
+        productCode: offer.code,
+        productName: offer.name,
+        amountMinor: price.includingTax,
+        currency: price.currency,
+      }))
+      .catch((error: unknown) => {
+        console.error('Owner checkout alert failed.', { name: error instanceof Error ? error.name : 'Error' });
+      });
     return { url: session.url };
   });
 

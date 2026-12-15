@@ -10,6 +10,7 @@ import { attachFunnelUser, track } from "@/lib/analytics";
 import { pageMeta } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { registerAcquisition } from "@/lib/acquisition.functions";
+import { reportOwnerSignup } from "@/lib/owner-alerts.functions";
 
 type Search = { mode?: "signin" | "signup"; redirect?: string; account?: 'broker' | 'private_seller'; country?: string; source?: 'explee' };
 
@@ -29,6 +30,7 @@ function AuthPage() {
   const { mode = "signin", redirect, account, country:market, source } = useSearch({ from: "/auth" });
   const nav = useNavigate();
   const register = useServerFn(registerAcquisition);
+  const reportSignup = useServerFn(reportOwnerSignup);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -57,6 +59,11 @@ function AuthPage() {
         });
         if (error) throw error;
         if(data.user){
+          try {
+            await reportSignup({ data: { userId: data.user.id } });
+          } catch {
+            // The account already exists. An owner alert must not stop signup.
+          }
           window.__lovableEvents?.track?.('project.registration_completed',{account_type:accountType,country,email_confirmation_required:!data.session});
           if(source==='explee')window.__lovableEvents?.track?.('project.account_created',{customer_type:accountType,country,email_confirmation_required:!data.session});
           if(accountType==='broker'||accountType==='private_seller') await track('signup_completed',{account_type:accountType});

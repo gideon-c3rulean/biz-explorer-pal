@@ -225,6 +225,13 @@
       "when": 1797367339799,
       "tag": "0031_wrap_valuation_admin_policy_auth_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797370200000,
+      "tag": "0034_owner_alerts",
+      "breakpoints": true
     }
   ]
 }

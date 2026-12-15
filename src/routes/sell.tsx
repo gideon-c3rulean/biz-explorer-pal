@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,7 @@ import { removeStorageUrls } from "@/lib/storage-paths";
 import { hreflangLinks, ogLocaleMeta } from "@/lib/i18n";
 import { Radar } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { reportFirstListing } from "@/lib/owner-alerts.functions";
 
 export const Route = createFileRoute("/sell")({
   head: () => {
@@ -44,6 +46,7 @@ function slugify(s: string) {
 function SellPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();
+  const reportListing = useServerFn(reportFirstListing);
   const [credits, setCredits] = useState({ standard: 0, boosted: 0 });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -151,6 +154,11 @@ function SellPage() {
       is_confidential: form.is_confidential, confidential_details: form.confidential_details,
     } });
     if (rpcErr) { setBusy(false); setErr(rpcErr.message); return; }
+    try {
+      await reportListing();
+    } catch {
+      // The draft is already saved. An owner alert must not stop the listing.
+    }
     await track("first_listing_created", { channel: "draft" });
     setBusy(false);
     nav({ to: "/dashboard" });

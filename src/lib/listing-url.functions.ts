@@ -175,6 +175,13 @@ export const saveImportedListing = createServerFn({ method: "POST" })
       },
     });
     if (error || !id) throw new Error(error?.message ?? "The draft could not be saved.");
+    await import("./owner-alerts.server")
+      .then((mod) => mod.notifyFirstListingForUser(context.userId, 1))
+      .catch((alertError: unknown) => {
+        console.error("Owner first-listing alert failed.", {
+          name: alertError instanceof Error ? alertError.name : "Error",
+        });
+      });
 
     const { error: updateError } = await context.supabase
       .from("listings")
