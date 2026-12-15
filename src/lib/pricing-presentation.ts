@@ -240,7 +240,7 @@ export function pricingFaqs(
       id: "international",
       question: "I am outside Australia. What will I be charged?",
       answer:
-        "Checkout stays in AUD. Australian customers pay 10% GST on top of the ex-GST plan price. The private listing is A$249 including GST in Australia, and the ex-GST amount elsewhere. Customers outside Australia pay no GST. There is no local-currency price, and the amount on this page is the amount charged.",
+        "Checkout is created in AUD. Australian customers pay 10% GST on top of the ex-GST plan price. The private listing is A$249 including GST in Australia, and the ex-GST amount elsewhere. Customers outside Australia pay no GST. Other currencies on this page are approximate. Stripe confirms the final amount in the currency you pay at checkout.",
     },
     {
       id: "support",

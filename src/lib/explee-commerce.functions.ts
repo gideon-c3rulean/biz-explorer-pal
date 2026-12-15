@@ -102,6 +102,7 @@ export const startExpleeCheckout = createServerFn({ method: 'POST' })
         success_url: `${origin}/explee?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/explee?checkout=cancelled`,
         metadata,
+        adaptive_pricing: { enabled: true },
         ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
       }, { idempotencyKey: `explee:${onboarding.id}:${offer.code}:${data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
       if (!session.url) throw new Error('The payment provider did not return a checkout URL.');
@@ -185,6 +186,7 @@ export const startCatalogueCheckout = createServerFn({ method: 'POST' })
       mode: offer.kind === 'sub' ? 'subscription' : 'payment', customer,
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${origin}${returnPath}${returnPath.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/pricing`, metadata,
+      adaptive_pricing: { enabled: true },
       ...(offer.kind === 'sub' ? { subscription_data: { metadata } } : { payment_intent_data: oneTimeStatementDescriptor() }),
     }, { idempotencyKey: `catalogue:${context.userId}:${offer.code}:${data.listingId ?? data.countryCode}:${Math.floor(Date.now() / 1800000)}` });
     if (!session.url) throw new Error('Secure checkout did not return a URL.');

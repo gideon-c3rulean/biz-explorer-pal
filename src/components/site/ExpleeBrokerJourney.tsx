@@ -5,7 +5,9 @@ import { ArrowRight, BookOpenCheck, Building2, FileSpreadsheet, Files, Play, Use
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ENABLED_COUNTRIES } from '@/lib/geo';
-import { BROKER_SUBSCRIPTION_OFFERS } from '@/lib/commerce-catalogue';
+import { BROKER_SUBSCRIPTION_OFFERS, formatPayable, offerPriceInCountry } from '@/lib/commerce-catalogue';
+import { localPriceEstimate } from '@/lib/display-fx';
+import { useAudRates } from '@/components/site/AudRates';
 import { brokerIdentificationSchema, type BrokerIdentification, type ExpleeSessionView } from '@/lib/explee';
 import { recordExpleeBrokerWorkspacePreview, saveExpleeBrokerIdentification } from '@/lib/explee.functions';
 import { startExpleeCheckout } from '@/lib/explee-commerce.functions';
@@ -21,6 +23,7 @@ const brokerTypes: Array<[BrokerIdentification['brokerType'], string]> = [
 ];
 
 export function ExpleeBrokerJourney({ session, userId }: { session: ExpleeSessionView; userId: string | null }) {
+  const rates = useAudRates();
   const saved = session.payload.broker?.identification;
   const [form, setForm] = useState<BrokerIdentification>({
     brokerName: saved?.brokerName ?? '',
@@ -98,7 +101,7 @@ export function ExpleeBrokerJourney({ session, userId }: { session: ExpleeSessio
         <p className="text-sm font-medium text-brand">Business broker journey</p>
         <h2 className="mt-3 text-3xl font-medium tracking-tight">Tell us about your brokerage.</h2>
         <p className="mt-3 text-muted-foreground">Only the details needed to set up your workspace and show the right existing products.</p>
-        <div className="mt-6 border-y border-border py-4 text-sm leading-7"><p>Free account — no payment details or published listings.</p><p>Solo: A$99/month + GST · 1 user · 5 active slots</p><p>Growth: A$199/month + GST · 3 users · 15 active slots</p><p>Scale: A$399/month + GST · 10 users · 40 active slots</p></div>
+        <div className="mt-6 border-y border-border py-4 text-sm leading-7"><p>Free account — no payment details or published listings.</p>{BROKER_SUBSCRIPTION_OFFERS.map((offer) => { const aud = offerPriceInCountry(offer, form.country); const local = localPriceEstimate(aud.includingTax, form.country, rates); return <p key={offer.code}>{offer.name}: {local ? `≈ ${local.local}/month · exact ${formatPayable(aud.includingTax)} AUD` : `${formatPayable(aud.exTax)}/month${form.country === 'AU' ? ' + GST' : ' AUD, no GST'}`} · {offer.seats} user{offer.seats === 1 ? '' : 's'} · {offer.standardAllowance} active slots</p>; })}</div>
         <form onSubmit={submit} onFocusCapture={identificationStarted} className="mt-8 grid gap-5 rounded-lg border border-border bg-card p-6">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Broker name"><Input required maxLength={120} value={form.brokerName} onChange={(e) => setForm({ ...form, brokerName: e.target.value })} /></Field>
