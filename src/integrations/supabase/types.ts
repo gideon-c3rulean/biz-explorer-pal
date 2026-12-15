@@ -646,55 +646,6 @@ export type Database = {
         }
         Relationships: []
       }
-      funnel_events: {
-        Row: {
-          anonymous_id: string | null
-          country: string | null
-          created_at: string
-          event_name: string
-          id: string
-          path: string | null
-          props: Json
-          referrer: string | null
-          stripe_event_id: string | null
-          user_id: string | null
-          utm_campaign: string | null
-          utm_medium: string | null
-          utm_source: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          anonymous_id?: string | null
-          country?: string | null
-          created_at?: string
-          event_name: string
-          id?: string
-          path?: string | null
-          props?: Json
-          referrer?: string | null
-          stripe_event_id?: string | null
-          user_id?: string | null
-          utm_campaign?: string | null
-          utm_medium?: string | null
-          utm_source?: string | null
-        }
-        Update: {
-          anonymous_id?: string | null
-          country?: string | null
-          created_at?: string
-          event_name?: string
-          id?: string
-          path?: string | null
-          props?: Json
-          referrer?: string | null
-          stripe_event_id?: string | null
-          user_id?: string | null
-          utm_campaign?: string | null
-          utm_medium?: string | null
-          utm_source?: string | null
-        }
-        Relationships: []
-      }
       firm_branding: {
         Row: {
           about: string | null
@@ -1446,53 +1397,6 @@ export type Database = {
       }
     }
     Views: {
-      funnel_daily_counts: {
-        Row: {
-          day: string
-          event_name: string
-          events: number
-          people: number
-        }
-        ComputedFields: never
-        Insert: {
-          day?: never
-          event_name?: never
-          events?: never
-          people?: never
-        }
-        Update: {
-          day?: never
-          event_name?: never
-          events?: never
-          people?: never
-        }
-        Relationships: []
-      }
-      funnel_step_conversion: {
-        Row: {
-          from_previous: number | null
-          from_visit: number | null
-          people: number
-          step: string
-          step_order: number
-        }
-        ComputedFields: never
-        Insert: {
-          from_previous?: never
-          from_visit?: never
-          people?: never
-          step?: never
-          step_order?: never
-        }
-        Update: {
-          from_previous?: never
-          from_visit?: never
-          people?: never
-          step?: never
-          step_order?: never
-        }
-        Relationships: []
-      }
       public_profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"] | null
@@ -1538,24 +1442,7 @@ export type Database = {
       }
     }
     Functions: {
-      apply_broker_product: { Args: { p_data: Json }; Returns: boolean }
       apply_commerce_event: { Args: { p_data: Json }; Returns: boolean }
-      broker_addon_is_active: { Args: { p_code: string; p_user_id: string }; Returns: boolean }
-      broker_entitlements: { Args: Record<string, never>; Returns: Json }
-      broker_plan_is_active: { Args: { p_user_id: string }; Returns: boolean }
-      end_broker_addons: { Args: { p_user_id: string }; Returns: Json }
-      has_deal_pack: { Args: { p_listing_id: string }; Returns: boolean }
-      mark_addon_provider_cancelled: { Args: { p_subscription_id: string }; Returns: boolean }
-      sync_broker_addon: {
-        Args: {
-          p_code: string
-          p_period_end: string
-          p_status: string
-          p_subscription_id: string
-          p_user_id: string
-        }
-        Returns: boolean
-      }
       apply_listing_refund: {
         Args: { p_event_id: string; p_payment_intent: string }
         Returns: boolean
