@@ -264,6 +264,43 @@ export type Database = {
         }
         Relationships: []
       }
+      broker_addons: {
+        Row: {
+          code: string
+          created_at: string
+          current_period_end: string | null
+          id: string
+          pending_provider_cancel: boolean
+          status: string
+          stripe_subscription_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          pending_provider_cancel?: boolean
+          status: string
+          stripe_subscription_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          pending_provider_cancel?: boolean
+          status?: string
+          stripe_subscription_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       brokerage_verifications: {
         Row: {
           created_at: string
@@ -364,6 +401,105 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      data_room_documents: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          listing_id: string
+          owner_id: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          listing_id: string
+          owner_id: string
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          listing_id?: string
+          owner_id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_room_documents_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_room_nda_acceptances: {
+        Row: {
+          accepted_at: string
+          id: string
+          listing_id: string
+          signer_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: string
+          listing_id: string
+          signer_name: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          listing_id?: string
+          signer_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_room_nda_acceptances_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_room_views: {
+        Row: {
+          document_id: string
+          id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          document_id: string
+          id?: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          document_id?: string
+          id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_room_views_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "data_room_documents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deal_assets: {
         Row: {
@@ -496,6 +632,39 @@ export type Database = {
             foreignKeyName: "deal_outreach_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_pack_entitlements: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          stripe_session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          stripe_session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          stripe_session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_pack_entitlements_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
             referencedRelation: "listings"
             referencedColumns: ["id"]
           },
@@ -745,6 +914,55 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      funnel_events: {
+        Row: {
+          anonymous_id: string | null
+          country: string | null
+          created_at: string
+          event_name: string
+          id: string
+          path: string | null
+          props: NonNullable<Json>
+          referrer: string | null
+          stripe_event_id: string | null
+          user_id: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anonymous_id?: string | null
+          country?: string | null
+          created_at?: string
+          event_name: string
+          id?: string
+          path?: string | null
+          props?: NonNullable<Json>
+          referrer?: string | null
+          stripe_event_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          anonymous_id?: string | null
+          country?: string | null
+          created_at?: string
+          event_name?: string
+          id?: string
+          path?: string | null
+          props?: NonNullable<Json>
+          referrer?: string | null
+          stripe_event_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
       }
       lead_events: {
         Row: {
@@ -1287,6 +1505,43 @@ export type Database = {
         }
         Relationships: []
       }
+      seller_leads: {
+        Row: {
+          broker_id: string
+          created_at: string
+          email: string
+          id: string
+          industry: string
+          name: string
+          profit_minor: number
+          range_high: number
+          range_low: number
+        }
+        ComputedFields: never
+        Insert: {
+          broker_id: string
+          created_at?: string
+          email: string
+          id?: string
+          industry: string
+          name: string
+          profit_minor: number
+          range_high: number
+          range_low: number
+        }
+        Update: {
+          broker_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          industry?: string
+          name?: string
+          profit_minor?: number
+          range_high?: number
+          range_low?: number
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           boosted_quota: number
@@ -1397,6 +1652,27 @@ export type Database = {
       }
     }
     Views: {
+      funnel_daily_counts: {
+        Row: {
+          day: string | null
+          event_name: string | null
+          events: number | null
+          people: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      funnel_step_conversion: {
+        Row: {
+          from_previous: number | null
+          from_visit: number | null
+          people: number | null
+          step: string | null
+          step_order: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       public_profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"] | null
@@ -1442,6 +1718,7 @@ export type Database = {
       }
     }
     Functions: {
+      apply_broker_product: { Args: { p_data: Json }; Returns: boolean }
       apply_commerce_event: { Args: { p_data: Json }; Returns: boolean }
       apply_listing_refund: {
         Args: { p_event_id: string; p_payment_intent: string }
@@ -1495,6 +1772,12 @@ export type Database = {
             }
             Returns: boolean
           }
+      broker_addon_is_active: {
+        Args: { p_code: string; p_user_id: string }
+        Returns: boolean
+      }
+      broker_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      broker_plan_is_active: { Args: { p_user_id: string }; Returns: boolean }
       confirm_listing_import: {
         Args: { p_batch_id: string }
         Returns: string[]
@@ -1567,6 +1850,7 @@ export type Database = {
         Args: { p_country: string; p_name: string }
         Returns: string
       }
+      end_broker_addons: { Args: { p_user_id: string }; Returns: Json }
       firm_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1595,6 +1879,7 @@ export type Database = {
       get_commerce_capacity: { Args: Record<PropertyKey, never>; Returns: Json }
       get_market_comps: { Args: Record<PropertyKey, never>; Returns: Json }
       get_vendor_report: { Args: { p_token: string }; Returns: Json }
+      has_deal_pack: { Args: { p_listing_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1611,6 +1896,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      mark_addon_provider_cancelled: {
+        Args: { p_subscription_id: string }
+        Returns: boolean
       }
       mark_deal_doc_viewed: { Args: { p_doc: string }; Returns: undefined }
       match_buyers_for_listing: {
@@ -1666,6 +1955,16 @@ export type Database = {
       }
       shares_a_firm: { Args: { _other: string }; Returns: boolean }
       slot_subscription_owner: { Args: { p_user: string }; Returns: string }
+      sync_broker_addon: {
+        Args: {
+          p_code: string
+          p_period_end: string
+          p_status: string
+          p_subscription_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       user_organisation_ids: { Args: { _user_id: string }; Returns: string[] }
     }
     Enums: {

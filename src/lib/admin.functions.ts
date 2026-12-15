@@ -47,7 +47,9 @@ export const getAdminWorkspace = createServerFn({method:'GET'}).middleware([requ
   s.from('funnel_step_conversion').select('step,step_order,people,from_previous,from_visit').order('step_order'),
   s.from('funnel_daily_counts').select('day,event_name,events,people').gte('day',since).order('day',{ascending:false}).limit(200),
  ]);
- const acquisitionFunnel=funnelSteps.error||funnelDays.error?{available:false,steps:[],days:[]}:{available:true,steps:funnelSteps.data??[],days:funnelDays.data??[]};
+ type FunnelStep={step:string;step_order:number;people:number|string;from_previous:number|string|null;from_visit:number|string|null};
+ type FunnelDay={day:string;event_name:string;events:number|string;people:number|string};
+ const acquisitionFunnel:{available:boolean;steps:FunnelStep[];days:FunnelDay[]}=funnelSteps.error||funnelDays.error?{available:false,steps:[],days:[]}:{available:true,steps:(funnelSteps.data??[]).flatMap(r=>r.step==null||r.step_order==null||r.people==null?[]:[{step:r.step,step_order:r.step_order,people:r.people,from_previous:r.from_previous,from_visit:r.from_visit}]),days:(funnelDays.data??[]).flatMap(r=>r.day==null||r.event_name==null?[]:[{day:r.day,event_name:r.event_name,events:r.events??0,people:r.people??0}])};
  return {funnel,growth,acquisitionFunnel,revenue:revenue.data??[],leads:leads.data??[],tickets:tickets.data??[],verifications:verifications.data??[],paidPurchases:paid.count??0,activeSubscriptions:subscriptions.count??0};
 });
 export const updateSupportStatus = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input=>z.object({id:z.string().uuid(),status:z.enum(['open','in_review','resolved'])}).parse(input)).handler(async({data,context})=>{

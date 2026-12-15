@@ -162,6 +162,34 @@
       "when": 1797080386136,
       "tag": "0022_legacy_publication_boundaries",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797336372587,
+      "tag": "0023_exclude_demo_market_comps",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797336393845,
+      "tag": "0024_broker_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797336410055,
+      "tag": "0025_funnel_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797336427117,
+      "tag": "0026_index_data_room_lookups_and_wrap_funnel_policy",
+      "breakpoints": true
     }
   ]
 }
