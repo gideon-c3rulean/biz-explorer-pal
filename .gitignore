@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local environment files. .env.example is the committed name-only template.
+.env*
+!.env.example
