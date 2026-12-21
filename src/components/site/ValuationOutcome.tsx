@@ -8,6 +8,7 @@ import {
   valuationSharePath,
   type PublicValuation,
 } from "@/lib/valuation-lead";
+import { UTOPIA_VALUE_UPSELL } from "@/lib/utopia-value-upsell";
 
 export function ValuationOutcome({
   result,
@@ -116,6 +117,8 @@ export function ValuationOutcome({
         />
       </label>
 
+      <UtopiaValueUpsell />
+
       <div className="mt-8 grid gap-3">
         {brokerFirst ? (
           <>
@@ -130,6 +133,23 @@ export function ValuationOutcome({
         )}
       </div>
     </div>
+  );
+}
+
+function UtopiaValueUpsell() {
+  return (
+    <aside className="mt-8 rounded-2xl border border-brand/25 bg-brand/5 p-4 sm:p-5">
+      <h3 className="text-sm font-semibold">{UTOPIA_VALUE_UPSELL.heading}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{UTOPIA_VALUE_UPSELL.body}</p>
+      <a
+        href={UTOPIA_VALUE_UPSELL.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${primaryClass} mt-4`}
+      >
+        {UTOPIA_VALUE_UPSELL.cta}
+      </a>
+    </aside>
   );
 }
 
